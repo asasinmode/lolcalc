@@ -2810,7 +2810,7 @@ defineExpose({ el });
 	}
 
 	[data-scoreboard-item] .abilities > :is([data-ability]:not([data-ability='passive'])),
-	[data-scoreboard-item='Aphelios'] .config-els-aphelios-ability-levels {
+	[data-scoreboard-item='Aphelios'] .config-el-aphelios-ability-levels {
 		> [role='radiogroup'] {
 			--at-apply: 'flex justify-center';
 
