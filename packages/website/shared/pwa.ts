@@ -39,8 +39,6 @@ export type ISwMessageToWorker =
 
 export type ISwMessageFromWorker = { type: 'INFO'; info: ISwInfo } | { type: 'CACHES_CLEARED' };
 
-const IMAGE_EXTENSION_RE = /\.(?:png|webp|svg|jpe?g|gif|avif)$/i;
-
 /** ensures baseUrl always starts and ends with a single forward slash. */
 export function normalizeBaseUrl(baseUrl: string): string {
 	let normalized = baseUrl.trim();
@@ -72,6 +70,8 @@ export function isCacheableCdnUrl(url: URL): boolean {
 	}
 	return false;
 }
+
+const IMAGE_EXTENSION_RE = /\.(?:png|webp|svg|jpe?g|gif|avif)$/i;
 
 /** returns true if a URL pathname ends with a supported raster or vector image extension. */
 export function isValidImagePathname(pathname: string): boolean {

@@ -408,7 +408,7 @@ onMounted(() => {
 				}
 			}
 
-			@media (width >= 680px) {
+			@media (width >= 870px) {
 				& {
 					--at-apply: 'hidden';
 				}
@@ -418,7 +418,7 @@ onMounted(() => {
 		#menu-close-btn {
 			--at-apply: 'me-(--size-page-px) p-2 col-start-2 row-start-1';
 
-			@media (width >= 680px) {
+			@media (width >= 870px) {
 				& {
 					--at-apply: 'hidden';
 				}
@@ -444,7 +444,7 @@ onMounted(() => {
 			--at-apply: 'px-2 py-0.5 col-start-1 inline-max self-center row-start-1';
 			anchor-name: --share-configuration;
 
-			@media (width >= 680px) {
+			@media (width >= 870px) {
 				& {
 					--at-apply: 'me-1.5';
 				}
@@ -470,27 +470,17 @@ onMounted(() => {
 				--at-apply: 'flex items-center relative';
 				grid-column: content-start / content-end;
 
-				@media (680px <= width < 920px) {
-					&:has(> #pwa-update-btn) {
-						--at-apply: 'flex-wrap gap-y-1.5';
-
-						> h1 + span {
-							--at-apply: 'inset-bs-[calc(var(--header-logo-size)-0.8rem)] inset-be-auto';
-						}
-					}
-				}
-
 				> nav {
 					--at-apply: 'fixed of-x-hidden of-y-auto z-10 flex-col items-end inset-bs-0 inset-e-0 max-inline-[80vw] min-inline-60 gap-3';
 					--nav-px: calc(var(--size-page-px) + 2 * var(--spacing));
 
-					@media (width >= 680px) {
+					@media (width >= 870px) {
 						& {
 							--at-apply: 'flex static py-0 pe-0 bg-transparent flex-row justify-end items-center order-4 inline-max min-inline-0 of-visible';
 						}
 					}
 
-					@media (width < 680px) {
+					@media (width < 870px) {
 						& {
 							--at-apply: 'bg-[--mauve-bg] block-screen shadow-xl shadow-black pbs-[--menu-btn-bs] pbe-[calc(var(--menu-btn-bs)+2*var(--spacing))] ps-[--nav-px]';
 						}
@@ -509,9 +499,9 @@ onMounted(() => {
 					}
 
 					#pwa-update-nav-btn {
-						--at-apply: 'col-span-full justify-self-end text-sm font-500 me-[--nav-px]';
+						--at-apply: 'col-span-full justify-self-end text-sm font-500 me-[--nav-px] -mbe-5';
 
-						@media (width >= 680px) {
+						@media (width >= 870px) {
 							& {
 								--at-apply: 'hidden';
 							}
@@ -521,7 +511,7 @@ onMounted(() => {
 					> ul:first-of-type {
 						--at-apply: 'flex font-500 flex-col col-span-full text-end gap-y-2 py-5';
 
-						@media (width >= 680px) {
+						@media (width >= 870px) {
 							& {
 								--at-apply: 'flex-row items-center gap-[--fluid-f680-12-20-t1024] py-0';
 							}
@@ -531,7 +521,7 @@ onMounted(() => {
 							> * {
 								--at-apply: 'px-[--nav-px] py-2 block float-end leading-none text-xl';
 
-								@media (width >= 680px) {
+								@media (width >= 870px) {
 									& {
 										--at-apply: 'px-0 py-0 text-base';
 									}
@@ -599,7 +589,7 @@ onMounted(() => {
 							}
 						}
 
-						@media (width >= 680px) {
+						@media (width >= 870px) {
 							& {
 								--at-apply: 'hidden';
 							}
@@ -610,7 +600,7 @@ onMounted(() => {
 				> h1 {
 					--at-apply: 'relative flex';
 
-					@media (width >= 680px) {
+					@media (width >= 870px) {
 						& {
 							--at-apply: 'order-1';
 						}
@@ -638,9 +628,9 @@ onMounted(() => {
 				}
 
 				#by-asasinmode {
-					--at-apply: 'flex text-neutral-400 leading-[--text-3xl-fontSize] align-bottom me-2 ms-[0.75ch] items-center gap-[0.5ch]';
+					--at-apply: 'flex text-neutral-400 leading-[--text-3xl-fontSize] align-bottom me-2 ms-[0.75ch] items-center gap-[0.5ch] shrink-0';
 
-					@media (width >= 680px) {
+					@media (width >= 870px) {
 						& {
 							--at-apply: 'order-2 me-auto';
 						}
@@ -658,7 +648,7 @@ onMounted(() => {
 				#pwa-update-btn {
 					--at-apply: 'hidden text-amber-400 b b-amber-600 bg-[#170d0b] rounded-md px-2 py-0.5 text-sm font-500 leading-tight whitespace-nowrap hoverable:bg-amber-950/60 hoverable:text-amber-300 items-center gap-1.5 disabled:op-80';
 
-					@media (width >= 680px) {
+					@media (width >= 870px) {
 						& {
 							--at-apply: 'inline-flex order-2 me-auto';
 						}
@@ -673,7 +663,7 @@ onMounted(() => {
 				#pwa-refresh-status {
 					--at-apply: 'hidden text-xs text-neutral-400 hoverable:text-white whitespace-nowrap';
 
-					@media (width >= 680px) {
+					@media (width >= 870px) {
 						& {
 							--at-apply: 'inline-block order-2 me-auto';
 						}
@@ -684,7 +674,7 @@ onMounted(() => {
 					--at-apply: 'relative grid place-items-center rounded-full b b-amber-600 bg-amber-400 p-0.75 ms-auto me-[calc(1.5*var(--spacing)+var(--menu-btn-size))] hidden';
 					anchor-name: --app-warning-icon;
 
-					@media (width >= 680px) {
+					@media (width >= 870px) {
 						& {
 							--at-apply: 'ms-0 me-[--fluid-f680-12-20] order-3';
 						}
