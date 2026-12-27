@@ -9,7 +9,7 @@ import { clampInt, defineChampionVariables, readAbilityVar } from './shared.ts';
 
 export type IApheliosWeapon = 'calibrum' | 'severum' | 'gravitum' | 'infernum' | 'crescendum';
 
-/* `effectsMeta.ts` and `effect.ts` (`damageSourceOverrides.abilityVariants.q`) hardcode the gravitum index as 2; keep them in sync if it changes */
+/* `effectsMeta.ts` hardcodes the gravitum index as 2; keep it in sync if it changes */
 const WEAPON_NAME_TO_VARIANT_INDEX = {
 	calibrum: 0,
 	severum: 1,
@@ -173,6 +173,8 @@ export default {
 		gravitumSlowApplicable: qGravitumSlowApplicable,
 	},
 	e: {
+		calculateCd: () => null,
+		noCost: true,
 		variables: defineChampionVariables<'Aphelios', typeof IAphelios, 'e'>()({
 			staticKnown: {
 				/* "[main|next|offhand] weapons" text */
@@ -189,9 +191,9 @@ export default {
 				{
 					variables: defineChampionVariables<'Aphelios', typeof IAphelios, 'e'>()({
 						known: {
-							f1: [],
-							f2: [],
-							f3: [],
+							f1: [1],
+							f2: [1],
+							f3: [weaponStringtableIndex(i)],
 						},
 						calculate(self) {
 							const { q, w, e } = self.abilityVariantsIndexes.value;

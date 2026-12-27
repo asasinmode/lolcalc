@@ -5,7 +5,7 @@ import type { IDragonAbilityId, IGameAbilityId, IItemAbilityId } from '@lolcalc/
 import { GameAbilityId } from '@lolcalc/core/GameAbilityId';
 import type { IGameImageData } from '@lolcalc/core/misc';
 import { gameAbilityImage, simpleDescriptionFormatting } from '@lolcalc/core/misc';
-import { specificKnownVariables } from '@lolcalc/core/specifics';
+import { championKnownVariables, specificKnownVariables } from '@lolcalc/core/specifics';
 import { IMPLEMENTED_CHAMPION_IDS, useChampionSpecific } from '@lolcalc/core/specifics/championLoader';
 import { getDragonSpecific } from '@lolcalc/core/specifics/dragon';
 import type { IHypotheticalEffectSpecifics } from '@lolcalc/core/specifics/effect';
@@ -781,16 +781,9 @@ async function hydrateResultSection(section: IDamageResultTableSection) {
 			return;
 		}
 
-		const championVariables = specificKnownVariables(championSpecific?.variables);
-		const abilityVariables = specificKnownVariables(championSpecific?.[abilityId.abilityKey]?.variables);
-
 		const precomputedDescription = computeAbilityDescription(champion, abilityId, undefined, {
 			replaceWithName: true,
-			overrideVariables: {
-				values: Object.assign(championVariables?.values ?? {}, abilityVariables?.values),
-				meta: Object.assign(championVariables?.meta ?? {}, abilityVariables?.meta),
-				uninteresting: (championVariables?.uninteresting ?? []).concat(abilityVariables?.uninteresting ?? []),
-			},
+			overrideVariables: championKnownVariables(championSpecific, abilityId.abilityKey, abilityId.abilityVariantIndex),
 		});
 
 		name ??= championAbilitySectionName(champion.name, abilityId.abilityKey, precomputedDescription.name);

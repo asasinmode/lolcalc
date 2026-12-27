@@ -59,7 +59,7 @@ export const EFFECTS_META: Record<EffectObjectName, IEffectMeta> = {
 	[EffectObjectName.gunbladeLightningBolt]: itemEffect(ITEM_NAME_TO_ID.hextechGunblade, 'Lightning Bolt'),
 	[EffectObjectName.amumuPCursedTouch]: champEffect('Amumu', 'passive', 'Cursed touch', 'assets/characters/amumu/hud/icons2d/amumu_passive.png'),
 	[EffectObjectName.jannaPTailwind]: champEffect('Janna', 'passive', 'Tailwind', 'assets/characters/janna/hud/icons2d/jannap.png'),
-	/* 2 is the gravitum variant index; keep in sync with `Aphelios.ts` (`WEAPON_NAME_TO_VARIANT_INDEX.gravitum`) and `effect.ts` */
+	/* 2 is the gravitum variant index; keep in sync with `Aphelios.ts` (`WEAPON_NAME_TO_VARIANT_INDEX.gravitum`) */
 	[EffectObjectName.apheliosGravitumSlow]: champEffect('Aphelios', 'e', 'Gravitum', 'assets/characters/aphelios/hud/icons2d/gravitum_l.png', 2),
 	[EffectObjectName.ashePFrostShot]: champEffect('Ashe', 'passive', 'Frost Shot', 'assets/characters/ashe/hud/icons2d/ashe_p.png'),
 	[EffectObjectName.lissandraPIcebornSubjugation]: champEffect('Lissandra', 'passive', 'Iceborn Subjugation', 'assets/characters/lissandra/hud/icons2d/lissandra_passive.png'),

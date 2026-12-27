@@ -72,7 +72,9 @@ export interface IChampionAbilitySpecificBase<Id extends IChampionId | undefined
 	omittedVariantObjectNames?: string[];
 	/** for when an ability variant has multiple images and they should dynamically change */
 	abilityImgVariantIndex?: IAbilityImgIndexGetter<any, Id>;
-	calculateCd?: (baseCd: number | undefined | null, cdr: number, abilityVariant: IChampionAbilityVariant, abilityLevel: number | undefined, self?: DamageSource) => number;
+	calculateCd?: (baseCd: number | undefined | null, cdr: number, abilityVariant: IChampionAbilityVariant, abilityLevel: number | undefined, self?: DamageSource) => number | null;
+	/** when true, ability has no resource cost (hides "No Cost" like `variant.mana === null`) */
+	noCost?: boolean;
 	/**
 	 * ability's variant specific
 	 * something like `CHAMPION_SPECIFICS.Amumu.passive[0]` would be for variant 0 of Amumu's passive

@@ -1,13 +1,13 @@
 import { CONSTS } from '@lolcalc/data';
 import type { IChampionId, IDragonName } from '@lolcalc/data/types';
-import type { EffectObjectName, IChampionStatName, IVariableModifyMeta, TItemNameToId } from '@lolcalc/shared';
+import type { EffectObjectName, IChampionAbilityKey, IChampionStatName, IVariableModifyMeta, TItemNameToId } from '@lolcalc/shared';
 import { ITEM_NAME_TO_ID, VariableType } from '@lolcalc/shared';
 import type { WritableComputedRef } from 'vue';
 import { calculateModifiedDamage } from '../calculate/damage.ts';
 import type { DamageSource, ICalculateChampionStatsHookSource } from '../DamageSource';
 import type { IChampionAbilityId, IDragonAbilityId, IEffectAbilityId, IGameAbilityId, IItemAbilityId } from '../GameAbilityId';
 import type { IDynamicVariables, IGameVariableType, IGameVariableValueParameters, IVariableMeta } from '../variables/game.ts';
-import type { IChampionAbilityVariantSpecific, IChampionInternalDataMap } from './champion';
+import type { IChampionAbilityVariantSpecific, IChampionInternalDataMap, IChampionSpecific } from './champion';
 import type { TDragonSpecifics } from './dragon.ts';
 import type { IEffectSpecific, TEffectSpecifics } from './effect';
 import type { TItemSpecifics } from './item';
@@ -329,6 +329,21 @@ export function specificKnownVariables(config?: ISpecificVariables): IDynamicVar
 			uninteresting: config.uninteresting,
 		}
 	);
+}
+
+export function championKnownVariables(championSpecific: IChampionSpecific<any> | undefined, abilityKey: IChampionAbilityKey, variantIndex: number): IDynamicVariables | undefined {
+	const championVars = specificKnownVariables(championSpecific?.variables);
+	const abilityVars = specificKnownVariables(championSpecific?.[abilityKey]?.variables);
+	const variantVars = specificKnownVariables(championSpecific?.[abilityKey]?.[variantIndex]?.variables);
+	if (!championVars && !abilityVars && !variantVars) {
+		return undefined;
+	}
+	const uninteresting = [...(championVars?.uninteresting ?? []), ...(abilityVars?.uninteresting ?? []), ...(variantVars?.uninteresting ?? [])];
+	return {
+		values: Object.assign({}, championVars?.values, abilityVars?.values, variantVars?.values),
+		meta: Object.assign({}, championVars?.meta, abilityVars?.meta, variantVars?.meta),
+		uninteresting: uninteresting.length ? uninteresting : undefined,
+	};
 }
 
 interface IGlobalModifyVariableFunction {

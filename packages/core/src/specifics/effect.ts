@@ -5,7 +5,7 @@ import type { IDamageIOVars, IStatsCalculationEffectVars, IVariableModifyMeta, T
 import { AbilityType, EffectObjectName, GRIEVOUS_WOUND_ITEMS, ITEM_NAME_TO_ID, VariableType } from '@lolcalc/shared';
 import { clamp, roundNumber } from '@lolcalc/shared/utils.ts';
 import { addMultiplicative, combineCompounding } from '../calculate/util.ts';
-import type { DamageSource, IBasicAttackVarsHook, ICalculateChampionStatsHookSource, IDamageSourceEffect, IOverrides } from '../DamageSource.ts';
+import type { DamageSource, IBasicAttackVarsHook, ICalculateChampionStatsHookSource, IDamageSourceEffect } from '../DamageSource.ts';
 import type { IEffectAbilityId, IGameAbilityId } from '../GameAbilityId.ts';
 import { GameAbilityId } from '../GameAbilityId.ts';
 import type { DetectItemVariables } from '../types';
@@ -749,12 +749,6 @@ export const EFFECT_SPECIFICS = {
 		},
 		deriveProgressValue: (_value, self) => {
 			return self?.stats.value.effectVars.apheliosGravitumSlow ?? 0;
-		},
-		damageSourceOverrides: {
-			abilityVariants: {
-				/* hardcoded gravitum variant index (2); keep in sync with `Aphelios.ts` (`WEAPON_NAME_TO_VARIANT_INDEX.gravitum`) and `effectsMeta.ts` */
-				q: 2,
-			},
 		},
 		calculateHooks: {
 			postInit: {
@@ -1553,8 +1547,6 @@ export interface IEffectSpecific<T extends (number | undefined)[] = [number]> {
 	};
 	/** variables to be showned in results */
 	variables?: ISpecificVariablesTyped<never>;
-	/** for component extra `overrideDamageSource`, check its jsdoc for more info */
-	damageSourceOverrides?: IOverrides;
 }
 
 type IEffectDamageIOVarsHook<T extends (number | undefined)[] = [number]> = (self: DamageSource, vars: IDamageIOVars, effectData: T, effect: IDamageSourceEffect) => void;

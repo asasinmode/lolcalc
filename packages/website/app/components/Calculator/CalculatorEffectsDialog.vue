@@ -1,11 +1,10 @@
 <script setup vapor lang="ts">
-import type { IDamageSourceEffect } from '@lolcalc/core/DamageSource';
-import { computeEffectDescription, DamageSource } from '@lolcalc/core/DamageSource';
+import type { DamageSource, IDamageSourceEffect } from '@lolcalc/core/DamageSource';
+import { computeEffectDescription } from '@lolcalc/core/DamageSource';
 import type { IChampionAbilityId, IEffectAbilityId, IGameAbilityId, IItemAbilityId } from '@lolcalc/core/GameAbilityId';
 import { GameAbilityId } from '@lolcalc/core/GameAbilityId';
-import { useChampionSpecific } from '@lolcalc/core/specifics/championLoader';
 import { EFFECT_SPECIFICS, EFFECT_SPECIFICS_OBJECT_ENTRIES } from '@lolcalc/core/specifics/effect';
-import { CHAMPIONS, ITEMS, useChampion } from '@lolcalc/data';
+import { CHAMPIONS, ITEMS } from '@lolcalc/data';
 import type { IChampionId } from '@lolcalc/data/types';
 import type { EffectObjectName, TAbilityType } from '@lolcalc/shared';
 import { AbilityType } from '@lolcalc/shared';
@@ -111,7 +110,6 @@ const { addItemTooltipViewListeners, removeItemTooltipViewListeners } = useItemH
 const hoveredEffectId = shallowRef<IEffectAbilityId>();
 const hoveredAppliedEffect = shallowRef<IDamageSourceEffect>();
 const hoveringApplied = ref(false);
-const hoveredEffectTooltipOverrideDamageSource = shallowRef<DamageSource>();
 const effectHoverTooltipEl = useTemplateRef<{ el: HTMLElement | null }>('effectHoverTooltip');
 let activeTooltipAnchorEl: HTMLElement | null = null;
 
@@ -135,28 +133,6 @@ const { bind: bindTooltipAttrs, hide: hideTooltip } = useHoverTooltip<{
 		hoveredEffectId.value = effectId;
 		hoveringApplied.value = isApplied;
 		hoveredAppliedEffect.value = appliedEffect ?? damageSource.value?.getEffect(effectId.id)?.[0];
-
-		if (specific?.damageSourceOverrides) {
-			const overrideSource = hoveredAppliedEffect.value?.source.value?.clone(specific.damageSourceOverrides, true) ?? new DamageSource(specific.damageSourceOverrides, true, true);
-			if (specific.sourceAbility.type === AbilityType.champion) {
-				if (hoveredAppliedEffect.value?.source.value?.champion.value?.id === specific.sourceAbility.id) {
-					overrideSource.champion.value = hoveredAppliedEffect.value.source.value.champion.value;
-					hoveredEffectTooltipOverrideDamageSource.value = overrideSource;
-				} else {
-					hoveredEffectTooltipOverrideDamageSource.value = undefined;
-					Promise.all([useChampion(specific.sourceAbility.id), useChampionSpecific(specific.sourceAbility.id)]).then(([champion]) => {
-						if (hoveredEffectId.value?.id === effectId.id) {
-							overrideSource.champion.value = champion;
-							hoveredEffectTooltipOverrideDamageSource.value = overrideSource;
-						}
-					});
-				}
-			} else {
-				hoveredEffectTooltipOverrideDamageSource.value = overrideSource;
-			}
-		} else {
-			hoveredEffectTooltipOverrideDamageSource.value = undefined;
-		}
 
 		specific.sourceAbility.type === AbilityType.item && addItemTooltipViewListeners();
 	},
@@ -307,7 +283,7 @@ defineExpose({
 				</li>
 			</ul>
 		</template>
-		<LolEffectHoverTooltip ref="effectHoverTooltip" :ability-id="hoveredEffectId" :damage-source="hoveredEffectTooltipOverrideDamageSource ?? hoveredAppliedEffect?.source.value" />
+		<LolEffectHoverTooltip ref="effectHoverTooltip" :ability-id="hoveredEffectId" :damage-source="hoveredAppliedEffect?.source.value" />
 	</VDialog>
 </template>
 

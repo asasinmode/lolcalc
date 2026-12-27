@@ -1997,7 +1997,7 @@ export function computeAbilityDescription(champion: IChampion, gameAbilityId: IC
 		return damageSource?.champion.value === champion ? damageSource.allAbilityVariants.value : allChampionAbilitiesVariants(champion);
 	}
 	function getDynamicVariables() {
-		return damageSource?.computed.variables.value.abilities[gameAbilityId.abilityKey][gameAbilityId.abilityVariantIndex];
+		return damageSource?.champion.value?.id === champion.id ? damageSource.computed.variables.value.abilities[gameAbilityId.abilityKey][gameAbilityId.abilityVariantIndex] : undefined;
 	}
 
 	const getNameData = createLazyGetter(damageSource, () => replaceStringtableVariables(variant.name ?? ability.variants[0]!.name!, champion.stringtable, replaceOptions?.overrideVariables ?? getDynamicVariables()));
@@ -2068,7 +2068,8 @@ export function computeAbilityDescription(champion: IChampion, gameAbilityId: IC
 		const currentAbilityLevel = getAbilityLevel();
 		const cooldown = variant.cooldownTime === null ? null : variant.cooldownTime?.[currentAbilityLevel ?? 1];
 		const cdr = gameAbilityId.abilityKey === 'passive' ? 1 : (damageSource?.abilityVariantsCDR.value[gameAbilityId.abilityKey][gameAbilityId.abilityVariantIndex] ?? 1);
-		const reducedCd = abilitySpecific?.calculateCd?.(cooldown, cdr, variant, currentAbilityLevel, damageSource) ?? (cooldown !== undefined && cooldown !== null ? cooldown * cdr : cooldown);
+		const calculatedCd = abilitySpecific?.calculateCd?.(cooldown, cdr, variant, currentAbilityLevel, damageSource);
+		const reducedCd = calculatedCd !== undefined ? calculatedCd : cooldown !== undefined && cooldown !== null ? cooldown * cdr : cooldown;
 
 		let ammoRecharge: number | undefined;
 		if (abilitySpecific?.cdIsAmmo) {
@@ -2081,7 +2082,7 @@ export function computeAbilityDescription(champion: IChampion, gameAbilityId: IC
 			}
 		}
 
-		const isUnknown = (cooldown === undefined && gameAbilityId.abilityKey !== 'passive') || Number.isNaN(reducedCd) || Number.isNaN(ammoRecharge);
+		const isUnknown = (reducedCd === undefined && gameAbilityId.abilityKey !== 'passive') || Number.isNaN(reducedCd) || Number.isNaN(ammoRecharge);
 
 		return {
 			cooldown: reducedCd && roundNumber(reducedCd, 2),
@@ -2162,8 +2163,8 @@ export function computeAbilityDescription(champion: IChampion, gameAbilityId: IC
 			};
 		});
 
-		const { rawCooldown: cooldown, cdr } = getCooldownData();
-		if (champion.id !== 'TargetDummy' && (cooldown || abilitySpecific?.calculateCd) && gameAbilityId.abilityKey !== 'passive') {
+		const { cooldown: reducedCd, rawCooldown: cooldown, cdr } = getCooldownData();
+		if (champion.id !== 'TargetDummy' && reducedCd !== null && (cooldown || abilitySpecific?.calculateCd) && gameAbilityId.abilityKey !== 'passive') {
 			const firstCd = variant.cooldownTime?.[1];
 			let cooldownVaries = false;
 			for (let i = 2; i < lastExtendedVariableIndex; i++) {
@@ -2243,7 +2244,7 @@ export function computeAbilityDescription(champion: IChampion, gameAbilityId: IC
 			return getCooldownData().ammoRecharge;
 		},
 		get cost() {
-			return variant.mana === null ? null : variant.mana?.[getAbilityLevel() ?? 1];
+			return variant.mana === null || abilitySpecific?.noCost ? null : variant.mana?.[getAbilityLevel() ?? 1];
 		},
 		get abilityLevel() {
 			return getAbilityLevel();
@@ -2448,25 +2449,6 @@ function formatItemDescriptionText(
 function computeAppliedEffect(self: DamageSource, effect: IDamageSourceEffect): IComputedAppliedEffect {
 	const specific = (EFFECT_SPECIFICS as IHypotheticalEffectSpecifics)[effect.abilityId.id]!;
 
-	if (specific.damageSourceOverrides && !effect.source.value) {
-		const overrideSource = new DamageSource(specific.damageSourceOverrides, true, true);
-		if (effect.champion.value) {
-			if ('then' in effect.champion.value) {
-				effect.champion.value.then((value) => {
-					overrideSource.champion.value = value;
-					if (!effect.source.value) {
-						effect.source.value = overrideSource;
-					}
-				});
-			} else {
-				overrideSource.champion.value = effect.champion.value;
-				effect.source.value = overrideSource;
-			}
-		} else {
-			effect.source.value = overrideSource;
-		}
-	}
-
 	const rv: IComputedAppliedEffect = {
 		abilityId: effect.abilityId,
 		imgData: ['', 0],
@@ -2590,7 +2572,7 @@ export function computeDragonAbilityDescription(dragon: IDragonName, type: 'stac
 			allAbilitiesVariants,
 			isRanged: damageSource?.isRanged.value,
 			damageSource,
-			dynamicVariables: damageSource?.computed.variables.value.dragonSoulAbility,
+			dynamicVariables: damageSource?.dragonSoul.value === dragon ? damageSource.computed.variables.value.dragonSoulAbility : undefined,
 		};
 	}
 

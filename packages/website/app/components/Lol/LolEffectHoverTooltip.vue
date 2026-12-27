@@ -3,7 +3,7 @@ import type { IComputedAbilityDescription, IComputedDragonAbilityDescription, IC
 import { computeAbilityDescription, computeDragonAbilityDescription, computeEffectDescription, computeItemDescription } from '@lolcalc/core/DamageSource';
 import type { IGameImageData } from '@lolcalc/core/misc';
 import { gameAbilityImage } from '@lolcalc/core/misc';
-import { specificKnownVariables } from '@lolcalc/core/specifics';
+import { championKnownVariables, specificKnownVariables } from '@lolcalc/core/specifics';
 import type { IChampionSpecific } from '@lolcalc/core/specifics/champion';
 import { useChampionSpecific } from '@lolcalc/core/specifics/championLoader';
 import { getDragonSpecific } from '@lolcalc/core/specifics/dragon';
@@ -71,20 +71,28 @@ const sourceAbilityDescription = computed<IComputedAbilityDescription | ICompute
 	const { type, id } = sourceAbilityId.value;
 
 	if (type === AbilityType.champion && champion.value && champion.value.id === id) {
-		/* might have to resolve champion & ability variant variables too, the same way DamageSource does in computed variables. For now this is enough */
-		return computeAbilityDescription(champion.value, sourceAbilityId.value, props.damageSource, {
-			overrideVariables: specificKnownVariables(championSpecific.value?.[sourceAbilityId.value.abilityKey]?.variables),
+		if (props.damageSource?.champion.value?.id === id) {
+			return computeAbilityDescription(champion.value, sourceAbilityId.value, props.damageSource);
+		}
+		return computeAbilityDescription(champion.value, sourceAbilityId.value, undefined, {
+			overrideVariables: championKnownVariables(championSpecific.value, sourceAbilityId.value.abilityKey, sourceAbilityId.value.abilityVariantIndex),
 		});
 	}
 
 	if (type === AbilityType.dragon) {
-		return computeDragonAbilityDescription(id, sourceAbilityId.value.subtype, props.damageSource, false, {
+		if (props.damageSource?.dragonSoul.value === id) {
+			return computeDragonAbilityDescription(id, sourceAbilityId.value.subtype, props.damageSource);
+		}
+		return computeDragonAbilityDescription(id, sourceAbilityId.value.subtype, undefined, false, {
 			overrideVariables: specificKnownVariables(getDragonSpecific(id)?.[sourceAbilityId.value.subtype]?.variables),
 		});
 	}
 
 	const item = ITEMS[id]!;
-	return computeItemDescription(item, props.damageSource, {
+	if (props.damageSource?.items.value.some((sourceItem) => sourceItem?.id === id)) {
+		return computeItemDescription(item, props.damageSource);
+	}
+	return computeItemDescription(item, undefined, {
 		overrideVariables: specificKnownVariables(getItemSpecific(id)?.variables),
 	});
 });
