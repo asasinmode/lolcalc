@@ -316,7 +316,6 @@ export interface IStatsCalculationDebuffs {
 	flatMSSlow: number[];
 	percentageArmorShred: number;
 	totalAdditiveArmorShred: number;
-	flatArmorShred: number;
 	shreddedArmor: number;
 	percentageMRShred: number;
 	totalAdditiveMRShred: number;

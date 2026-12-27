@@ -7,7 +7,7 @@ import type { IGameAbilityId } from '../GameAbilityId.ts';
 export function calculateEffectsOntoTargetVars(self: DamageSource): IEffectOntoTargetVars {
 	const rv: IEffectOntoTargetVars = {};
 
-	for (const hook of self.effectOntoTargetVarsHooks.all.value) {
+	for (const hook of self.effectOntoTargetVarsHooks.value) {
 		hook(self, rv);
 	}
 
@@ -18,12 +18,35 @@ export function calculateResistPercentageReduction(resists: number): number {
 	return resists >= 0 ? resists / (resists + 100) : resists / (100 - resists);
 }
 
-export function modifyByResists(value: number, flatPen: number, percentPen: number, resists = 0): number {
+function modifyByResists(value: number, flatPen: number, percentPen: number, resists = 0): number {
 	const effectiveResists = resists < 0 ? resists : Math.max(0, resists * (1 - percentPen) - flatPen);
 	return value * (1 - calculateResistPercentageReduction(effectiveResists));
 }
 
-export interface IModifiedDamageOptions {
+function getSourceAdditiveAmp(additiveAmp: IDamageIOVars['dealt']['additiveAmp'], source: IVariableModifyMeta['source']): number {
+	switch (source) {
+		case 'ability':
+		case 'passive':
+			return additiveAmp.abilityAndPassive;
+		case 'abilityOnHit':
+			return additiveAmp.abilityOnHit;
+		case 'dragon':
+			return additiveAmp.dragon;
+		case 'itemActive':
+			return additiveAmp.itemActive;
+		default:
+			return 0;
+	}
+}
+
+function applyFlatReductions(damage: number, entries: IDamageIOVars['taken']['basicAttackPostResistFlatReduction']): number {
+	for (const entry of entries) {
+		damage -= Math.min(entry.amount, damage * entry.maxPercent);
+	}
+	return damage;
+}
+
+interface IModifiedDamageOptions {
 	/** populated with intermediate damage values: `stage2Damage` after Stage 2 (used for Corki passive) and `preResistDamage` after Stage 2 & Stage 3 (used for Amumu's Curse) */
 	out?: { preResistDamage?: number; stage2Damage?: number };
 	/** skip Stage 3 target damage amplifiers (`taken.ampMult`); used for Amumu's Curse true damage which already inherited them from its triggering magic hit */
@@ -69,16 +92,7 @@ export function calculateModifiedDamage(
 
 	const dealt = (source.calculationDamageTarget.value === target ? source.damageIOVars.value : sourceDamageIOVars(source, target)).dealt;
 	const taken = target?.damageIOVars.value.taken;
-	const sourceAdditiveAmp =
-		modifyMeta.source === 'ability' || modifyMeta.source === 'passive'
-			? dealt.additiveAmp.abilityAndPassive
-			: modifyMeta.source === 'abilityOnHit'
-				? dealt.additiveAmp.abilityOnHit
-				: modifyMeta.source === 'dragon'
-					? dealt.additiveAmp.dragon
-					: modifyMeta.source === 'itemActive'
-						? dealt.additiveAmp.itemActive
-						: 0;
+	const sourceAdditiveAmp = getSourceAdditiveAmp(dealt.additiveAmp, modifyMeta.source);
 
 	if (modifyMeta.fromBasicAttackStage2) {
 		const damage = rawValue * (1 + dealt.additiveAmp.all + (taken?.attackerAdditiveAmp ?? 0)) * dealt.physicalBasicAttackMult;
@@ -89,7 +103,7 @@ export function calculateModifiedDamage(
 		return damage;
 	}
 
-	// Stage 2: Attacker boosts (applies to physical, magic, and true)
+	/* Stage 2: Attacker boosts (applies to physical, magic, and true) */
 	let damage = rawValue * (1 + dealt.additiveAmp.all + (taken?.attackerAdditiveAmp ?? 0) + sourceAdditiveAmp);
 
 	if (modifyMeta.source === 'basicAttack' && resolvedType === VariableType.physical) {
@@ -104,7 +118,7 @@ export function calculateModifiedDamage(
 		out.stage2Damage = damage;
 	}
 
-	// Stage 3: Pre-resist percentage multipliers (target amps apply to direct true damage too; reductions are non-true only)
+	/* Stage 3: Pre-resist percentage multipliers (target amps apply to direct true damage too; reductions are non-true only) */
 	if (resolvedType === VariableType.true) {
 		if (taken && !options?.skipTargetAmps) {
 			damage *= taken.ampMult.all;
@@ -124,17 +138,13 @@ export function calculateModifiedDamage(
 		out.preResistDamage = damage;
 	}
 
-	// Stage 4: Pre-resist flat reductions (Fizz passive, Amumu E passive; non-true only)
+	/* Stage 4: Pre-resist flat reductions (Fizz passive, Amumu E passive; non-true only) */
 	if (taken) {
-		for (const entry of taken.preResistFlatReduction.all) {
-			damage -= Math.min(entry.amount, damage * entry.maxPercent);
-		}
-		for (const entry of taken.preResistFlatReduction[resolvedType]) {
-			damage -= Math.min(entry.amount, damage * entry.maxPercent);
-		}
+		damage = applyFlatReductions(damage, taken.preResistFlatReduction.all);
+		damage = applyFlatReductions(damage, taken.preResistFlatReduction[resolvedType]);
 	}
 
-	// Stage 5: Resists & Plated Steelcaps (non-true only)
+	/* Stage 5: Resists & Plated Steelcaps (non-true only) */
 	const { percentArmorPen, lethality, percentMagicPen, flatMagicPen } = source.stats.value.total;
 	if (resolvedType === VariableType.physical) {
 		damage = modifyByResists(damage, lethality, percentArmorPen, target?.stats.value.total.armor);
@@ -145,12 +155,10 @@ export function calculateModifiedDamage(
 		damage *= taken.basicAttackMult;
 	}
 
-	// Stage 6: Post-resist attack/crit/redirection reductions (non-true only)
+	/* Stage 6: Post-resist attack/crit/redirection reductions (non-true only) */
 	if (taken) {
 		if (modifyMeta.source === 'basicAttack' && resolvedType === VariableType.physical) {
-			for (const entry of taken.basicAttackPostResistFlatReduction) {
-				damage -= Math.min(entry.amount, damage * entry.maxPercent);
-			}
+			damage = applyFlatReductions(damage, taken.basicAttackPostResistFlatReduction);
 		}
 
 		if (modifyMeta.isNativeCrit && taken.critDamageReduction) {
@@ -206,7 +214,7 @@ export function sourceDamageIOVars(self: DamageSource, target: DamageSource | un
 		tracking: {},
 	};
 
-	for (const hook of self.damageIOVarsHooks.all.value) {
+	for (const hook of self.damageIOVarsHooks.value) {
 		hook(self, rv, target);
 	}
 
@@ -238,7 +246,7 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 	const onHitEntries: IBasicAttackOnHitEntry[] = [];
 	const hookVars: Parameters<IBasicAttackVarsHook>[1] = { attack, onHit: onHitEntries, critBonusTrueDamage: [] };
 
-	for (const hook of self.basicAttackHooks.all.value) {
+	for (const hook of self.basicAttackHooks.value) {
 		hook(self, hookVars, target);
 	}
 
@@ -266,6 +274,19 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 	};
 
 	const amumuCurseRatio = target?.damageIOVars.value.taken.amumuCurseTrueDamageRatio ?? 0;
+	const attackBonusTrueRatio = self.damageIOVars.value.dealt.attackBonusTrueDamageRatio;
+	const sharedOut: { preResistDamage?: number; stage2Damage?: number } = {};
+	const sharedOutOpts: IModifiedDamageOptions = { out: sharedOut };
+
+	function calculateAmumuCurse(preResist: number, caster: DamageSource): number {
+		return amumuCurseRatio > 0 && preResist > 0 ? calculateModifiedDamage(preResist * amumuCurseRatio, VariableType.true, caster, target, { source: 'onHit' }, { skipTargetAmps: true }) : 0;
+	}
+
+	function finalizeHit(hit: Pick<IBasicAttackVars['raw'], 'physical' | 'magic' | 'true' | 'total' | 'dps'>, periodic: number): void {
+		hit.total = hit.physical + hit.magic + hit.true;
+		hit.dps = (hit.total + periodic) * totalStats.attackSpeed;
+	}
+
 	let selfOnHitPreResistMagic = 0;
 	let externalAmumuCurseTrueDamage = 0;
 	const normalForcedMult = hookVars.normalForcedCritMultiplier;
@@ -295,22 +316,20 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 		const modifyMeta: IVariableModifyMeta = { source: 'onHit', ...entry.modifyMeta };
 		const entrySource = options?.killingBlow ? self : (entry.source ?? self);
 		let entryDamage: number;
-		if (entry.type === VariableType.magic) {
-			const entryOut: { preResistDamage?: number } = {};
-			entryDamage = calculateModifiedDamage(entry.value, VariableType.magic, entrySource, target, modifyMeta, { out: entryOut });
-			if (!(everyN && everyN > 1)) {
-				const preResist = entryOut.preResistDamage ?? 0;
-				if (entrySource === self) {
-					selfOnHitPreResistMagic += preResist;
-					if (!entry.primaryTargetOnly) {
-						boltSelfOnHitPreResistMagic += preResist;
-					}
-				} else if (amumuCurseRatio > 0 && preResist > 0) {
-					const externalCurse = calculateModifiedDamage(preResist * amumuCurseRatio, VariableType.true, entrySource, target, { source: 'onHit' }, { skipTargetAmps: true });
-					externalAmumuCurseTrueDamage += externalCurse;
-					if (!entry.primaryTargetOnly) {
-						boltExternalAmumuCurseTrueDamage += externalCurse;
-					}
+		if (entry.type === VariableType.magic && amumuCurseRatio > 0 && !(everyN && everyN > 1)) {
+			sharedOut.preResistDamage = undefined;
+			entryDamage = calculateModifiedDamage(entry.value, VariableType.magic, entrySource, target, modifyMeta, sharedOutOpts);
+			const preResist = sharedOut.preResistDamage ?? 0;
+			if (entrySource === self) {
+				selfOnHitPreResistMagic += preResist;
+				if (!entry.primaryTargetOnly) {
+					boltSelfOnHitPreResistMagic += preResist;
+				}
+			} else if (preResist > 0) {
+				const externalCurse = calculateAmumuCurse(preResist, entrySource);
+				externalAmumuCurseTrueDamage += externalCurse;
+				if (!entry.primaryTargetOnly) {
+					boltExternalAmumuCurseTrueDamage += externalCurse;
 				}
 			}
 		} else {
@@ -335,16 +354,18 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 		}
 	}
 
-	const attackBonusTrueRatio = self.damageIOVars.value.dealt.attackBonusTrueDamageRatio;
 	if (attackBonusTrueRatio > 0) {
 		raw.true += rawAttackPhysical * attackBonusTrueRatio;
 	}
 
-	raw.total = raw.physical + raw.magic + raw.true;
-	raw.dps = (raw.total + periodicRawPerAttack) * totalStats.attackSpeed;
+	finalizeHit(raw, periodicRawPerAttack);
 
 	const normalModifyMeta: IVariableModifyMeta = normalForcedMult !== undefined ? { source: 'basicAttack', isNativeCrit: true } : { source: 'basicAttack' };
 	const critModifyMeta: IVariableModifyMeta = { source: 'basicAttack', isNativeCrit: true };
+	const needStage2Out = attackBonusTrueRatio > 0;
+	const needMagicOut = amumuCurseRatio > 0;
+	const stage2Opts = needStage2Out ? sharedOutOpts : undefined;
+	const magicOpts = needMagicOut ? sharedOutOpts : undefined;
 	let attackNormalPhysical = 0;
 	let attackCritPhysical = 0;
 	let attackNormalMagic = 0;
@@ -356,23 +377,33 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 	let attackCritPreResistMagic = 0;
 
 	for (const hit of attackHits) {
-		const hitNormalPhysicalOut: { stage2Damage?: number } = {};
-		const hitCritPhysicalOut: { stage2Damage?: number } = {};
-		const hitNormalMagicOut: { preResistDamage?: number } = {};
-		const hitCritMagicOut: { preResistDamage?: number } = {};
 		const normalPhysicalRaw = normalForcedMult !== undefined ? hit.physical * totalStats.critDamageMultiplier * normalForcedMult : hit.physical;
 		const normalMagicRaw = normalForcedMult !== undefined ? hit.magic * totalStats.critDamageMultiplier * normalForcedMult : hit.magic;
-		attackNormalPhysical += calculateModifiedDamage(normalPhysicalRaw, VariableType.physical, self, target, normalModifyMeta, { out: hitNormalPhysicalOut });
-		attackCritPhysical += calculateModifiedDamage(hit.physical * totalStats.critDamageMultiplier, VariableType.physical, self, target, critModifyMeta, { out: hitCritPhysicalOut });
-		attackNormalMagic += calculateModifiedDamage(normalMagicRaw, VariableType.magic, self, target, normalModifyMeta, { out: hitNormalMagicOut });
-		attackCritMagic += calculateModifiedDamage(hit.magic * totalStats.critDamageMultiplier, VariableType.magic, self, target, critModifyMeta, { out: hitCritMagicOut });
-		attackTrue += calculateModifiedDamage(hit.true, VariableType.true, self, target, { source: 'basicAttack' });
-		if (attackBonusTrueRatio > 0) {
-			attackNormalBonusTrue += (hitNormalPhysicalOut.stage2Damage ?? 0) * attackBonusTrueRatio;
-			attackCritBonusTrue += (hitCritPhysicalOut.stage2Damage ?? 0) * attackBonusTrueRatio;
+		if (needStage2Out) {
+			sharedOut.stage2Damage = undefined;
 		}
-		attackNormalPreResistMagic += hitNormalMagicOut.preResistDamage ?? 0;
-		attackCritPreResistMagic += hitCritMagicOut.preResistDamage ?? 0;
+		attackNormalPhysical += calculateModifiedDamage(normalPhysicalRaw, VariableType.physical, self, target, normalModifyMeta, stage2Opts);
+		if (needStage2Out) {
+			attackNormalBonusTrue += (sharedOut.stage2Damage ?? 0) * attackBonusTrueRatio;
+			sharedOut.stage2Damage = undefined;
+		}
+		attackCritPhysical += calculateModifiedDamage(hit.physical * totalStats.critDamageMultiplier, VariableType.physical, self, target, critModifyMeta, stage2Opts);
+		if (needStage2Out) {
+			attackCritBonusTrue += (sharedOut.stage2Damage ?? 0) * attackBonusTrueRatio;
+		}
+		if (needMagicOut) {
+			sharedOut.preResistDamage = undefined;
+		}
+		attackNormalMagic += calculateModifiedDamage(normalMagicRaw, VariableType.magic, self, target, normalModifyMeta, magicOpts);
+		if (needMagicOut) {
+			attackNormalPreResistMagic += sharedOut.preResistDamage ?? 0;
+			sharedOut.preResistDamage = undefined;
+		}
+		attackCritMagic += calculateModifiedDamage(hit.magic * totalStats.critDamageMultiplier, VariableType.magic, self, target, critModifyMeta, magicOpts);
+		if (needMagicOut) {
+			attackCritPreResistMagic += sharedOut.preResistDamage ?? 0;
+		}
+		attackTrue += calculateModifiedDamage(hit.true, VariableType.true, self, target, { source: 'basicAttack' });
 	}
 
 	attackNormalPhysical /= hitCount;
@@ -390,24 +421,14 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 		extraCritTrue += calculateModifiedDamage(entry.value, VariableType.true, self, target, { source: 'item', ...entry.modifyMeta });
 	}
 
-	/* should be turned into hooks like `basicAttackHooks.all.value.postResists` if more things need to be put in different spots of this function */
+	/* should be turned into hooks like `basicAttackHooks.value.postResists` if more things need to be put in different spots of this function */
 	const selfNormalPreResistMagic = attackNormalPreResistMagic + selfOnHitPreResistMagic;
 	const selfCritPreResistMagic = attackCritPreResistMagic + selfOnHitPreResistMagic;
-	const selfNormalAmumuCurse = amumuCurseRatio > 0 && selfNormalPreResistMagic > 0 ? calculateModifiedDamage(selfNormalPreResistMagic * amumuCurseRatio, VariableType.true, self, target, { source: 'onHit' }, { skipTargetAmps: true }) : 0;
-	const selfCritAmumuCurse =
-		attackCritPreResistMagic === attackNormalPreResistMagic
-			? selfNormalAmumuCurse
-			: amumuCurseRatio > 0 && selfCritPreResistMagic > 0
-				? calculateModifiedDamage(selfCritPreResistMagic * amumuCurseRatio, VariableType.true, self, target, { source: 'onHit' }, { skipTargetAmps: true })
-				: 0;
+	const selfNormalAmumuCurse = calculateAmumuCurse(selfNormalPreResistMagic, self);
+	const selfCritAmumuCurse = attackCritPreResistMagic === attackNormalPreResistMagic ? selfNormalAmumuCurse : calculateAmumuCurse(selfCritPreResistMagic, self);
 	const normalAmumuCurse = selfNormalAmumuCurse + externalAmumuCurseTrueDamage;
 	const critAmumuCurse = selfCritAmumuCurse + externalAmumuCurseTrueDamage;
-	const boltSelfAmumuCurseTrueDamage =
-		boltSelfOnHitPreResistMagic === selfNormalPreResistMagic
-			? selfNormalAmumuCurse
-			: amumuCurseRatio > 0 && boltSelfOnHitPreResistMagic > 0
-				? calculateModifiedDamage(boltSelfOnHitPreResistMagic * amumuCurseRatio, VariableType.true, self, target, { source: 'onHit' }, { skipTargetAmps: true })
-				: 0;
+	const boltSelfAmumuCurseTrueDamage = boltSelfOnHitPreResistMagic === selfNormalPreResistMagic ? selfNormalAmumuCurse : calculateAmumuCurse(boltSelfOnHitPreResistMagic, self);
 	onHit.boltTotal = boltOnHitTotal + boltSelfAmumuCurseTrueDamage + boltExternalAmumuCurseTrueDamage;
 	onHit.boltCritTotal = boltCritOnHitTotal + boltSelfAmumuCurseTrueDamage + boltExternalAmumuCurseTrueDamage;
 
@@ -436,15 +457,11 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 	};
 
 	const periodicAverageOnHitPerAttack = periodicNormalOnHitPerAttack * (1 - totalStats.critChance) + periodicCritOnHitPerAttack * totalStats.critChance;
-	normal.total = normal.physical + normal.magic + normal.true;
-	normal.dps = (normal.total + periodicNormalOnHitPerAttack) * totalStats.attackSpeed;
-	crit.total = crit.physical + crit.magic + crit.true;
-	crit.dps = (crit.total + periodicCritOnHitPerAttack) * totalStats.attackSpeed;
-	average.total = average.physical + average.magic + average.true;
-	average.dps = (average.total + periodicAverageOnHitPerAttack) * totalStats.attackSpeed;
-	onHit.total = onHit.physical + onHit.magic + onHit.true;
+	finalizeHit(normal, periodicNormalOnHitPerAttack);
+	finalizeHit(crit, periodicCritOnHitPerAttack);
+	finalizeHit(average, periodicAverageOnHitPerAttack);
 	onHit.periodicTotal = periodicOnHitPerAttack;
-	onHit.dps = (onHit.total + periodicOnHitPerAttack) * totalStats.attackSpeed;
+	finalizeHit(onHit, periodicOnHitPerAttack);
 
 	return { raw, normal, crit, average, onHit };
 }

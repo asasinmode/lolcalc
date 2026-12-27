@@ -5,7 +5,7 @@
 - `packages/shared` - Shared constants, serialization-sensitive definitions (`AbilityType`, `EffectObjectName`, `EFFECT_STRINGIFY_IDS`, `RETIRED_EFFECT_STRINGIFY_IDS`, `VariableType`), `ITEM_NAME_TO_ID`, stat calculation result types (`IStatsCalculationResult`, `IStatsCalculationVariables`), and small math utils.
 - `packages/data` - Generated patch JSON (`files/`), typed data exports (`CHAMPIONS`, `useChampion`, `getLoadedChampion`, `ITEMS`, `ITEMS_BY_NAME`, `RUNES`, `EFFECTS`, `MISC`, `TEXT`, `UI`), game constants (`CONSTS`), and data-derived metadata (`src/meta.ts`).
 - `packages/core` - Standalone game calculation engine:
-  - `src/DamageSource.ts` - Main champion model, internal data lifecycle, watchers, granular per-slot/per-ability computeds with lazy tooltip getters (`createLazyGetter` + `variablesOnly` fast path), `isRanged`, and URL stringification/parsing.
+  - `src/DamageSource.ts` - Main champion model, internal data lifecycle, watchers, granular per-slot/per-ability computeds with lazy tooltip getters (`createLazyGetter` + `evaluateTooltipTokens` static tooltip token extraction), `isRanged`, and URL stringification/parsing.
   - `src/calculate/` - Staged stat pipeline (`championStats.ts`), damage/basic-attack pipeline (`damage.ts`), stacking and move-speed soft-cap helpers (`util.ts`).
   - `src/specifics/` - Entity-specific game logic (`champion/`, `championLoader.ts`, `item.ts`, `effect.ts`, `effectsMeta.ts`, `dragon.ts`, `rune.ts`, `misc.ts`, `index.ts`).
   - `src/variables/` - Resolves `@Variable@` tokens (`game.ts`) and stringtable references (`stringtable.ts`) from Community Dragon data.

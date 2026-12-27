@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import test from 'node:test';
-import { DamageSource, resolveAbilitySpecific } from '@lolcalc/core/DamageSource.ts';
+import { DamageSource } from '@lolcalc/core/DamageSource.ts';
 import { GameAbilityId } from '@lolcalc/core/GameAbilityId.ts';
 import { getLoadedChampionSpecific, hasLoadedChampionSpecific, useChampionSpecific } from '@lolcalc/core/specifics/championLoader.ts';
 import { applyEffectsFromTo } from '@lolcalc/core/specifics/effect.ts';
@@ -554,7 +554,7 @@ test('champion & specific lazy loading + synchronous cache', async (t) => {
 		assert.equal(damageSource.championSpecific.value, getLoadedChampionSpecific('Zilean'));
 	});
 
-	await t.test('isResultsCopy clone and resolveAbilitySpecific use loaded specific synchronously', async () => {
+	await t.test('isResultsCopy clone and champion specific lookup use loaded specific synchronously', async () => {
 		const source = await new DamageSource({ champion: CHAMPIONS.Amumu }).await();
 		const resultsCopy = source.clone({}, true);
 		resultsCopy.champion.value = source.champion.value;
@@ -564,9 +564,7 @@ test('champion & specific lazy loading + synchronous cache', async (t) => {
 		assert.ok(resultsCopy.stats.value.total.hp > 0);
 
 		await useChampionSpecific('Nidalee');
-		const resolved = resolveAbilitySpecific(GameAbilityId.build(AbilityType.champion, 'Nidalee', 'w', 0));
-		assert.ok(resolved);
-		assert.equal(resolved, getLoadedChampionSpecific('Nidalee')?.w[0]);
+		assert.ok(getLoadedChampionSpecific('Nidalee')?.w[0]);
 	});
 
 	await t.test('champion-sourced effects lazy-load their champion specific and DamageSource.await() waits for them', async () => {
@@ -707,16 +705,16 @@ test('isResultsCopy uses non-reactive holders and invalidates cached getters on 
 	assert.notEqual(statsAfterEffects, statsBeforeEffects);
 	assert.ok(statsAfterEffects.total.armor < statsBeforeEffects.total.armor);
 
-	/* Unwrapped isActive and resultVariables on computed.effects without Vue reactive proxy unwrapping */
+	/* ShallowRef computed.effects keeps isActive and resultVariables as refs without Vue deep unwrapping */
 	const copiedSlowEffect = targetCopy.computed.effects.value.find((effect) => effect.abilityId.id === EffectObjectName.slowPercent);
 	assert.ok(copiedSlowEffect);
-	assert.equal(copiedSlowEffect.isActive, 30);
-	assert.ok(copiedSlowEffect.resultVariables instanceof Map);
-	assert.ok(copiedSlowEffect.resultVariables.has('Slow'));
+	assert.equal(copiedSlowEffect.isActive.value, 30);
+	assert.ok(copiedSlowEffect.resultVariables?.value instanceof Map);
+	assert.ok(copiedSlowEffect.resultVariables.value.has('Slow'));
 
 	/* Replacing effect data invalidates isActive and stats */
 	targetCopy.getEffect(EffectObjectName.slowPercent)![0].data.value = [0];
-	assert.equal(copiedSlowEffect.isActive, 0);
+	assert.equal(copiedSlowEffect.isActive.value, 0);
 
 	/* Setting calculationDamageTarget and mutating target invalidates sourceCopy cached getters */
 	const basicAttackWithoutTarget = sourceCopy.basicAttackVars.value;

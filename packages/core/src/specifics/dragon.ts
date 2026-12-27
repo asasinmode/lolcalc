@@ -4,7 +4,7 @@ import type { IChampionAbilityVariant, IDragonName } from '@lolcalc/data/types';
 import { VariableType } from '@lolcalc/shared';
 import { clamp } from '@lolcalc/shared/utils.ts';
 import { addMultiplicative } from '../calculate/util.ts';
-import type { DamageSource, ICalculateChampionStatsHookSource, IDamageIOVarsHook, IEffectOntoTargetVarsHook, IProviderGroupInternalDragonData } from '../DamageSource';
+import type { DamageSource, ICalculateChampionStatsHookSource, IDamageIOVarsHook, IEffectOntoTargetVarsHook, IProviderGroupInternalPropertyData } from '../DamageSource';
 import { linkedFormattedItemImage } from '../misc.ts';
 import { addCalculatesFrom, championAbilityVariableValue } from '../variables/game.ts';
 import type { IDeriveProgressFn, IInternalDragonDataOf, ISpecificVariables, ISpecificVariablesTyped } from './index.ts';
@@ -236,7 +236,7 @@ interface IDragonSpecific<Name extends IDragonName = IDragonName> {
 
 type DetectDragonVariables<T> = (T extends { dataValues: any } ? keyof T['dataValues'] & string : never) | (T extends { spellCalculations: any } ? keyof T['spellCalculations'] & string : never);
 
-type IBaseDragonAbilitySpecific<Variables> = IProviderGroupInternalDragonData & {
+type IBaseDragonAbilitySpecific<Variables> = IProviderGroupInternalPropertyData & {
 	calculateHooks?: ICalculateChampionStatsHookSource;
 	effectOntoTargetVars?: IEffectOntoTargetVarsHook;
 	damageIOVars?: IDamageIOVarsHook;

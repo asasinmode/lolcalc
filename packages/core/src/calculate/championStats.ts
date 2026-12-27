@@ -3,7 +3,7 @@ import { CONSTS, MISC } from '@lolcalc/data';
 import { ADAPTIVE_FORCE_AD_BIAS_CHAMPIONS, ITEM_TO_CHAMPION_STATS, MULTIPLICATIVE_CHAMPION_STATS } from '@lolcalc/data/meta.ts';
 import type { IChampionId, IItem, IItemStat } from '@lolcalc/data/types';
 import type { IAdaptiveForceStatRv, IChampionStatName, IChampionStats, IStatsCalculationDebuffs, IStatsCalculationEffectVars, IStatsCalculationPipeline, IStatsCalculationResult, IStatsCalculationVariables } from '@lolcalc/shared';
-import type { DamageSource } from '../DamageSource';
+import type { DamageSource, ICalculateChampionStatsHookSource, ICalculateStatsHookArgs } from '../DamageSource';
 import { calculateMSCapPenalty, combineCompounding, cooldownReductionPercentageFromHaste } from './util.ts';
 
 /** used for returning by `getAdaptiveForceStat` to avoid new object creation */
@@ -15,7 +15,7 @@ export function calculateChampionStats(source: DamageSource): IStatsCalculationR
 	const level = source.level.value;
 	const champion = source.champion.value;
 	const items = source.items.value;
-	const hooks = source.calculateStatsHooks.all.value;
+	const hooks = source.calculateStatsHooks.value;
 	const hasMana = source.hasMana.value;
 	const masterworkItemSlotIndex = source.computed.masterworkItemSlotIndex.value;
 
@@ -95,7 +95,6 @@ export function calculateChampionStats(source: DamageSource): IStatsCalculationR
 		appliedFlatSlow: 0,
 		percentageArmorShred: 1,
 		totalAdditiveArmorShred: 0,
-		flatArmorShred: 0,
 		shreddedArmor: 0,
 		percentageMRShred: 1,
 		totalAdditiveMRShred: 0,
@@ -103,11 +102,12 @@ export function calculateChampionStats(source: DamageSource): IStatsCalculationR
 		shreddedMR: 0,
 	};
 	const effectVars: IStatsCalculationEffectVars = {};
+	const hookMeta = { variables, pipeline, debug, debuffs, effectVars };
 
 	const baseStats: IChampionStats = { ...initialStats };
-	const bonusStats = createZeroStats();
+	const bonusStats = createStats();
 	const championPassiveStats: Partial<IChampionStats> = {};
-	const effectStats = createZeroStats();
+	const effectStats = createStats();
 
 	const levelStats: Partial<IChampionStats> = {
 		hp: champion?.stats.hpperlevel ?? 0,
@@ -122,13 +122,31 @@ export function calculateChampionStats(source: DamageSource): IStatsCalculationR
 		critChance: champion?.stats.critperlevel ?? 0,
 	};
 
-	if (hooks.postInit) {
-		for (const hook of hooks.postInit) {
-			hook(source, { baseStats, levelStats, bonusStats, effectStats, championPassiveStats }, { variables, pipeline, debug, debuffs, effectVars });
-		}
-	}
+	const ctx: ICalculateStatsHookArgs = {
+		isRanged: undefined,
+		adaptiveForceMeta: ADAPTIVE_FORCE_AP_RV,
+		baseStats,
+		levelStats,
+		baseOnLevelStats: undefined!,
+		runeShardStats: undefined!,
+		dragonStats: undefined!,
+		dragonStatMultipliers: undefined!,
+		itemBaseStats: undefined!,
+		itemPassivesStats: undefined!,
+		itemTotalStats: undefined!,
+		itemStatIncreases: undefined!,
+		championPassiveStats,
+		effectStats,
+		bonusStats,
+		totalPreMultipliersStats: undefined!,
+		totalMultipliersStats: undefined!,
+		totalStats: undefined!,
+	};
+
+	runHooks(hooks.postInit, source, ctx, hookMeta);
 
 	const isRanged: IStatsCalculationResult['isRanged'] = champion && (baseStats.attackRange ?? 0) + (championPassiveStats.attackRange ?? 0) > 325;
+	ctx.isRanged = isRanged;
 
 	const levelScale = (level - 1) * CONSTS.statGfm(level);
 	const baseOnLevelStats: IChampionStats = { ...baseStats };
@@ -138,6 +156,7 @@ export function calculateChampionStats(source: DamageSource): IStatsCalculationR
 		levelStats[statName] = value;
 		baseOnLevelStats[statName] += value || 0;
 	}
+	ctx.baseOnLevelStats = baseOnLevelStats;
 
 	const dragonStats: IStatsCalculationResult['dragon'] = {
 		tenacity: 1,
@@ -149,9 +168,13 @@ export function calculateChampionStats(source: DamageSource): IStatsCalculationR
 		armor: 0,
 		magicResist: 0,
 	};
+	ctx.dragonStats = dragonStats;
+	ctx.dragonStatMultipliers = dragonStatMultipliers;
 
 	const itemStatIncreases: IStatsCalculationResult['itemStatIncreases'] = {};
-	const itemBaseStats = createMultiplicativeOneStats();
+	const itemBaseStats = createStats(1);
+	ctx.itemStatIncreases = itemStatIncreases;
+	ctx.itemBaseStats = itemBaseStats;
 
 	for (let i = 0; i < items.length; i++) {
 		const item = items[i];
@@ -177,32 +200,14 @@ export function calculateChampionStats(source: DamageSource): IStatsCalculationR
 		itemBaseStats[stat] = 1 - itemBaseStats[stat];
 	}
 
-	const itemPassivesStats = createMultiplicativeOneStats();
+	const itemPassivesStats = createStats(1);
+	ctx.itemPassivesStats = itemPassivesStats;
 
 	if (!hasMana) {
 		itemBaseStats.mana = 0;
 	}
 
-	if (hooks.preItemTotal) {
-		for (const hook of hooks.preItemTotal) {
-			hook(
-				source,
-				{
-					isRanged,
-					itemBaseStats,
-					itemPassivesStats,
-					baseStats,
-					baseOnLevelStats,
-					itemStatIncreases,
-					effectStats,
-					dragonStatMultipliers,
-					dragonStats,
-					championPassiveStats,
-				},
-				{ variables, pipeline, debug, debuffs, effectVars },
-			);
-		}
-	}
+	runHooks(hooks.preItemTotal, source, ctx, hookMeta);
 	itemPassivesStats.attackSpeed = itemPassivesStats.bonusAttackSpeedPercent * baseStats.attackSpeedRatio;
 	for (const stat of MULTIPLICATIVE_CHAMPION_STATS) {
 		itemPassivesStats[stat] = 1 - itemPassivesStats[stat];
@@ -223,55 +228,30 @@ export function calculateChampionStats(source: DamageSource): IStatsCalculationR
 		itemTotalStats.mana = 0;
 	}
 
-	const totalMultipliersStats = createZeroStats();
+	const totalMultipliersStats = createStats();
+	ctx.itemTotalStats = itemTotalStats;
+	ctx.totalMultipliersStats = totalMultipliersStats;
 
-	if (hooks.postItemTotal) {
-		for (const hook of hooks.postItemTotal) {
-			hook(source, { itemPassivesStats, itemTotalStats, championPassiveStats, totalMultipliersStats }, { variables, pipeline, debug, debuffs, effectVars });
-		}
-	}
+	runHooks(hooks.postItemTotal, source, ctx, hookMeta);
 	pipeline.postItemTotalApMultipliersBase = pipeline.apMultipliersBase;
 
 	const adaptiveForceMeta = getAdaptiveForceStat(champion?.id, itemTotalStats.attackDamage + pipeline.additionalAdaptiveForceCheckAd, itemTotalStats.abilityPower + pipeline.additionalAdaptiveForceCheckAp);
+	ctx.adaptiveForceMeta = adaptiveForceMeta;
 
 	const runeShardStats: IStatsCalculationResult['runeShards'] = {
 		tenacity: 1,
 		slowResist: 1,
 	};
-	if (hooks.onRuneShards) {
-		for (const hook of hooks.onRuneShards) {
-			hook(source, { isRanged, runeShardStats, baseStats, adaptiveForceMeta }, { variables, pipeline, debug, debuffs, effectVars });
-		}
-	}
+	ctx.runeShardStats = runeShardStats;
+	runHooks(hooks.onRuneShards, source, ctx, hookMeta);
 	runeShardStats.tenacity = 1 - runeShardStats.tenacity;
 	runeShardStats.slowResist = 1 - runeShardStats.slowResist;
 	pipeline.apMultipliersBase += runeShardStats.abilityPower ?? 0;
 
-	if (hooks.onChampionPassive) {
-		for (const hook of hooks.onChampionPassive) {
-			hook(source, { isRanged, championPassiveStats, baseStats }, { variables, pipeline, debug, debuffs, effectVars });
-		}
-	}
+	runHooks(hooks.onChampionPassive, source, ctx, hookMeta);
 	championPassiveStats.attackSpeed = (championPassiveStats.bonusAttackSpeedPercent ?? 0) * baseOnLevelStats.attackSpeedRatio;
 
-	if (hooks.preBonus) {
-		for (const hook of hooks.preBonus) {
-			hook(
-				source,
-				{
-					isRanged,
-					runeShardStats,
-					itemBaseStats,
-					itemPassivesStats,
-					itemTotalStats,
-					baseOnLevelStats,
-					bonusStats,
-					championPassiveStats,
-				},
-				{ variables, pipeline, debug, debuffs, effectVars },
-			);
-		}
-	}
+	runHooks(hooks.preBonus, source, ctx, hookMeta);
 
 	effectStats.attackSpeed += effectStats.bonusAttackSpeedPercent * baseOnLevelStats.attackSpeedRatio;
 	mergeBonusStats(bonusStats, runeShardStats, dragonStats, itemTotalStats, championPassiveStats, effectStats);
@@ -280,6 +260,7 @@ export function calculateChampionStats(source: DamageSource): IStatsCalculationR
 	bonusStats.tenacity += pipeline.tenacityBucketB;
 
 	const totalPreMultipliersStats = addStats(bonusStats, baseOnLevelStats);
+	ctx.totalPreMultipliersStats = totalPreMultipliersStats;
 
 	/* attack speed from level counts towards bonus, add after totalPreMultipliersStats to avoid double counting */
 	bonusStats.bonusAttackSpeedPercent += baseOnLevelStats.bonusAttackSpeedPercent;
@@ -287,11 +268,7 @@ export function calculateChampionStats(source: DamageSource): IStatsCalculationR
 	totalPreMultipliersStats.tenacity = bonusStats.tenacity;
 	totalPreMultipliersStats.slowResist = bonusStats.slowResist;
 
-	if (hooks.postBonus) {
-		for (const hook of hooks.postBonus) {
-			hook(source, { bonusStats, championPassiveStats, totalPreMultipliersStats, baseOnLevelStats }, { variables, pipeline, debug, debuffs, effectVars });
-		}
-	}
+	runHooks(hooks.postBonus, source, ctx, hookMeta);
 
 	{
 		/* ms calc */
@@ -339,28 +316,7 @@ export function calculateChampionStats(source: DamageSource): IStatsCalculationR
 		bonusStats.attackSpeed = Math.max(0, bonusStats.attackSpeed - debuffs.totalCrippledAttackSpeed);
 	}
 
-	if (hooks.onTotalPreMultipliers) {
-		for (const hook of hooks.onTotalPreMultipliers) {
-			hook(
-				source,
-				{
-					isRanged,
-					totalPreMultipliersStats,
-					totalMultipliersStats,
-					bonusStats,
-					effectStats,
-					itemPassivesStats,
-					itemTotalStats,
-					championPassiveStats,
-					runeShardStats,
-					baseStats,
-					baseOnLevelStats,
-					adaptiveForceMeta,
-				},
-				{ variables, pipeline, debug, debuffs, effectVars },
-			);
-		}
-	}
+	runHooks(hooks.onTotalPreMultipliers, source, ctx, hookMeta);
 
 	totalMultipliersStats.attackSpeed = totalPreMultipliersStats.attackSpeed * pipeline.totalAttackSpeedMult;
 	bonusStats.bonusAttackSpeedPercent *= 1 + pipeline.totalAttackSpeedMult;
@@ -387,32 +343,14 @@ export function calculateChampionStats(source: DamageSource): IStatsCalculationR
 	totalMultipliersStats.attackDamage += adMultipliersBonus;
 
 	const totalStats = addStats(totalPreMultipliersStats, totalMultipliersStats);
+	ctx.totalStats = totalStats;
 
-	if (hooks.preShred) {
-		for (const hook of hooks.preShred) {
-			hook(
-				source,
-				{
-					totalStats,
-					dragonStatMultipliers,
-					totalMultipliersStats,
-					bonusStats,
-					itemPassivesStats,
-					itemTotalStats,
-					dragonStats,
-					baseOnLevelStats,
-					championPassiveStats,
-					totalPreMultipliersStats,
-				},
-				{ variables, pipeline, debug, debuffs, effectVars },
-			);
-		}
-	}
+	runHooks(hooks.preShred, source, ctx, hookMeta);
 
 	{
 		/* shred calc */
 		debuffs.percentageArmorShred = 1 - debuffs.percentageArmorShred;
-		const totalMultipliersArmorShred = Math.max(0, totalStats.armor - debuffs.flatArmorShred) * debuffs.percentageArmorShred;
+		const totalMultipliersArmorShred = Math.max(0, totalStats.armor) * debuffs.percentageArmorShred;
 		debuffs.shreddedArmor = totalMultipliersArmorShred;
 		totalStats.armor = totalStats.armor - totalMultipliersArmorShred;
 		bonusStats.armor = Math.max(0, bonusStats.armor * (1 - debuffs.percentageArmorShred));
@@ -424,30 +362,7 @@ export function calculateChampionStats(source: DamageSource): IStatsCalculationR
 		bonusStats.magicResist = Math.max(0, (bonusStats.magicResist - debuffs.flatMRShred) * (1 - debuffs.percentageMRShred));
 	}
 
-	if (hooks.postTotal) {
-		for (const hook of hooks.postTotal) {
-			hook(
-				source,
-				{
-					adaptiveForceMeta,
-					isRanged,
-					totalStats,
-					dragonStatMultipliers,
-					totalMultipliersStats,
-					bonusStats,
-					effectStats,
-					itemPassivesStats,
-					itemTotalStats,
-					dragonStats,
-					runeShardStats,
-					baseOnLevelStats,
-					championPassiveStats,
-					totalPreMultipliersStats,
-				},
-				{ variables, pipeline, debug, debuffs, effectVars },
-			);
-		}
-	}
+	runHooks(hooks.postTotal, source, ctx, hookMeta);
 
 	totalStats.attackSpeed = Math.min(totalStats.attackSpeed, pipeline.attackSpeedCap);
 	totalStats.tenacity = Math.min(1, totalStats.tenacity);
@@ -490,11 +405,7 @@ export function calculateChampionStats(source: DamageSource): IStatsCalculationR
 		totalStats.omnivamp += omnivampMultValue;
 	}
 
-	if (hooks.postHealMults) {
-		for (const hook of hooks.postHealMults) {
-			hook(source, { totalStats, baseOnLevelStats, totalMultipliersStats, bonusStats }, { variables, pipeline, debug, debuffs, effectVars });
-		}
-	}
+	runHooks(hooks.postHealMults, source, ctx, hookMeta);
 
 	return {
 		meta: {
@@ -529,42 +440,27 @@ export function calculateChampionStats(source: DamageSource): IStatsCalculationR
 	};
 }
 
-function createZeroStats(): IChampionStats {
-	return {
-		hp: 0,
-		hpRegen: 0,
-		mana: 0,
-		manaRegen: 0,
-		healShieldPower: 0,
-		lethality: 0,
-		percentArmorPen: 0,
-		flatMagicPen: 0,
-		percentMagicPen: 0,
-		lifeSteal: 0,
-		omnivamp: 0,
-		attackRange: 0,
-		tenacity: 0,
-		attackDamage: 0,
-		abilityPower: 0,
-		armor: 0,
-		magicResist: 0,
-		attackSpeed: 0,
-		attackSpeedRatio: 0,
-		bonusAttackSpeedPercent: 0,
-		abilityHaste: 0,
-		critChance: 0,
-		critDamageMultiplier: 0,
-		moveSpeed: 0,
-		slowResist: 0,
-		summonerHaste: 0,
-		ultimateHaste: 0,
-		basicHaste: 0,
-		immobilizingHaste: 0,
-	};
+function runHooks<K extends keyof ICalculateChampionStatsHookSource>(
+	phaseHooks: NonNullable<ICalculateChampionStatsHookSource[K]>['handler'][] | undefined,
+	source: DamageSource,
+	ctx: ICalculateStatsHookArgs,
+	meta: {
+		variables: IStatsCalculationVariables;
+		pipeline: IStatsCalculationPipeline;
+		debug: Record<string, number>;
+		debuffs: IStatsCalculationDebuffs;
+		effectVars: IStatsCalculationEffectVars;
+	},
+): void {
+	if (phaseHooks) {
+		for (let i = 0; i < phaseHooks.length; i++) {
+			phaseHooks[i]!(source, ctx, meta);
+		}
+	}
 }
 
-/** same as create 0 but multiplicative stats are assigned value `1` */
-function createMultiplicativeOneStats(): IChampionStats {
+/** returns a new stats object with multiplicative stats initialized to `multInit` (`0` for additive buckets, `1` for multiplicative item buckets) */
+function createStats(multInit = 0): IChampionStats {
 	return {
 		hp: 0,
 		hpRegen: 0,
@@ -572,13 +468,13 @@ function createMultiplicativeOneStats(): IChampionStats {
 		manaRegen: 0,
 		healShieldPower: 0,
 		lethality: 0,
-		percentArmorPen: 1,
+		percentArmorPen: multInit,
 		flatMagicPen: 0,
-		percentMagicPen: 1,
+		percentMagicPen: multInit,
 		lifeSteal: 0,
 		omnivamp: 0,
 		attackRange: 0,
-		tenacity: 1,
+		tenacity: multInit,
 		attackDamage: 0,
 		abilityPower: 0,
 		armor: 0,
@@ -590,7 +486,7 @@ function createMultiplicativeOneStats(): IChampionStats {
 		critChance: 0,
 		critDamageMultiplier: 0,
 		moveSpeed: 0,
-		slowResist: 1,
+		slowResist: multInit,
 		summonerHaste: 0,
 		ultimateHaste: 0,
 		basicHaste: 0,
@@ -716,7 +612,7 @@ function accumulateItemBaseStats(item: IItem, itemBaseStats: IChampionStats, ite
 	if (isMasterwork) {
 		const upgradeableStats: IItemStat[] = [];
 		let nonHPUpgradeableStats = 0;
-		statIncreases = {};
+		statIncreases = itemStatIncreases[item.id] ??= {};
 
 		for (const stat in item.stats) {
 			if (stat in CONSTS.ornnUpgradeableStatGoldValues || stat === 'FlatHPPoolMod') {
@@ -742,12 +638,6 @@ function accumulateItemBaseStats(item: IItem, itemBaseStats: IChampionStats, ite
 			}
 		} else {
 			statIncreases.FlatHPPoolMod = (statIncreases.FlatHPPoolMod ?? 0) + CONSTS.ornnHpBonuses[0]!;
-		}
-
-		const itemIncreases = (itemStatIncreases[item.id] ??= {});
-		for (const stat in statIncreases) {
-			const statKey = stat as IItemStat;
-			itemIncreases[statKey] = (itemIncreases[statKey] ?? 0) + statIncreases[statKey]!;
 		}
 	}
 

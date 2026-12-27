@@ -61,10 +61,6 @@ export function replaceStringtableVariables(
 
 						const { replaced } = replaceStringtableVariables(possibleValueText, stringtable, dynamicVariables, wrapUnknown, unknownStringtableVariables, stringtableVariables);
 						stringtableVariables.set(possibleValueVariableName, replaced);
-
-						if (replaced.includes('{{')) {
-							replaceStringtableVariables(replaced, stringtable, dynamicVariables, wrapUnknown, unknownStringtableVariables, stringtableVariables);
-						}
 					}
 
 					return `{{${name}}}`;

@@ -841,7 +841,7 @@ watch(
 );
 
 const activeEffects = computed<[IComputedAppliedEffect, number][]>(() =>
-	props.value.computed.effects.value.map((effect, index) => [effect, index] as unknown as [IComputedAppliedEffect, number]).filter(([effect]) => toValue(effect.isActive) || keptVisibleEffectIds.value.has(effect.abilityId.id)),
+	props.value.computed.effects.value.map((effect, index): [IComputedAppliedEffect, number] => [effect, index]).filter(([effect]) => effect.isActive.value || keptVisibleEffectIds.value.has(effect.abilityId.id)),
 );
 
 const hoveredEffect = shallowRef<IComputedAppliedEffect>();
@@ -886,7 +886,7 @@ function modifyEffectValue(effectIndex: number, by: 1 | -1, event: MouseEvent) {
 
 	tutorialEvent('scoreboardEffectModified', { damageSource: props.value.id });
 
-	if (!toValue(computedEffect.isActive)) {
+	if (!computedEffect.isActive.value) {
 		if ((event.currentTarget as HTMLElement | null)?.matches(':hover, :focus')) {
 			keptVisibleEffectIds.value.add(effect.abilityId.id);
 		} else {
@@ -1118,12 +1118,12 @@ defineExpose({ el });
 						:is="value.items.value[i - 1] ? 'button' : 'div'"
 						:draggable="value.items.value[i - 1] ? 'true' : undefined"
 						:class="{
-							active: value.coComputed.itemImage.value[i - 1]?.isActive,
+							active: value.computed.itemImage.value[i - 1]?.isActive,
 							masterwork: isMasterworkSlot(value, i - 1),
 						}"
 						:data-active="
-							typeof value.coComputed.itemImage.value[i - 1]?.isActive === 'object'
-								? 0 ^ ((value.coComputed.itemImage.value[i - 1]!.isActive as number[])[0] ? 1 : 0) ^ ((value.coComputed.itemImage.value[i - 1]!.isActive as number[])[1] ? 2 : 0)
+							typeof value.computed.itemImage.value[i - 1]?.isActive === 'object'
+								? 0 ^ ((value.computed.itemImage.value[i - 1]!.isActive as number[])[0] ? 1 : 0) ^ ((value.computed.itemImage.value[i - 1]!.isActive as number[])[1] ? 2 : 0)
 								: undefined
 						"
 						v-bind="bindItemTooltip({ index: i - 1 })"
@@ -1132,9 +1132,9 @@ defineExpose({ el });
 					>
 						<span>{{ value.items.value[i - 1]?.name || `item ${i}` }}</span>
 						<img v-if="value.items.value[i - 1]" :src="`https://ddragon.leagueoflegends.com/cdn/${vSemver}/img/item/${value.items.value[i - 1]!.image}`" width="64" height="64" loading="lazy" decoding="async" />
-						<span v-if="value.coComputed.itemImage.value[i - 1]?.text">
-							<span>{{ value.computed.itemSpecifics.value[i - 1]!.specific.imgTextLabel }}:</span>
-							{{ value.coComputed.itemImage.value[i - 1]!.text }}
+						<span v-if="value.computed.itemImage.value[i - 1]?.text">
+							<span>{{ value.computed.itemImage.value[i - 1]!.textLabel }}:</span>
+							{{ value.computed.itemImage.value[i - 1]!.text }}
 						</span>
 					</component>
 				</li>
@@ -1226,7 +1226,7 @@ defineExpose({ el });
 					<img v-bind="textureBgImageAttrs(UI.practiceTool.statusEffect, 24)" />
 				</button>
 				<ul ref="effectsList">
-					<li v-for="[effect, effectIndex] in activeEffects" :key="effect.abilityId.id" :class="{ inactive: !toValue(effect.isActive) }" v-bind="bindEffectTooltipAttrs(effect)" @mouseleave="releaseKeptEffect(effect.abilityId.id)">
+					<li v-for="[effect, effectIndex] in activeEffects" :key="effect.abilityId.id" :class="{ inactive: !effect.isActive.value }" v-bind="bindEffectTooltipAttrs(effect)" @mouseleave="releaseKeptEffect(effect.abilityId.id)">
 						<span>{{ effect.specific.label }}</span>
 						<button
 							@click="modifyEffectValue(effectIndex, 1, $event)"
@@ -1235,13 +1235,13 @@ defineExpose({ el });
 							@blur="releaseKeptEffectOnBlur(effect.abilityId.id, $event)"
 						>
 							<img v-show="effect.imgData" v-bind="gameImageAttrs(effect.imgData, 22)" loading="lazy" />
-							<span v-if="effect.specific.imgText" v-show="effect.imgText">
-								{{ effect.imgText }}
+							<span v-if="effect.specific.imgText" v-show="effect.imgText?.value">
+								{{ effect.imgText?.value }}
 							</span>
 						</button>
 					</li>
 				</ul>
-				<LolEffectHoverTooltip ref="effectHoverTooltip" :ability-id="hoveredEffect?.abilityId" :damage-source="hoveredEffect?.source as unknown as DamageSource" />
+				<LolEffectHoverTooltip ref="effectHoverTooltip" :ability-id="hoveredEffect?.abilityId" :damage-source="hoveredEffect?.source.value" />
 			</section>
 			<section ref="abilities" class="abilities" :inert="value.isLoading.value">
 				<h4>abilties</h4>

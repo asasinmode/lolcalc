@@ -1,5 +1,5 @@
 <script setup vapor lang="ts">
-import type { DamageSource, IComputedAppliedEffect } from '@lolcalc/core/DamageSource';
+import type { DamageSource } from '@lolcalc/core/DamageSource';
 import { computeAbilityDescription, computeDragonAbilityDescription, computeEffectResultVariables, computeItemDescription, itemHasInterestingOrUnknownVariables } from '@lolcalc/core/DamageSource';
 import type { IDragonAbilityId, IGameAbilityId, IItemAbilityId } from '@lolcalc/core/GameAbilityId';
 import { GameAbilityId } from '@lolcalc/core/GameAbilityId';
@@ -642,12 +642,11 @@ const effectVariableCellValue: IDamageResultTableSection['getCellValue'] = (sect
 	const effectObjectName = section.abilityId.id as EffectObjectName;
 	const effectSpecific = (EFFECT_SPECIFICS as IHypotheticalEffectSpecifics)[effectObjectName];
 	const isAppliedBySelf = source && effectSpecific?.isAppliedBySelf?.(source);
-	/* accessing refs here directly because they have already been `toValue`d somewhere, not sure when */
 	const computedEffect = source?.computed.effects.value.find((effect) => effect.abilityId.id === effectObjectName);
-	if (!isAppliedBySelf && (!computedEffect || !computedEffect.isActive)) {
+	if (!isAppliedBySelf && (!computedEffect || !computedEffect.isActive.value)) {
 		return;
 	}
-	let resultVariables = computedEffect?.resultVariables as UnwrapRef<IComputedAppliedEffect['resultVariables']>;
+	let resultVariables = computedEffect?.resultVariables?.value;
 	if (!resultVariables && source) {
 		let sourceCache = selfAppliedEffectVarsCache.get(source);
 		if (!sourceCache) {

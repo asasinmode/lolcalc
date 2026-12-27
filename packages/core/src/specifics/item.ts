@@ -13,7 +13,7 @@ import { computed, toRaw } from 'vue';
 import type { IDeriveProgressFn, IEffectControlsProps, IInternalItemDataOf, ISpecificVariables, ISpecificVariablesTyped, IVariableValueResult } from '.';
 import { calculateModifiedDamage } from '../calculate/damage.ts';
 import { addMultiplicative, combineCompounding, combineRecursive } from '../calculate/util.ts';
-import type { DamageSource, ICalculateChampionStatsHookSource, IEffectOntoTargetVarsHook, IDamageIOVarsHook, IProviderGroupImageText, IProviderGroupInternalItemData, IBasicAttackVarsHook } from '../DamageSource';
+import type { DamageSource, ICalculateChampionStatsHookSource, IEffectOntoTargetVarsHook, IDamageIOVarsHook, IProviderGroupImageText, IProviderGroupInternalPropertyData, IBasicAttackVarsHook } from '../DamageSource';
 import { GameAbilityId } from '../GameAbilityId.ts';
 import { simpleFormattingGameAbilityImage } from '../misc.ts';
 import type { DetectItemVariables } from '../types';
@@ -3596,7 +3596,7 @@ type IHypotheticalItemSpecifics = {
 };
 
 type IItemSpecificBase = IProviderGroupImageText &
-	IProviderGroupInternalItemData & {
+	IProviderGroupInternalPropertyData & {
 		/**
 		 * whether to show the green dot that the item is active in the top right corner of the image
 		 * when array, the indicator dot will be split in half and colored based on the array 1/2 being trueish, useful for youmuu
