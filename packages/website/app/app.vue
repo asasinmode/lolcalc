@@ -258,16 +258,15 @@ onMounted(() => {
 					<img src="/asasinmode.webp" width="200" height="200" alt="asasinmode avatar - a white outline of a cupcake with a smily face on a background looking like a galaxy" />
 				</NuxtLink>
 			</span>
-			<button v-if="updateAvailable || isUpdating || updateError" id="pwa-update-btn" type="button" :disabled="isUpdating" @click="onUpdateClick">
-				<Icon v-if="isUpdating" class="i-ph:spinner-gap-bold" />
-				<span>{{ isUpdating ? 'updating...' : updateError ? 'update failed - open app' : 'update to new version' }}</span>
-			</button>
-			<NuxtLink v-else-if="isBackgroundRefreshing" id="pwa-refresh-status" to="/pwa"> updating offline ({{ backgroundRefreshPercent }}%) </NuxtLink>
 			<nav id="page-nav" ref="pageNav" popover @focusout="closeMenuIfOutside" @toggle="toggleClickEater">
 				<button id="menu-close-btn" title="close menu" popovertargetaction="hide" popovertarget="page-nav">
 					<span>close menu</span>
 					<Icon class="i-ph:x-bold" />
 				</button>
+				<button v-if="updateAvailable || isUpdating || updateError" id="pwa-update-btn" type="button" :disabled="isUpdating" @click="onUpdateClick" :aria-busy="isUpdating">
+					<span>{{ isUpdating ? 'updating...' : updateError ? 'update failed - open app' : 'update to new version' }}</span>
+				</button>
+				<NuxtLink v-else-if="isBackgroundRefreshing" id="pwa-refresh-status" to="/pwa"> updating offline ({{ backgroundRefreshPercent }}%) </NuxtLink>
 				<button v-show="$route.name === 'index'" id="share-configuration" class="pretend-ui-btn" @click="onShareClick" @mouseenter="showSharePopover" @focus="showSharePopover" @mouseleave="hideSharePopover" @blur="hideSharePopover">
 					share
 					<div ref="shareTextPopover" popover="manual">
@@ -277,11 +276,6 @@ onMounted(() => {
 							<Icon class="i-ph:warning-light" />
 						</p>
 					</div>
-				</button>
-				<button v-if="updateAvailable || isUpdating || updateError" id="pwa-update-nav-btn" type="button" class="alert warning" :disabled="isUpdating" @click="onUpdateClick">
-					<Icon v-if="isUpdating" class="i-ph:spinner-gap-bold spin-icon" />
-					<span>{{ isUpdating ? 'updating...' : updateError ? 'update failed - open app' : 'update to new version' }}</span>
-					<Icon class="i-ph:warning-light" />
 				</button>
 				<ul>
 					<li>
@@ -646,28 +640,15 @@ onMounted(() => {
 				}
 
 				#pwa-update-btn {
-					--at-apply: 'hidden text-amber-400 b b-amber-600 bg-[#170d0b] rounded-md px-2 py-0.5 text-sm font-500 leading-tight whitespace-nowrap hoverable:bg-amber-950/60 hoverable:text-amber-300 items-center gap-1.5 disabled:op-80';
+					--at-apply: 'text-amber-400 px-2 py-0.5 text-sm font-500 leading-tight whitespace-nowrap items-center gap-1.5';
 
-					@media (width >= 870px) {
-						& {
-							--at-apply: 'inline-flex order-2 me-auto';
-						}
-					}
-
-					> .icon {
-						--at-apply: 'size-3.5';
-						animation: pwa-spin 0.9s linear infinite;
+					&:not(:disabled, [aria-busy]) {
+						--at-apply: 'hoverable:bg-amber-950/60 hoverable:text-amber-300';
 					}
 				}
 
 				#pwa-refresh-status {
-					--at-apply: 'hidden text-xs text-neutral-400 hoverable:text-white whitespace-nowrap';
-
-					@media (width >= 870px) {
-						& {
-							--at-apply: 'inline-block order-2 me-auto';
-						}
-					}
+					--at-apply: 'text-xs text-neutral-400 hoverable:text-white whitespace-nowrap';
 				}
 
 				#app-warning-icon {
@@ -763,24 +744,9 @@ onMounted(() => {
 	}
 }
 
-@keyframes pwa-spin {
-	to {
-		transform: rotate(360deg);
-	}
-}
-
 @layer overrides {
 	#app-warning-popover {
 		--at-apply: 'pointer-events-auto';
-	}
-
-	#pwa-update-nav-btn {
-		--at-apply: 'py-1.5 ps-2.5 pe-5';
-	}
-
-	#pwa-update-nav-btn .spin-icon {
-		--at-apply: 'static text-current size-3.5 me-1 align-[-2px]';
-		animation: pwa-spin 0.9s linear infinite;
 	}
 }
 </style>
