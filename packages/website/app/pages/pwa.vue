@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PATCH_VERSION } from '@lolcalc/data';
 import { APP_VERSION } from '~/utils/version';
+import '~/assets/text-page.css';
 
 useHashTargetHighlighting();
 
@@ -144,7 +145,7 @@ onMounted(() => {
 </script>
 
 <template>
-	<main id="pwa">
+	<main id="pwa" class="text-page">
 		<h1>app / offline</h1>
 		<p><strong>lolcalc</strong> doesn't have a traditional app (and there are no plans for making one at the moment), but you can <i>download the website</i> so that it works offline, as if it were one.</p>
 		<p class="alert warning">

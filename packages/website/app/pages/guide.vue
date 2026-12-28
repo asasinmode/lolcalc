@@ -5,6 +5,7 @@ import type { IGameImageData } from '@lolcalc/core/misc';
 import { STAT_ICON } from '@lolcalc/data/index';
 import { AbilityType } from '@lolcalc/shared/index';
 import { resetTutorialStep } from '~/utils/tutorial';
+import '~/assets/text-page.css';
 
 const { resultColumns } = useCalculatorState();
 const { saveState } = useManageCalculatorState();
@@ -337,7 +338,7 @@ function nextHint() {
 </script>
 
 <template>
-	<main id="guide">
+	<main id="guide" class="text-page">
 		<h1>guide</h1>
 		<p>
 			Instructions on how to use it, for info about what it is, check the <NuxtLink to="/about">about page</NuxtLink>. I recommend using <strong>lolcalc</strong> on PC. I tried to make it usable on small screens, but it's really hard to fit
