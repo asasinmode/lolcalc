@@ -115,9 +115,7 @@ function removePersistedOfflineState(): void {
 }
 
 function updateStandaloneStatus(): void {
-	const mediaMatch = window.matchMedia('(display-mode: standalone)').matches;
-	const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
-	isStandalone.value = mediaMatch || iosStandalone;
+	isStandalone.value = window.matchMedia('(display-mode: standalone)').matches;
 }
 
 function buildCacheResponseFromBlob(response: Response, blob: Blob): Response {
@@ -575,14 +573,17 @@ async function clearOfflineData(): Promise<void> {
 }
 
 /** uses native Web Share on touch devices when supported, falling back to clipboard copy. */
-async function shareOrCopy(url: string, title: string): Promise<'shared' | 'copied' | 'failed'> {
+async function shareOrCopy(url: string, title: string): Promise<'shared' | 'aborted' | 'copied' | 'failed'> {
 	const isTouchDevice = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 	if (isTouchDevice && typeof navigator.share === 'function') {
 		try {
 			await navigator.share({ url, title });
 			return 'shared';
-		} catch {
-			/* fall back to clipboard if share is unsupported or aborted */
+		} catch (error) {
+			if ((error instanceof DOMException || error instanceof Error) && error.name === 'AbortError') {
+				return 'aborted';
+			}
+			/* fall back to clipboard if share is unavailable or fails */
 		}
 	}
 	try {
