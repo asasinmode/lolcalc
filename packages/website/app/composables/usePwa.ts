@@ -28,6 +28,18 @@ export interface IStorageEstimate {
 	quota?: number;
 }
 
+interface ILaunchParams {
+	readonly targetURL?: string;
+}
+
+interface ILaunchQueue {
+	setConsumer(consumer: (launchParams: ILaunchParams) => void): void;
+}
+
+export interface IInitPwaOptions {
+	onLaunchNavigate?: (path: string) => void;
+}
+
 const isOnline = ref(true);
 const isSwSupported = ref(false);
 const isDevMode = ref(import.meta.dev);
@@ -597,8 +609,62 @@ async function shareOrCopy(url: string, title: string): Promise<'shared' | 'abor
 	}
 }
 
+/** handles PWA launch_handler URLs when focus-existing focuses an already-open window. */
+function setupLaunchQueueConsumer(onLaunchNavigate?: (path: string) => void): void {
+	const launchQueue = (window as Window & { launchQueue?: ILaunchQueue }).launchQueue;
+	if (!launchQueue || typeof launchQueue.setConsumer !== 'function') {
+		return;
+	}
+
+	launchQueue.setConsumer((launchParams) => {
+		if (!launchParams.targetURL) {
+			return;
+		}
+
+		let targetUrl: URL;
+		try {
+			targetUrl = new URL(launchParams.targetURL);
+		} catch {
+			return;
+		}
+
+		if (targetUrl.origin !== window.location.origin) {
+			return;
+		}
+
+		const baseNoSlash = baseUrl === '/' ? '' : baseUrl.slice(0, -1);
+		const inScope = baseUrl === '/' || targetUrl.pathname === baseNoSlash || targetUrl.pathname.startsWith(baseUrl);
+		if (!inScope) {
+			return;
+		}
+
+		const relativePath = targetUrl.pathname === baseNoSlash ? '/' : targetUrl.pathname.startsWith(baseUrl) ? `/${targetUrl.pathname.slice(baseUrl.length)}` : targetUrl.pathname;
+
+		/* bare app icon launch: focus existing window without disturbing the current page or build. */
+		if ((relativePath === '/' || relativePath === '/index.html') && !targetUrl.search && !targetUrl.hash) {
+			return;
+		}
+
+		if (targetUrl.href === window.location.href) {
+			return;
+		}
+
+		/* shared build (?v=) links hydrate on initial mount, so do a clean navigation. */
+		if (targetUrl.searchParams.has('v')) {
+			window.location.assign(targetUrl.href);
+			return;
+		}
+
+		if (onLaunchNavigate) {
+			onLaunchNavigate(`${relativePath}${targetUrl.search}${targetUrl.hash}`);
+		} else {
+			window.location.assign(targetUrl.href);
+		}
+	});
+}
+
 /** initializes browser listeners, service worker registration, update checks, and offline auto-refresh. */
-export function initPwa(): void {
+export function initPwa(options?: IInitPwaOptions): void {
 	if (!import.meta.client || initialized) {
 		return;
 	}
@@ -625,6 +691,8 @@ export function initPwa(): void {
 	window.addEventListener('offline', () => {
 		isOnline.value = false;
 	});
+
+	setupLaunchQueueConsumer(options?.onLaunchNavigate);
 
 	void refreshStorageEstimate();
 
