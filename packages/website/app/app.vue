@@ -67,6 +67,7 @@ useSeoMeta({
 _setupGlobalKeyModifiers();
 
 const cipheredEmail = [115, 117, 112, 111, 114, 116, 109, 111, 100, 101, 64, 103, 109, 97, 105, 108, 46, 99, 111, 109];
+const pageNav = useTemplateRef('pageNav');
 const emailEl = useTemplateRef('emailLink');
 const navEmailEl = useTemplateRef('emailLinkNav');
 
@@ -85,7 +86,7 @@ function closeMenuIfOutside(event: FocusEvent) {
 }
 
 function closeNav() {
-	document.getElementById('page-nav')?.hidePopover();
+	pageNav.value?.hidePopover();
 }
 
 const hasCopiedShareLink = ref(false);
@@ -211,8 +212,6 @@ onBeforeUnmount(() => {
 	window.removeEventListener('resize', closeClickEaterOnResize);
 });
 
-const pageNav = useTemplateRef('pageNav');
-
 function toggleClickEater(event: ToggleEvent) {
 	event.newState === 'closed' && releaseClickEater(event.currentTarget as HTMLElement);
 }
@@ -237,9 +236,9 @@ onMounted(() => {
 	<button id="menu-btn" ref="menuBtn" title="menu" popovertarget="page-nav" @click="pageNav && acquireClickEater(pageNav!, true)">
 		<span>menu</span>
 		<Icon class="i-ph:list-bold" />
-		<span v-if="updateAvailable" class="update-badge">
+		<span v-if="updateAvailable || updateError" :class="{ error: updateError }">
 			<span>update available</span>
-			<Icon class="i-ph:exclamation-mark-bold" />
+			<Icon :class="updateAvailable ? 'i-ph:exclamation-mark-bold' : 'i-ph:warning'" />
 		</span>
 	</button>
 	<header ref="header">
@@ -406,15 +405,20 @@ onMounted(() => {
 				--at-apply: '-ms-px -mbs-px';
 			}
 
-			> .update-badge {
-				--at-apply: 'text-amber-950 outline-2 outline-amber-400 outline-offset-1 rounded-full bg-amber-400 grid-center absolute -end-0.25 -top-0.25';
+			/* the pwa status icon */
+			> span:last-child:not(.icon) {
+				--at-apply: 'text-[--mauve-bg] rounded-full bg-blue-400 grid-center absolute -end-0.75 -top-0.75 p-0.5';
+
+				&.error {
+					--at-apply: 'bg-red-500';
+				}
 
 				> span:first-child {
 					--at-apply: 'sr-only';
 				}
 
 				> .icon {
-					--at-apply: 'size-2.5';
+					--at-apply: 'size-3';
 				}
 			}
 
@@ -481,7 +485,7 @@ onMounted(() => {
 				grid-column: content-start / content-end;
 
 				> nav {
-					--at-apply: 'fixed of-x-hidden of-y-auto z-10 flex-col items-end inset-bs-0 inset-e-0 max-inline-[80vw] min-inline-60 gap-3';
+					--at-apply: 'fixed of-x-hidden of-y-auto z-10 flex-col items-end inset-bs-0 inset-e-0 max-inline-[80vw] min-inline-60 gap-x-3 gap-y-5';
 					--nav-px: calc(var(--size-page-px) + 2 * var(--spacing));
 
 					@media (width >= 870px) {
@@ -497,6 +501,10 @@ onMounted(() => {
 
 						&:popover-open {
 							--at-apply: 'grid grid-cols-[1fr_auto] grid-rows-[auto_max-content_1fr]';
+
+							&:has(> #pwa-update-btn) {
+								--at-apply: 'grid-rows-[auto_auto_max-content_1fr]';
+							}
 						}
 
 						&::backdrop {
@@ -505,11 +513,11 @@ onMounted(() => {
 					}
 
 					> ul:first-of-type {
-						--at-apply: 'flex font-500 flex-col col-span-full text-end gap-y-2 py-5';
+						--at-apply: 'flex font-500 flex-col col-span-full text-end gap-y-2';
 
 						@media (width >= 870px) {
 							& {
-								--at-apply: 'flex-row items-center gap-[--fluid-f680-12-20-t1024] py-0';
+								--at-apply: 'flex-row items-center gap-[--fluid-f680-12-20-t1024]';
 							}
 						}
 
@@ -638,7 +646,7 @@ onMounted(() => {
 				}
 
 				#pwa-update-btn {
-					--at-apply: 'px-2 py-0.5 whitespace-nowrap';
+					--at-apply: 'px-2 py-0.5 whitespace-nowrap col-span-full inline-max justify-self-end';
 
 					> .icon {
 						--at-apply: 'text-blue-400 align-[-4px] size-4.5 ms-[0.5ch]';
@@ -646,6 +654,12 @@ onMounted(() => {
 
 					&[aria-busy='true'] > span:first-child {
 						animation: chill-opacity-blink 2s linear infinite;
+					}
+
+					@media (width <= 880px) {
+						& {
+							--at-apply: '-mbe-2 me-[--nav-px]';
+						}
 					}
 				}
 
