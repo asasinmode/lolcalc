@@ -203,7 +203,8 @@ const nonPassiveAbilitiesDisclaimer = useSimpleDescription(
 <style>
 @layer page {
 	#about,
-	#guide {
+	#guide,
+	#pwa {
 		--at-apply: 'grid grid-cols-[1fr_minmax(0,calc(216*var(--spacing)))_1fr] auto-rows-auto text-lg leading-8 mx-auto pbs-[--fluid-12-32] mbe-[--fluid-28-60] text-neutral-200';
 
 		> * {
@@ -295,7 +296,7 @@ const nonPassiveAbilitiesDisclaimer = useSimpleDescription(
 
 		@media (width >= 920px) {
 			> h2::before,
-			> dl > dt::before,
+			> dl > dt:has(> a)::before,
 			details > summary:has(> a)::before {
 				--at-apply: 'absolute -inset-y-0.25 -inset-s-0 translate-y-0.5 -translate-x-full op-0 z-0 px-1 block';
 				content: '#';
@@ -490,7 +491,8 @@ const nonPassiveAbilitiesDisclaimer = useSimpleDescription(
 
 @layer overrides {
 	#about,
-	#guide {
+	#guide,
+	#pwa {
 		.game-description {
 			--at-apply: 'text-neutral-200';
 		}

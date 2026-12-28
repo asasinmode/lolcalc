@@ -55,6 +55,7 @@ const vDialog = useTemplateRef('vDialog');
 const errorAlert = useTemplateRef('errorAlert');
 const successAlert = useTemplateRef('successAlert');
 const runtimeConfig = useRuntimeConfig();
+const { isOnline } = usePwa();
 
 const title = ref('');
 const category = ref<IIssueCategory>('calculations');
@@ -73,8 +74,23 @@ function countChars(value: string): number {
 }
 
 function readSavedConfiguration(): string {
+	let sessionState: string | null = null;
+	let lastQuery: string | null = null;
 	try {
-		return window.sessionStorage.getItem(STATE_SESSION_STORAGE_KEY) ?? '';
+		sessionState = window.sessionStorage.getItem(STATE_SESSION_STORAGE_KEY);
+		lastQuery = window.sessionStorage.getItem(STATE_LAST_QUERY_SESSION_KEY);
+	} catch {
+		/* ignore storage errors */
+	}
+	const rawSearch = window.location.search.startsWith('?') ? window.location.search.slice(1) : window.location.search;
+	if (rawSearch && new URLSearchParams(rawSearch).has('v')) {
+		return sessionState && ((lastQuery && rawSearch === lastQuery) || sessionState.startsWith(rawSearch)) ? sessionState : rawSearch;
+	}
+	if (sessionState !== null) {
+		return sessionState;
+	}
+	try {
+		return window.localStorage.getItem(STATE_LOCAL_STORAGE_KEY) ?? '';
 	} catch {
 		return '';
 	}
@@ -281,6 +297,10 @@ defineExpose({
 				there later, but require an account
 			</label>
 			<input id="issue-honeypot" v-model="website" type="text" name="website" aria-hidden="true" tabindex="-1" autocomplete="off" :readonly="isLocked" />
+			<p v-show="!isOnline" class="alert warning">
+				you appear to be offline and your report might not go through
+				<Icon class="i-ph:warning-light" />
+			</p>
 			<button type="submit" :disabled="isLocked" :aria-busy="isSubmitting" class="other-ui-btn">submit</button>
 			<span id="submitting" aria-live="polite">{{ isSubmitting ? 'submitting...' : '' }}</span>
 			<div ref="errorAlert" v-if="submitResult?.kind === 'error'" role="alert" class="alert error status-alert">
@@ -477,19 +497,8 @@ defineExpose({
 
 			#submitting {
 				--at-apply: 'text-[--ui-btn-border-clr] absolute end-20 inset-be-0 py-1';
-				animation: report-issue-blink 2s linear infinite;
-				animation-delay: 0.5s;
+				animation: chill-opacity-blink 2s linear infinite;
 			}
-		}
-	}
-
-	@keyframes report-issue-blink {
-		0% {
-			opacity: 1;
-		}
-
-		50% {
-			opacity: 0.4;
 		}
 	}
 }
