@@ -269,6 +269,7 @@ onMounted(() => {
 					v-if="updateAvailable || isUpdating || updateError"
 					id="pwa-update-btn"
 					class="other-ui-btn"
+					:class="{ 'me-1.5': $route.name !== 'index' }"
 					type="button"
 					:disabled="isUpdating"
 					:aria-busy="isUpdating"
