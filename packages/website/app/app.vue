@@ -273,7 +273,7 @@ onMounted(() => {
 					type="button"
 					:disabled="isUpdating"
 					:aria-busy="isUpdating"
-					:to="updateError ? '/pwa' : undefined"
+					:to="updateError ? '/pwa#status' : undefined"
 					@click="onPwaBtnClick"
 				>
 					<template v-if="updateAvailable">
@@ -286,7 +286,7 @@ onMounted(() => {
 					</template>
 					<span v-else>updating...</span>
 				</component>
-				<NuxtLink v-else-if="isBackgroundRefreshing" id="pwa-refresh-status" to="/pwa"> updating offline ({{ backgroundRefreshPercent }}%) </NuxtLink>
+				<NuxtLink v-else-if="isBackgroundRefreshing" id="pwa-refresh-status" to="/pwa#status" :class="{ 'me-1.5': $route.name !== 'index' }" @click="closeNav">caching data ({{ backgroundRefreshPercent }}%)</NuxtLink>
 				<button v-show="$route.name === 'index'" id="share-configuration" class="pretend-ui-btn" @click="onShareClick" @mouseenter="showSharePopover" @focus="showSharePopover" @mouseleave="hideSharePopover" @blur="hideSharePopover">
 					share
 					<div ref="shareTextPopover" popover="manual">
@@ -507,7 +507,7 @@ onMounted(() => {
 						&:popover-open {
 							--at-apply: 'grid grid-cols-[1fr_auto] grid-rows-[auto_max-content_1fr]';
 
-							&:has(> #pwa-update-btn) {
+							&:has(> #pwa-update-btn, > #pwa-refresh-status) {
 								--at-apply: 'grid-rows-[auto_auto_max-content_1fr]';
 							}
 						}
@@ -651,21 +651,27 @@ onMounted(() => {
 				}
 
 				#pwa-update-btn {
-					--at-apply: 'px-2 py-0.5 whitespace-nowrap col-span-full inline-max justify-self-end';
+					--at-apply: 'px-2 py-0.5';
 
 					> .icon {
 						--at-apply: 'text-blue-400 align-[-4px] size-4.5 ms-[0.5ch]';
 					}
+				}
 
-					&[aria-busy='true'] > span:first-child {
-						animation: chill-opacity-blink 2s linear infinite;
-					}
+				#pwa-update-btn,
+				#pwa-refresh-status {
+					--at-apply: 'px-2 py-0.5 whitespace-nowrap col-span-full inline-max justify-self-end';
 
 					@media (width < 870px) {
 						& {
 							--at-apply: '-mbe-2 me-[--nav-px]';
 						}
 					}
+				}
+
+				#pwa-update-btn[aria-busy='true'] > span:first-child,
+				#pwa-refresh-status {
+					animation: chill-opacity-blink 2s linear infinite;
 				}
 
 				a#pwa-update-btn {
@@ -675,7 +681,7 @@ onMounted(() => {
 				}
 
 				#pwa-refresh-status {
-					--at-apply: 'text-xs text-neutral-400 hoverable:text-white whitespace-nowrap';
+					--at-apply: 'text-sm hoverable:underline';
 				}
 
 				#app-warning-icon {

@@ -57,6 +57,7 @@ const offlineDownloadedBuildId = ref<string>();
 const offlineDownloadedPatch = ref<string>();
 
 const isDownloading = ref(false);
+/** downloading and caching the game data when offline is opted in */
 const isBackgroundRefreshing = ref(false);
 const downloadProgress = ref<IOfflineDownloadProgress>({
 	completed: 0,

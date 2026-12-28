@@ -148,6 +148,10 @@ onMounted(() => {
 	<main id="pwa">
 		<h1>app / offline</h1>
 		<p><strong>lolcalc</strong> doesn't have a traditional app (and there are no plans for making one at the moment), but you can <i>download the website</i> so that it works offline, as if it were one.</p>
+		<p class="alert warning">
+			There are 2 steps for full offline support, please read the guide below carefully.
+			<Icon class="i-ph:warning" />
+		</p>
 
 		<TextPageToc>
 			<li><NuxtLink to="#status">status</NuxtLink></li>
@@ -162,7 +166,7 @@ onMounted(() => {
 			<li><NuxtLink to="#how-it-works">how offline caching works</NuxtLink></li>
 		</TextPageToc>
 
-		<TextPageHeading id="status" text="status" />
+		<TextPageHeading id="status" text="current status" />
 		<p v-if="updateAvailable || isUpdating || updateError" class="alert warning">
 			<template v-if="updateError">
 				{{ updateError }}
