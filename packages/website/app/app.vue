@@ -122,10 +122,10 @@ const header = useTemplateRef('header');
 const menuBtn = useTemplateRef('menuBtn');
 const page = useTemplateRef('page');
 
-const router = useRouter();
 const route = useRoute();
 
 let observer: IntersectionObserver | undefined;
+let desktopNavMedia: MediaQueryList | undefined;
 
 onMounted(() => {
 	/* tutorial state */
@@ -204,20 +204,24 @@ onMounted(() => {
 	);
 
 	header.value && observer.observe(header.value);
-	window.addEventListener('resize', closeClickEaterOnResize, { passive: true });
+	desktopNavMedia = window.matchMedia('(width >= 870px)');
+	desktopNavMedia.addEventListener('change', closeNavOnDesktop);
 });
 
 onBeforeUnmount(() => {
 	observer?.disconnect();
-	window.removeEventListener('resize', closeClickEaterOnResize);
+	desktopNavMedia?.removeEventListener('change', closeNavOnDesktop);
 });
 
 function toggleClickEater(event: ToggleEvent) {
 	event.newState === 'closed' && releaseClickEater(event.currentTarget as HTMLElement);
 }
 
-function closeClickEaterOnResize() {
-	window.innerWidth >= 680 && pageNav.value && releaseClickEater(pageNav.value);
+function closeNavOnDesktop(event: MediaQueryListEvent) {
+	if (event.matches && pageNav.value) {
+		pageNav.value.matches(':popover-open') && pageNav.value.hidePopover();
+		releaseClickEater(pageNav.value);
+	}
 }
 
 const appWarningIcon = useTemplateRef('warningIcon');
@@ -656,7 +660,7 @@ onMounted(() => {
 						animation: chill-opacity-blink 2s linear infinite;
 					}
 
-					@media (width <= 880px) {
+					@media (width < 870px) {
 						& {
 							--at-apply: '-mbe-2 me-[--nav-px]';
 						}
