@@ -445,13 +445,12 @@ async function downloadOfflineBundle(options?: { background?: boolean }): Promis
 								await appShellCache.put(url, cacheResponse);
 							}
 							bytesDownloaded += blob.size;
-						} catch (error) {
+						} catch {
 							if (abortController.signal.aborted) {
 								return;
 							}
 							failed += 1;
 							failures.push(url);
-							void error;
 						}
 
 						completed += 1;
@@ -685,8 +684,8 @@ export function initPwa(options?: IInitPwaOptions): void {
 
 	window.addEventListener('online', () => {
 		isOnline.value = true;
-		void checkForUpdate();
-		void maybeAutoRefreshOfflineBundle();
+		checkForUpdate();
+		maybeAutoRefreshOfflineBundle();
 	});
 	window.addEventListener('offline', () => {
 		isOnline.value = false;
@@ -694,7 +693,7 @@ export function initPwa(options?: IInitPwaOptions): void {
 
 	setupLaunchQueueConsumer(options?.onLaunchNavigate);
 
-	void refreshStorageEstimate();
+	refreshStorageEstimate();
 
 	if (import.meta.dev || !('serviceWorker' in navigator)) {
 		return;
@@ -715,16 +714,16 @@ export function initPwa(options?: IInitPwaOptions): void {
 	});
 
 	window.addEventListener('focus', () => {
-		void checkForUpdate();
+		checkForUpdate();
 	});
 	document.addEventListener('visibilitychange', () => {
 		if (!document.hidden) {
-			void checkForUpdate();
+			checkForUpdate();
 		}
 	});
 	if (updateIntervalId === undefined) {
 		updateIntervalId = window.setInterval(() => {
-			void checkForUpdate();
+			checkForUpdate();
 		}, UPDATE_CHECK_PERIODIC_MS);
 	}
 

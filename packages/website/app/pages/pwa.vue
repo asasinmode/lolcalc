@@ -139,8 +139,8 @@ const downloadPercent = computed(() => {
 });
 
 onMounted(() => {
-	void loadOfflineManifest();
-	void refreshStorageEstimate();
+	loadOfflineManifest();
+	refreshStorageEstimate();
 });
 </script>
 

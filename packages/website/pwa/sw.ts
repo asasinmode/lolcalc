@@ -279,7 +279,7 @@ self.addEventListener('message', (event) => {
 	const replyPort = event.ports[0];
 
 	if (data.type === 'SKIP_WAITING') {
-		void self.skipWaiting();
+		self.skipWaiting();
 		return;
 	}
 

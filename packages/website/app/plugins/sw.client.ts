@@ -4,7 +4,7 @@ export default defineNuxtPlugin((nuxtApp) => {
 	nuxtApp.hook('app:mounted', () => {
 		initPwa({
 			onLaunchNavigate(path) {
-				void router.push(path);
+				router.push(path);
 			},
 		});
 	});
