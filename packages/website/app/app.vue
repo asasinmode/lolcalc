@@ -24,8 +24,9 @@ const backgroundRefreshPercent = computed(() => {
 useHead({
 	htmlAttrs: { lang: 'en' },
 	link: [
-		{ rel: 'icon', href: `${baseURL}favicon.png` },
-		{ rel: 'icon', href: `${baseURL}favicon_dark.png`, media: '(prefers-color-scheme: dark)' },
+		{ rel: 'icon', type: 'image/png', href: `${baseURL}favicon.png` },
+		{ rel: 'icon', type: 'image/png', href: `${baseURL}favicon_dark.png`, media: '(prefers-color-scheme: dark)' },
+		{ rel: 'icon', type: 'image/svg+xml', sizes: 'any', href: `${baseURL}favicon.svg` },
 		{ rel: 'manifest', href: `${baseURL}${WEB_MANIFEST_FILENAME}` },
 		{ rel: 'apple-touch-icon', sizes: '180x180', href: `${baseURL}apple-touch-icon.png` },
 	],

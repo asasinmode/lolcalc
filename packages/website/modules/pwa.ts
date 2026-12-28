@@ -10,7 +10,7 @@ import type { IOfflineManifest } from '../shared/pwa.ts';
 
 const EXCLUDED_PUBLIC_FILES = new Set(['sw.js', '.nojekyll', 'robots.txt', 'riot.txt', 'og_image.jpg', 'fonts/OFL.txt']);
 
-const CORE_PUBLIC_ASSETS = new Set(['favicon.png', 'favicon_dark.png', 'logo_dark.webp', 'logo_light.webp', 'asasinmode.webp', 'pwa-192.png', 'pwa-512.png', 'pwa-maskable-512.png', 'apple-touch-icon.png']);
+const CORE_PUBLIC_ASSETS = new Set(['favicon.png', 'favicon_dark.png', 'favicon.svg', 'logo_dark.webp', 'logo_light.webp', 'asasinmode.webp', 'pwa-192.png', 'pwa-512.png', 'pwa-maskable-512.png', 'apple-touch-icon.png']);
 
 /* kept in sync with STAT_ICON in packages/data/src/index.ts. */
 const STAT_ICON_NAMES = [
