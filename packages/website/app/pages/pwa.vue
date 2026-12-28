@@ -9,7 +9,6 @@ function formatDisplayPatch(semver: string): string {
 }
 
 const { vSemver } = PATCH_VERSION;
-const displayPatch = formatDisplayPatch(vSemver);
 
 const {
 	isOnline,
@@ -127,7 +126,7 @@ const downloadButtonLabel = computed(() => {
 	if (isOfflineDownloaded.value) {
 		return 'verify / re-download offline data';
 	}
-	return 'download offline version';
+	return 'download offline data';
 });
 
 const downloadPercent = computed(() => {
@@ -149,24 +148,44 @@ onMounted(() => {
 		<h1>app / offline</h1>
 		<p><strong>lolcalc</strong> doesn't have a traditional app (and there are no plans for making one at the moment), but you can <i>download the website</i> so that it works offline, as if it were one.</p>
 		<p class="alert warning">
-			There are 2 steps for full offline support, please read the guide below carefully.
+			There are 2 steps for full offline support. Lock in when reading the guide.
 			<Icon class="i-ph:warning" />
 		</p>
 
 		<TextPageToc>
 			<li><NuxtLink to="#status">status</NuxtLink></li>
 			<li>
-				<NuxtLink to="#install">install guide</NuxtLink>
+				<NuxtLink to="#download-website">step 1: download website</NuxtLink>
 				<ul>
-					<li><NuxtLink to="#install-android">Android</NuxtLink></li>
-					<li><NuxtLink to="#install-ios">iOS</NuxtLink></li>
-					<li><NuxtLink to="#install-desktop">Desktop</NuxtLink></li>
+					<li><NuxtLink to="#download-android">Android</NuxtLink></li>
+					<li><NuxtLink to="#download-ios">iOS</NuxtLink></li>
+					<li><NuxtLink to="#download-desktop">Desktop</NuxtLink></li>
 				</ul>
 			</li>
-			<li><NuxtLink to="#how-it-works">how offline caching works</NuxtLink></li>
+			<li><NuxtLink to="#download-assets">step 2: download assets</NuxtLink></li>
 		</TextPageToc>
 
-		<TextPageHeading id="status" text="current status" />
+		<TextPageHeading id="status" text="status" />
+		<p>This is what you are currently using.</p>
+		<dl id="pwa-status-list">
+			<dt>app version</dt>
+			<dd>{{ APP_VERSION }}</dd>
+			<dt>mode</dt>
+			<dd>{{ isStandalone ? 'installed app (standalone)' : 'browser tab' }}</dd>
+			<dt>cached assets</dt>
+			<dd>{{ offlineStatusLabel }}</dd>
+			<dt>storage used</dt>
+			<dd>
+				<template v-if="storageEstimate.usage !== undefined">
+					{{ formatBytes(storageEstimate.usage) }}
+					<span v-if="storageEstimate.quota !== undefined" class="muted">/ {{ formatBytes(storageEstimate.quota) }}</span>
+				</template>
+				<template v-else>unavailable</template>
+				<span>{{ isPersistentStorage ? ' (persistent)' : ' (standard)' }}</span>
+			</dd>
+			<dt>connection</dt>
+			<dd>{{ isOnline ? 'online' : 'offline' }}</dd>
+		</dl>
 		<p v-if="updateAvailable || isUpdating || updateError" class="alert warning">
 			<template v-if="updateError">
 				{{ updateError }}
@@ -178,51 +197,12 @@ onMounted(() => {
 			</template>
 			<Icon class="i-ph:warning" />
 		</p>
-		<dl>
-			<dt>app version</dt>
-			<dd>{{ APP_VERSION }}</dd>
-			<dt>LoL patch</dt>
-			<dd>{{ displayPatch }}</dd>
-			<dt>connection</dt>
-			<dd :data-state="isOnline ? 'ok' : 'warn'">{{ isOnline ? 'online' : 'offline' }}</dd>
-			<dt>mode</dt>
-			<dd>{{ isStandalone ? 'installed app (standalone)' : 'browser tab' }}</dd>
-			<dt>offline bundle</dt>
-			<dd>{{ offlineStatusLabel }}</dd>
-			<dt>storage used</dt>
-			<dd>
-				<template v-if="storageEstimate.usage !== undefined">
-					{{ formatBytes(storageEstimate.usage) }}
-					<span v-if="storageEstimate.quota !== undefined" class="muted">/ {{ formatBytes(storageEstimate.quota) }}</span>
-				</template>
-				<template v-else>unavailable</template>
-				<span>{{ isPersistentStorage ? ' (persistent)' : ' (standard)' }}</span>
-			</dd>
-		</dl>
-
 		<p v-if="offlineManifest" class="manifest-summary">
 			Full offline bundle includes <strong>{{ totalManifestFileCount }}</strong> files ({{ offlineManifest.coreShell.length }} core shell, {{ offlineManifest.localAssets.length }} lazy chunks/media at ~{{
 				formatBytes(totalManifestLocalBytes)
 			}}
 			total local, plus {{ offlineManifest.cdnImages.length }} external CDN icons).
 		</p>
-
-		<div class="pwa-actions">
-			<button v-if="!isDownloading" type="button" class="pretend-ui-btn" :disabled="!isSwSupported || !isOnline" @click="downloadOfflineBundle()">
-				{{ downloadButtonLabel }}
-				<Icon class="i-ph:cloud-arrow-down-bold" />
-			</button>
-
-			<button v-else type="button" class="other-ui-btn" @click="cancelDownload">cancel download</button>
-
-			<button v-if="isOfflineDownloaded || offlineOptIn || downloadError" type="button" class="pretend-ui-btn remove" :disabled="!isSwSupported || isDownloading" @click="clearOfflineData">
-				delete offline data
-				<Icon class="i-ph:trash-bold" />
-			</button>
-		</div>
-
-		<p v-if="isStandalone" class="muted-note">Already running as an installed app.</p>
-		<p v-else class="muted-note">Follow the <NuxtLink to="#install">install guide below</NuxtLink> to install as a standalone app.</p>
 
 		<div v-if="downloadProgress.phase !== 'idle'" class="pwa-progress" role="status" aria-live="polite">
 			<div class="pwa-progress-header">
@@ -252,11 +232,14 @@ onMounted(() => {
 			<Icon class="i-ph:warning" />
 		</div>
 
-		<TextPageHeading id="install" text="install guide" />
-		<p><strong>lolcalc</strong> works as a standalone app with no app store required. Follow the steps for your device and browser below.</p>
-
+		<TextPageHeading id="download-website" text="step 1: download website" />
+		<p>The first step is to <i>download the website</i>. The instructions depend on the platform you're on.</p>
+		<p class="alert error">
+			Unverified slop below, currently working on verifying and writing the instructions myself.
+			<Icon class="i-ph:warning-circle-light" />
+		</p>
 		<dl>
-			<dt id="install-android">Android <TextPageSectionLink target="install-android" text="Android install" /></dt>
+			<dt id="download-android">Android <TextPageSectionLink target="install-android" text="Android install" /></dt>
 			<dd>
 				<ul>
 					<li><strong>Chrome:</strong> open the three-dot menu in the top right and tap <b>Install app</b> (or <b>Add to Home screen</b>).</li>
@@ -264,8 +247,7 @@ onMounted(() => {
 				</ul>
 				<!-- screenshot slot: Android Chrome / Firefox install menu -->
 			</dd>
-
-			<dt id="install-ios">iOS <TextPageSectionLink target="install-ios" text="iOS install" /></dt>
+			<dt id="download-ios">iOS <TextPageSectionLink target="install-ios" text="iOS install" /></dt>
 			<dd>
 				<ul>
 					<li><strong>Safari:</strong> tap the <b>Share</b> button, scroll down, and tap <b>Add to Home Screen</b>.</li>
@@ -275,36 +257,63 @@ onMounted(() => {
 				</ul>
 				<!-- screenshot slot: iOS Safari Add to Home Screen -->
 			</dd>
-
-			<dt id="install-desktop">Desktop <TextPageSectionLink target="install-desktop" text="Desktop install" /></dt>
+			<dt id="download-desktop">Desktop <TextPageSectionLink target="install-desktop" text="Desktop install" /></dt>
 			<dd>
 				<ul>
 					<li><strong>Chrome / Edge:</strong> click the install icon in the right side of the address bar, or open the browser menu and select <b>Install lolcalc</b>.</li>
 					<li><strong>Safari (macOS):</strong> open the menu bar and click <b>File &gt; Add to Dock</b>.</li>
-					<li><strong>Firefox (macOS / Windows):</strong> Firefox desktop does not provide native standalone PWA installation. You can bookmark the page and still use the offline bundle download above.</li>
+					<li>
+						<strong>Firefox:</strong> on Windows, click the <strong>Add to taskbar</strong> icon in the right side of the address bar. On macOS / Linux, native web app installation is not available by default (you can still bookmark the
+						page and use the offline bundle download above).
+					</li>
 				</ul>
 				<!-- screenshot slot: Desktop Chrome/Edge address bar install or macOS Safari Add to Dock -->
 			</dd>
 		</dl>
 
-		<TextPageHeading id="how-it-works" text="how offline caching works" />
-		<ul>
-			<li>
-				<strong>Automatic caching:</strong> the core app shell (calculator, guide, about, and app pages plus core scripts and fonts) is cached automatically in the background, and any champions, items, guide images, or icons you view are
-				saved as you browse.
-			</li>
-			<li>
-				<strong>Full offline bundle:</strong> downloads every remaining lazy champion module, guide screenshot, tutorial video, and external CDN icon up front. If you have opted into offline data, future patch or app updates automatically
-				refresh missing files in the background after you update.
-			</li>
-			<li><strong>Safe updates:</strong> new versions never force-reload an open tab. When an update is ready, click <b>update to new version</b> in the header (or mobile menu) to switch cleanly.</li>
-		</ul>
+		<TextPageHeading id="download-assets" text="step 2: download assets" />
+		<p>The second step is <i>downloading the assets</i> <strong>lolcalc</strong> uses (champion data, ability images, items, etc.).</p>
+		<p class="alert warning">
+			If you <i>downloaded the website</i> in the previous step, make sure to do this one in the downloaded version. Close the browser and open the one added to your home screen/taskbar/dock.
+			<Icon class="i-ph:warning" />
+		</p>
+		<div class="pwa-actions">
+			<button v-if="!isDownloading" type="button" class="pretend-ui-btn" :disabled="!isSwSupported || !isOnline" @click="downloadOfflineBundle()">
+				{{ downloadButtonLabel }}
+				<Icon class="i-ph:cloud-arrow-down-bold" />
+			</button>
+			<button v-else type="button" class="other-ui-btn" @click="cancelDownload">cancel download</button>
+			<button v-if="isOfflineDownloaded || offlineOptIn || downloadError" type="button" class="pretend-ui-btn remove" :disabled="!isSwSupported || isDownloading" @click="clearOfflineData">
+				delete offline data
+				<Icon class="i-ph:trash-bold" />
+			</button>
+		</div>
 	</main>
 </template>
 
 <style>
 @layer page {
 	#pwa {
+		/* there are 2 steps alert */
+		> p:nth-child(3) {
+			@media (width <= 1504px) {
+				& {
+					--at-apply: 'mbs-0 mbe-[1em]';
+				}
+			}
+		}
+
+		#pwa-status-list {
+			--at-apply: 'mbs-[0.5em]';
+
+			> dt {
+				--at-apply: 'mbe-0 mbs-[0.5em] text-base text-neutral-400 font-400 leading-none';
+			}
+
+			> dd {
+				--at-apply: 'm-0 text-white text-lg font-600';
+			}
+		}
 	}
 }
 </style>

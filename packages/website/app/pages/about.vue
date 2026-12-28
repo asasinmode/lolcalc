@@ -296,7 +296,7 @@ const nonPassiveAbilitiesDisclaimer = useSimpleDescription(
 
 		@media (width >= 920px) {
 			> h2::before,
-			> dl > dt::before,
+			> dl > dt:has(> a)::before,
 			details > summary:has(> a)::before {
 				--at-apply: 'absolute -inset-y-0.25 -inset-s-0 translate-y-0.5 -translate-x-full op-0 z-0 px-1 block';
 				content: '#';
