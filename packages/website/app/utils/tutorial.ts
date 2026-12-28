@@ -143,10 +143,6 @@ export function saveTutorialState() {
 	}
 }
 
-export function isTutorialStepId(value: unknown): value is ITutorialStepId {
-	return typeof value === 'string' && value in tutorialStepKinds;
-}
-
 export interface ITutorialSink {
 	onEvent(name: ITutorialEvent, eventSourceIds: ITutorialEventSourceIds, payload: unknown): void;
 	/** reload after state changed, as if freshly mounted */
@@ -154,17 +150,13 @@ export interface ITutorialSink {
 }
 
 /** used to decide if TheTutorial should be mounted */
-export const tutorialRequest = shallowRef<false | { force?: ITutorialStepId }>(false);
+export const tutorialRequest = shallowRef(false);
 
 let sink: ITutorialSink | undefined;
 const buffer = new Map<ITutorialEvent, [ITutorialEventSourceIds, unknown][]>();
 
-export function requestTutorial(options: { force?: ITutorialStepId } = {}) {
-	if (options.force) {
-		state.steps[options.force] = undefined;
-		saveTutorialState();
-	}
-	tutorialRequest.value = options;
+export function requestTutorial() {
+	tutorialRequest.value = true;
 }
 
 /** TheTutorial attaches and detaches itself on mounted/unmounted */

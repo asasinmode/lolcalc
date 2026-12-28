@@ -130,12 +130,10 @@ onMounted(() => {
 	/* tutorial state */
 	{
 		const tutorialState = initTutorialState();
-		const { ttl: tutorialStep, ...routeQuery } = route.query;
-		if (tutorialStep) {
-			router.replace({ query: routeQuery });
+		if (tutorialState.isActive) {
+			const load = () => requestTutorial();
+			'requestIdleCallback' in window ? requestIdleCallback(load, { timeout: 2000 }) : setTimeout(load, 1);
 		}
-		const load = () => (isTutorialStepId(tutorialStep) ? requestTutorial({ force: tutorialStep }) : tutorialState.isActive && requestTutorial());
-		'requestIdleCallback' in window ? requestIdleCallback(load, { timeout: 2000 }) : setTimeout(load, 1);
 	}
 
 	/* calculator state */
