@@ -28,17 +28,10 @@ export interface IStorageEstimate {
 	quota?: number;
 }
 
-export interface IBeforeInstallPromptEvent extends Event {
-	readonly platforms: string[];
-	readonly userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
-	prompt(): Promise<void>;
-}
-
 const isOnline = ref(true);
 const isSwSupported = ref(false);
 const isDevMode = ref(import.meta.dev);
 const isStandalone = ref(false);
-const canInstallPrompt = ref(false);
 const updateAvailable = ref(false);
 const isUpdating = ref(false);
 const updateError = ref<string>();
@@ -73,7 +66,6 @@ const isOfflineRefreshPending = computed(() => offlineOptIn.value && Boolean(act
 let initialized = false;
 let baseUrl = '/';
 let registration: ServiceWorkerRegistration | undefined;
-let deferredInstallPrompt: IBeforeInstallPromptEvent | undefined;
 let activeAbortController: AbortController | undefined;
 let activeDownloadPromise: Promise<void> | undefined;
 let lastUpdateCheckAt = 0;
@@ -582,19 +574,6 @@ async function clearOfflineData(): Promise<void> {
 	await refreshStorageEstimate();
 }
 
-/** opens the Chromium install prompt when available. */
-async function promptInstall(): Promise<'accepted' | 'dismissed' | 'unavailable'> {
-	if (!deferredInstallPrompt) {
-		return 'unavailable';
-	}
-	const promptEvent = deferredInstallPrompt;
-	deferredInstallPrompt = undefined;
-	canInstallPrompt.value = false;
-	await promptEvent.prompt();
-	const choice = await promptEvent.userChoice;
-	return choice.outcome;
-}
-
 /** uses native Web Share on touch devices when supported, falling back to clipboard copy. */
 async function shareOrCopy(url: string, title: string): Promise<'shared' | 'copied' | 'failed'> {
 	const isTouchDevice = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -644,17 +623,6 @@ export function initPwa(): void {
 	});
 	window.addEventListener('offline', () => {
 		isOnline.value = false;
-	});
-
-	window.addEventListener('beforeinstallprompt', (event) => {
-		event.preventDefault();
-		deferredInstallPrompt = event as IBeforeInstallPromptEvent;
-		canInstallPrompt.value = true;
-	});
-	window.addEventListener('appinstalled', () => {
-		deferredInstallPrompt = undefined;
-		canInstallPrompt.value = false;
-		isStandalone.value = true;
 	});
 
 	void refreshStorageEstimate();
@@ -722,7 +690,6 @@ export function usePwa() {
 		isSwSupported,
 		isDevMode,
 		isStandalone,
-		canInstallPrompt,
 		updateAvailable,
 		isUpdating,
 		updateError,
@@ -748,7 +715,6 @@ export function usePwa() {
 		downloadOfflineBundle,
 		cancelDownload,
 		clearOfflineData,
-		promptInstall,
 		shareOrCopy,
 	};
 }

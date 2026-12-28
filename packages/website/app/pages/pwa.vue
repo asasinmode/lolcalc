@@ -16,7 +16,6 @@ const {
 	isSwSupported,
 	isDevMode,
 	isStandalone,
-	canInstallPrompt,
 	updateAvailable,
 	isUpdating,
 	updateError,
@@ -39,10 +38,7 @@ const {
 	downloadOfflineBundle,
 	cancelDownload,
 	clearOfflineData,
-	promptInstall,
 } = usePwa();
-
-const installResultMessage = ref<string>();
 
 function formatBytes(bytes: number | undefined): string {
 	if (bytes === undefined || Number.isNaN(bytes)) {
@@ -142,15 +138,6 @@ const downloadPercent = computed(() => {
 	return Math.round((completed / total) * 100);
 });
 
-async function handleInstallClick() {
-	const result = await promptInstall();
-	if (result === 'accepted') {
-		installResultMessage.value = 'Install prompt accepted.';
-	} else if (result === 'dismissed') {
-		installResultMessage.value = 'Install prompt dismissed. You can install later from the guide below.';
-	}
-}
-
 onMounted(() => {
 	void loadOfflineManifest();
 	void refreshStorageEstimate();
@@ -239,11 +226,6 @@ onMounted(() => {
 		</p>
 
 		<div class="pwa-actions">
-			<button v-if="canInstallPrompt" type="button" class="pretend-ui-btn" @click="handleInstallClick">
-				install app
-				<Icon class="i-ph:download-simple-bold" />
-			</button>
-
 			<button v-if="!isDownloading" type="button" class="pretend-ui-btn" :disabled="!isSwSupported || !isOnline" @click="downloadOfflineBundle()">
 				{{ downloadButtonLabel }}
 				<Icon class="i-ph:cloud-arrow-down-bold" />
@@ -257,9 +239,8 @@ onMounted(() => {
 			</button>
 		</div>
 
-		<p v-if="installResultMessage" class="muted-note">{{ installResultMessage }}</p>
-		<p v-else-if="isStandalone" class="muted-note">Already running as an installed app.</p>
-		<p v-else-if="!canInstallPrompt" class="muted-note">Automatic install prompt is not available in this browser right now. Follow the <NuxtLink to="#install">install guide below</NuxtLink> to add it manually.</p>
+		<p v-if="isStandalone" class="muted-note">Already running as an installed app.</p>
+		<p v-else class="muted-note">Follow the <NuxtLink to="#install">install guide below</NuxtLink> to install as a standalone app.</p>
 
 		<div v-if="downloadProgress.phase !== 'idle'" class="pwa-progress" role="status" aria-live="polite">
 			<div class="pwa-progress-header">
