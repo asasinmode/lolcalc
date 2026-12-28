@@ -147,11 +147,10 @@ onMounted(() => {
 <template>
 	<main id="pwa">
 		<h1>app / offline</h1>
-
-		<p>Install <strong>lolcalc</strong> as a standalone app or download all game data and icons for offline use.</p>
+		<p><strong>lolcalc</strong> doesn't have a traditional app (and there are no plans for making one at the moment), but you can <i>download the website</i> so that it works offline, as if it were one.</p>
 
 		<TextPageToc>
-			<li><NuxtLink to="#status-and-offline">status &amp; offline data</NuxtLink></li>
+			<li><NuxtLink to="#status">status</NuxtLink></li>
 			<li>
 				<NuxtLink to="#install">install guide</NuxtLink>
 				<ul>
@@ -163,13 +162,7 @@ onMounted(() => {
 			<li><NuxtLink to="#how-it-works">how offline caching works</NuxtLink></li>
 		</TextPageToc>
 
-		<TextPageHeading id="status-and-offline" text="status & offline data" />
-
-		<p v-if="isDevMode" class="alert info">
-			Service worker registration is disabled during <span class="code-like">nuxt dev</span> so hot reload stays unaffected. Build and serve the static output to test offline downloads and updates.
-			<Icon class="i-ph:info" />
-		</p>
-
+		<TextPageHeading id="status" text="status" />
 		<p v-if="updateAvailable || isUpdating || updateError" class="alert warning">
 			<template v-if="updateError">
 				{{ updateError }}
@@ -181,41 +174,26 @@ onMounted(() => {
 			</template>
 			<Icon class="i-ph:warning" />
 		</p>
-
-		<dl class="pwa-status-grid">
-			<div>
-				<dt>app version</dt>
-				<dd>{{ APP_VERSION }}</dd>
-			</div>
-			<div>
-				<dt>LoL patch</dt>
-				<dd>
-					{{ displayPatch }} <span class="muted">({{ vSemver }})</span>
-				</dd>
-			</div>
-			<div>
-				<dt>connection</dt>
-				<dd :data-state="isOnline ? 'ok' : 'warn'">{{ isOnline ? 'online' : 'offline' }}</dd>
-			</div>
-			<div>
-				<dt>mode</dt>
-				<dd>{{ isStandalone ? 'installed app (standalone)' : 'browser tab' }}</dd>
-			</div>
-			<div>
-				<dt>offline bundle</dt>
-				<dd>{{ offlineStatusLabel }}</dd>
-			</div>
-			<div>
-				<dt>storage used</dt>
-				<dd>
-					<template v-if="storageEstimate.usage !== undefined">
-						{{ formatBytes(storageEstimate.usage) }}
-						<span v-if="storageEstimate.quota !== undefined" class="muted">/ {{ formatBytes(storageEstimate.quota) }}</span>
-					</template>
-					<template v-else>unavailable</template>
-					<span class="storage-flag">{{ isPersistentStorage ? ' (persistent)' : ' (standard)' }}</span>
-				</dd>
-			</div>
+		<dl>
+			<dt>app version</dt>
+			<dd>{{ APP_VERSION }}</dd>
+			<dt>LoL patch</dt>
+			<dd>{{ displayPatch }}</dd>
+			<dt>connection</dt>
+			<dd :data-state="isOnline ? 'ok' : 'warn'">{{ isOnline ? 'online' : 'offline' }}</dd>
+			<dt>mode</dt>
+			<dd>{{ isStandalone ? 'installed app (standalone)' : 'browser tab' }}</dd>
+			<dt>offline bundle</dt>
+			<dd>{{ offlineStatusLabel }}</dd>
+			<dt>storage used</dt>
+			<dd>
+				<template v-if="storageEstimate.usage !== undefined">
+					{{ formatBytes(storageEstimate.usage) }}
+					<span v-if="storageEstimate.quota !== undefined" class="muted">/ {{ formatBytes(storageEstimate.quota) }}</span>
+				</template>
+				<template v-else>unavailable</template>
+				<span>{{ isPersistentStorage ? ' (persistent)' : ' (standard)' }}</span>
+			</dd>
 		</dl>
 
 		<p v-if="offlineManifest" class="manifest-summary">
@@ -323,234 +301,6 @@ onMounted(() => {
 <style>
 @layer page {
 	#pwa {
-		--at-apply: 'grid grid-cols-[1fr_minmax(0,calc(216*var(--spacing)))_1fr] auto-rows-auto text-lg leading-8 mx-auto pbs-[--fluid-12-32] mbe-[--fluid-28-60] text-neutral-200';
-
-		> * {
-			--at-apply: 'col-start-2 col-span-1';
-		}
-
-		> h1 {
-			--at-apply: 'text-[length:--fluid-24-32] font-700 mbe-[0.5em] text-center text-white';
-		}
-
-		> h1 + p {
-			--at-apply: 'mbe-[1em]';
-
-			@media (width >= 1504px) {
-				& {
-					--at-apply: 'mbe-0';
-				}
-			}
-		}
-
-		> nav {
-			--at-apply: 'b b-neutral-800 inline-80 max-inline-full px-[--px] py-[--py] bg-slate-950 block-max relative';
-			--py: calc(2 * var(--spacing));
-			--px: calc(3 * var(--spacing));
-
-			> h2 {
-				--at-apply: 'font-600 text-neutral-100 tracking-wide text-xl';
-			}
-
-			> button {
-				--at-apply: 'absolute inset-e-[--px] inset-bs-[calc(var(--py)+0.5*var(--text-xl-lineHeight))] -translate-y-1/2 text-base text-neutral-300 px-2 -me-2 py-1.5';
-
-				> span:last-child {
-					--at-apply: 'sr-only';
-				}
-
-				&:hover,
-				&:focus-visible {
-					> span {
-						--at-apply: 'text-[--ui-btn-border-clr]';
-					}
-				}
-			}
-
-			> ul {
-				--at-apply: 'mbs-1';
-			}
-
-			ul {
-				--at-apply: 'list-none';
-			}
-
-			> ul > li > ul {
-				--at-apply: 'ps-3 ms-2 b-s b-neutral-700';
-			}
-
-			@media (width >= 1504px) {
-				& {
-					--at-apply: 'col-start-3 sticky inset-bs-8 self-start max-block-[85vh] of-y-auto';
-					grid-row: 1 / span 12;
-					translate: var(--fluid-f1504-10-92-t1920) 0px;
-				}
-			}
-		}
-
-		> h2 {
-			--at-apply: 'text-[length:--fluid-26-28] font-700 mbs-[1.75em] mbe-[0.5em] text-white relative scroll-m-bs-5 inline-fit';
-		}
-
-		> dl > dt {
-			--at-apply: 'relative text-[length:--fluid-22-24] font-600 text-white mbs-[1em] mbe-[0.4em]';
-		}
-
-		> h2 > a,
-		> dl > dt > a {
-			--at-apply: 'op-0 inline-block ps-1 pe-2';
-
-			> span:last-child {
-				--at-apply: 'sr-only';
-			}
-		}
-
-		@media (width >= 920px) {
-			> h2::before,
-			> dl > dt::before {
-				--at-apply: 'absolute -inset-y-0.25 -inset-s-0 translate-y-0.5 -translate-x-full op-0 z-0 px-1 block';
-				content: '#';
-			}
-
-			> h2 > a,
-			> dl > dt > a {
-				--at-apply: 'absolute -inset-s-0 inset-bs-0.5 -translate-x-full z-1';
-			}
-		}
-
-		> h2 > a:focus-visible,
-		> dl > dt > a:focus-visible,
-		> h2:hover > a,
-		> dl > dt:hover > a {
-			--at-apply: 'op-100';
-		}
-
-		.code-like {
-			--at-apply: 'font-mono text-sm text-white bg-slate-900 px-1 py-0.5 rounded-sm break-all';
-		}
-
-		ul {
-			--at-apply: 'list-disc';
-		}
-
-		ul:not(nav > ul) {
-			> li {
-				--at-apply: 'ms-5';
-			}
-
-			> li + li {
-				--at-apply: 'mbs-[0.5em]';
-			}
-		}
-
-		p + p,
-		.alert + .pwa-status-grid,
-		.alert + .alert {
-			--at-apply: 'mbs-[1em]';
-		}
-
-		a,
-		.link-like {
-			--at-apply: 'text-blue-400';
-
-			&:hover,
-			&:focus-visible {
-				--at-apply: 'underline';
-			}
-		}
-
-		.pwa-status-grid {
-			--at-apply: 'grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3 mbs-3';
-
-			> div {
-				--at-apply: 'b b-neutral-800 bg-slate-950 px-3 py-2';
-
-				> dt {
-					--at-apply: 'text-sm text-neutral-400 font-500 m-0 leading-tight';
-				}
-
-				> dd {
-					--at-apply: 'text-base text-white font-600 mbs-0.5 leading-snug';
-
-					&[data-state='ok'] {
-						--at-apply: 'text-green-400';
-					}
-
-					&[data-state='warn'] {
-						--at-apply: 'text-amber-400';
-					}
-				}
-			}
-		}
-
-		.muted,
-		.storage-flag {
-			--at-apply: 'text-neutral-400 font-400';
-		}
-
-		.manifest-summary {
-			--at-apply: 'text-base text-neutral-300 mbs-3';
-		}
-
-		.pwa-actions {
-			--at-apply: 'flex flex-wrap gap-3 mbs-4';
-
-			> button {
-				--at-apply: 'inline-flex items-center gap-2 px-3 py-1.5 text-base font-500';
-
-				> .icon {
-					--at-apply: 'size-4.5';
-				}
-			}
-		}
-
-		.muted-note {
-			--at-apply: 'text-base text-neutral-400 mbs-3';
-		}
-
-		.pwa-progress {
-			--at-apply: 'b b-neutral-800 bg-slate-950 px-3 py-2.5 mbs-4';
-
-			.pwa-progress-header {
-				--at-apply: 'flex justify-between gap-2 text-base font-500 text-white';
-			}
-
-			.progress-stats {
-				--at-apply: 'font-mono text-sm text-neutral-300';
-			}
-
-			progress {
-				--at-apply: 'inline-full block-2.5 mbs-2 accent-amber-400';
-			}
-
-			.progress-meta {
-				--at-apply: 'text-sm text-neutral-400 mbs-1.5';
-			}
-		}
-
-		.pwa-error-box {
-			--at-apply: 'mbs-4';
-
-			details {
-				--at-apply: 'mbs-2 text-sm';
-
-				summary {
-					--at-apply: 'cursor-pointer font-500';
-				}
-
-				ul {
-					--at-apply: 'mbs-1.5 max-block-48 of-y-auto';
-				}
-			}
-		}
-	}
-}
-
-@layer overrides {
-	#pwa {
-		.alert {
-			--at-apply: 'w-full pe-6';
-		}
 	}
 }
 </style>

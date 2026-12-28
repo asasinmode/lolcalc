@@ -203,7 +203,8 @@ const nonPassiveAbilitiesDisclaimer = useSimpleDescription(
 <style>
 @layer page {
 	#about,
-	#guide {
+	#guide,
+	#pwa {
 		--at-apply: 'grid grid-cols-[1fr_minmax(0,calc(216*var(--spacing)))_1fr] auto-rows-auto text-lg leading-8 mx-auto pbs-[--fluid-12-32] mbe-[--fluid-28-60] text-neutral-200';
 
 		> * {
@@ -490,7 +491,8 @@ const nonPassiveAbilitiesDisclaimer = useSimpleDescription(
 
 @layer overrides {
 	#about,
-	#guide {
+	#guide,
+	#pwa {
 		.game-description {
 			--at-apply: 'text-neutral-200';
 		}
