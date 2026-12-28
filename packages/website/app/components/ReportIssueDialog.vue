@@ -297,7 +297,7 @@ defineExpose({
 				there later, but require an account
 			</label>
 			<input id="issue-honeypot" v-model="website" type="text" name="website" aria-hidden="true" tabindex="-1" autocomplete="off" :readonly="isLocked" />
-			<p v-show="isOnline" class="alert warning">
+			<p v-show="!isOnline" class="alert warning">
 				you appear to be offline and your report might not go through
 				<Icon class="i-ph:warning-light" />
 			</p>
