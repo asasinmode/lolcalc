@@ -497,19 +497,8 @@ defineExpose({
 
 			#submitting {
 				--at-apply: 'text-[--ui-btn-border-clr] absolute end-20 inset-be-0 py-1';
-				animation: report-issue-blink 2s linear infinite;
-				animation-delay: 0.5s;
+				animation: chill-opacity-blink 2s linear infinite;
 			}
-		}
-	}
-
-	@keyframes report-issue-blink {
-		0% {
-			opacity: 1;
-		}
-
-		50% {
-			opacity: 0.4;
 		}
 	}
 }

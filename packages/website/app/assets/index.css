@@ -123,6 +123,16 @@
 			offset-distance: 100%;
 		}
 	}
+
+	@keyframes chill-opacity-blink {
+		0% {
+			opacity: 1;
+		}
+
+		50% {
+			opacity: 0.4;
+		}
+	}
 }
 
 @layer components {
@@ -194,7 +204,7 @@
 		border-color: var(--ui-btn-border-clr);
 		background-color: var(--placeholder-champion-bg-clr);
 
-		&:not(:disabled) {
+		&:not(:disabled, [aria-busy='true']) {
 			--at-apply: 'hoverable:bg-neutral-800';
 		}
 	}

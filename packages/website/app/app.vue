@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { imgUrl, PATCH_VERSION } from '@lolcalc/data';
 import { PWA_THEME_COLOR, WEB_MANIFEST_FILENAME } from '~~/shared/pwa.ts';
+import { NuxtLink } from '#components';
 import { acquireClickEater } from '~/composables/useClickEater';
 import { _setupGlobalKeyModifiers } from '~/composables/useGlobalKeyModifiers';
 import type PageIndex from '~/pages/index.vue';
@@ -99,13 +100,12 @@ async function onShareClick() {
 	}
 }
 
-function onUpdateClick() {
+function onPwaBtnClick() {
 	if (updateError.value) {
 		closeNav();
-		void router.push('/pwa');
-		return;
+	} else {
+		applyUpdate();
 	}
-	applyUpdate();
 }
 
 function showSharePopover() {
@@ -261,9 +261,27 @@ onMounted(() => {
 					<span>close menu</span>
 					<Icon class="i-ph:x-bold" />
 				</button>
-				<button v-if="updateAvailable || isUpdating || updateError" id="pwa-update-btn" type="button" :disabled="isUpdating" @click="onUpdateClick" :aria-busy="isUpdating">
-					<span>{{ isUpdating ? 'updating...' : updateError ? 'update failed - open app' : 'update to new version' }}</span>
-				</button>
+				<component
+					:is="updateError ? NuxtLink : 'button'"
+					v-if="updateAvailable || isUpdating || updateError"
+					id="pwa-update-btn"
+					class="other-ui-btn"
+					type="button"
+					:disabled="isUpdating"
+					:aria-busy="isUpdating"
+					:to="updateError ? '/pwa' : undefined"
+					@click="onPwaBtnClick"
+				>
+					<template v-if="updateAvailable">
+						<span>update to new version</span>
+						<Icon class="i-ph:warning-circle-fill" />
+					</template>
+					<template v-else-if="updateError">
+						<span>update failed</span>
+						<Icon class="i-ph:warning-fill" />
+					</template>
+					<span v-else>updating...</span>
+				</component>
 				<NuxtLink v-else-if="isBackgroundRefreshing" id="pwa-refresh-status" to="/pwa"> updating offline ({{ backgroundRefreshPercent }}%) </NuxtLink>
 				<button v-show="$route.name === 'index'" id="share-configuration" class="pretend-ui-btn" @click="onShareClick" @mouseenter="showSharePopover" @focus="showSharePopover" @mouseleave="hideSharePopover" @blur="hideSharePopover">
 					share
@@ -479,24 +497,10 @@ onMounted(() => {
 
 						&:popover-open {
 							--at-apply: 'grid grid-cols-[1fr_auto] grid-rows-[auto_max-content_1fr]';
-
-							&:has(> #pwa-update-nav-btn) {
-								--at-apply: 'grid-rows-[auto_auto_max-content_1fr]';
-							}
 						}
 
 						&::backdrop {
 							--at-apply: 'bg-black/30';
-						}
-					}
-
-					#pwa-update-nav-btn {
-						--at-apply: 'col-span-full justify-self-end text-sm font-500 me-[--nav-px] -mbe-5';
-
-						@media (width >= 870px) {
-							& {
-								--at-apply: 'hidden';
-							}
 						}
 					}
 
@@ -626,10 +630,6 @@ onMounted(() => {
 						& {
 							--at-apply: 'order-2 me-auto';
 						}
-
-						&:has(+ :is(#pwa-update-btn, #pwa-refresh-status)) {
-							--at-apply: 'me-3';
-						}
 					}
 
 					img {
@@ -638,10 +638,20 @@ onMounted(() => {
 				}
 
 				#pwa-update-btn {
-					--at-apply: 'text-amber-400 px-2 py-0.5 text-sm font-500 leading-tight whitespace-nowrap items-center gap-1.5';
+					--at-apply: 'px-2 py-0.5 whitespace-nowrap';
 
-					&:not(:disabled, [aria-busy]) {
-						--at-apply: 'hoverable:bg-amber-950/60 hoverable:text-amber-300';
+					> .icon {
+						--at-apply: 'text-blue-400 align-[-4px] size-4.5 ms-[0.5ch]';
+					}
+
+					&[aria-busy='true'] > span:first-child {
+						animation: chill-opacity-blink 2s linear infinite;
+					}
+				}
+
+				a#pwa-update-btn {
+					> .icon {
+						--at-apply: 'text-red-500';
 					}
 				}
 
@@ -745,6 +755,10 @@ onMounted(() => {
 @layer overrides {
 	#app-warning-popover {
 		--at-apply: 'pointer-events-auto';
+	}
+
+	#pwa-update-btn:disabled {
+		--at-apply: 'brightness-100';
 	}
 }
 </style>
