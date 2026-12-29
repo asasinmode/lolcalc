@@ -7,9 +7,11 @@ const props = withDefaults(
 		idSuffix: string;
 		tooltip?: string;
 		tabindex?: number;
+		iconName?: string;
 	}>(),
 	{
 		tabindex: 0,
+		iconName: 'i-ph:info-fill',
 	},
 );
 
@@ -27,7 +29,7 @@ const { bind, bindPopover } = useInfoTooltip();
 			<slot name="trigger">
 				<span>additional info</span>
 			</slot>
-			<Icon class="i-ph:info-fill" />
+			<Icon :class="iconName" />
 		</span>
 		<p :id="`${idPrefix}-tooltip-${idSuffix}`" popover="hint" class="hover-tooltip game-description" v-bind="bindPopover()" v-html="computedTooltip ?? 'loading...'" @click.stop="" />
 	</template>

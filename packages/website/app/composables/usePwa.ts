@@ -20,7 +20,7 @@ export interface IOfflineDownloadProgress {
 	skipped: number;
 	failed: number;
 	bytesDownloaded: number;
-	phase: 'idle' | 'local' | 'cdn' | 'done' | 'cancelled' | 'error';
+	phase: 'idle' | 'lolcalcData' | 'externalData' | 'done' | 'cancelled' | 'error';
 }
 
 export interface IStorageEstimate {
@@ -405,10 +405,10 @@ async function downloadOfflineBundle(options?: { background?: boolean }): Promis
 				skipped,
 				failed,
 				bytesDownloaded,
-				phase: missingLocal.length > 0 ? 'local' : missingCdn.length > 0 ? 'cdn' : 'done',
+				phase: missingLocal.length > 0 ? 'lolcalcData' : missingCdn.length > 0 ? 'externalData' : 'done',
 			};
 
-			async function runPool(queue: string[], phase: 'local' | 'cdn'): Promise<void> {
+			async function runPool(queue: string[], phase: 'lolcalcData' | 'externalData'): Promise<void> {
 				if (!queue.length || abortController.signal.aborted) {
 					return;
 				}
@@ -422,7 +422,7 @@ async function downloadOfflineBundle(options?: { background?: boolean }): Promis
 
 						try {
 							const response =
-								phase === 'cdn'
+								phase === 'externalData'
 									? await fetch(new Request(url, { mode: 'cors', credentials: 'omit', signal: abortController.signal }))
 									: await fetch(url, {
 											cache: url.includes('/_nuxt/') ? 'default' : 'reload',
@@ -430,7 +430,7 @@ async function downloadOfflineBundle(options?: { background?: boolean }): Promis
 											signal: abortController.signal,
 										});
 
-							if (!response.ok || response.status !== 200 || (phase === 'cdn' && response.type === 'opaque')) {
+							if (!response.ok || response.status !== 200 || (phase === 'externalData' && response.type === 'opaque')) {
 								throw new Error(`HTTP ${response.status}`);
 							}
 
@@ -440,7 +440,7 @@ async function downloadOfflineBundle(options?: { background?: boolean }): Promis
 							}
 
 							const cacheResponse = buildCacheResponseFromBlob(response, blob);
-							if (phase === 'cdn') {
+							if (phase === 'externalData') {
 								await cdnCache.put(url, cacheResponse);
 							} else {
 								await appShellCache.put(url, cacheResponse);
@@ -470,8 +470,8 @@ async function downloadOfflineBundle(options?: { background?: boolean }): Promis
 				await Promise.all(Array.from({ length: workerCount }, () => worker()));
 			}
 
-			await runPool(missingLocal, 'local');
-			await runPool(missingCdn, 'cdn');
+			await runPool(missingLocal, 'lolcalcData');
+			await runPool(missingCdn, 'externalData');
 
 			if (abortController.signal.aborted) {
 				if (!offlineDownloadedBuildId.value) {

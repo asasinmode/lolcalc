@@ -54,6 +54,9 @@ function formatBytes(bytes: number | undefined): string {
 }
 
 const offlineStatusLabel = computed(() => {
+	if (downloadError.value) {
+		return 'incomplete download (check step 2)';
+	}
 	if (isDevMode.value) {
 		return 'disabled in dev mode';
 	}
@@ -61,31 +64,28 @@ const offlineStatusLabel = computed(() => {
 		return 'not supported in this browser';
 	}
 	if (isDownloading.value) {
-		return isBackgroundRefreshing.value ? 'refreshing in background' : 'downloading';
+		return isBackgroundRefreshing.value ? 'refreshing in the background...' : 'downloading...';
 	}
 	if (isOfflineDownloaded.value && !isOfflineRefreshPending.value) {
 		const downloadedSemver = offlineDownloadedPatch.value ?? activePatchVersion.value ?? vSemver;
-		return `downloaded (patch ${formatDisplayPatch(downloadedSemver)} (${downloadedSemver}))`;
+		return `downloaded (${formatDisplayPatch(downloadedSemver)} (${downloadedSemver}))`;
 	}
 	if (isOfflineRefreshPending.value) {
-		return 'update available for offline data';
+		return 'update available for downloaded assets';
 	}
-	if (offlineOptIn.value && downloadError.value) {
-		return 'incomplete download';
-	}
-	return 'core app only (auto-caches as you browse)';
+	return 'on-demand caching (default)';
 });
 
 const downloadPhaseLabel = computed(() => {
 	const phase = downloadProgress.value.phase;
-	if (phase === 'local') {
-		return 'downloading app assets';
+	if (phase === 'lolcalcData') {
+		return 'downloading game data...';
 	}
-	if (phase === 'cdn') {
-		return 'downloading game icons';
+	if (phase === 'externalData') {
+		return 'downloading images...';
 	}
 	if (phase === 'done') {
-		return 'offline download complete';
+		return 'download complete';
 	}
 	if (phase === 'cancelled') {
 		return 'download cancelled';
@@ -98,15 +98,15 @@ const downloadPhaseLabel = computed(() => {
 
 const downloadButtonLabel = computed(() => {
 	if (downloadError.value) {
-		return 'retry missing files';
+		return 'retry failed files';
 	}
 	if (isOfflineRefreshPending.value) {
-		return 'update offline data';
+		return 'update downloaded assets';
 	}
 	if (isOfflineDownloaded.value) {
-		return 'verify / re-download offline data';
+		return 'verify downloaded assets';
 	}
-	return 'download offline data';
+	return 'download assets';
 });
 
 const downloadPercent = computed(() => {
@@ -117,11 +117,14 @@ const downloadPercent = computed(() => {
 	return Math.round((completed / total) * 100);
 });
 
+const assetDownloadUnavailable = computed(() => !isSwSupported.value || !isOnline.value);
+
 onMounted(() => {
 	loadOfflineManifest();
 	refreshStorageEstimate();
 });
 
+const downloadedAssetsDownloadErrorTooltip = `Check the <a href="#download-assets">step 2 section</a> for more details`;
 const storageUsedTooltip = `Even if you don't download the website, <strong>lolcalc</strong> caches used data.<br> For example if you load ${linkedFormattedChampionImage('Aatrox')}, his data and ability images are saved for later, contributing to the size shown here.`;
 </script>
 
@@ -154,8 +157,11 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 			<dd>{{ APP_VERSION }}</dd>
 			<dt>mode</dt>
 			<dd>{{ isStandalone ? 'installed app' : 'browser tab' }}</dd>
-			<dt>cached assets</dt>
-			<dd>{{ offlineStatusLabel }}</dd>
+			<dt>downloaded assets</dt>
+			<dd id="pwa-status-assets">
+				{{ offlineStatusLabel }}
+				<InfoTooltip v-if="downloadError" id-prefix="pwa" id-suffix="downloaded-assets" icon-name="i-ph:warning-circle-fill" :tooltip="downloadedAssetsDownloadErrorTooltip" />
+			</dd>
 			<dt>storage used</dt>
 			<dd>
 				{{ storageEstimate.usage === undefined ? 'unavailable' : formatBytes(storageEstimate.usage) }}
@@ -165,40 +171,8 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 			<dd>{{ isOnline ? 'online' : 'offline' }}</dd>
 		</dl>
 
-		<div v-if="downloadProgress.phase !== 'idle'" role="status" aria-live="polite">
-			<div>
-				<span>{{ downloadPhaseLabel }}</span>
-				<span>{{ downloadProgress.completed }} / {{ downloadProgress.total }} ({{ downloadPercent }}%)</span>
-			</div>
-			<progress :value="downloadProgress.completed" :max="downloadProgress.total || 1" />
-			<p>
-				Downloaded {{ formatBytes(downloadProgress.bytesDownloaded) }} this run
-				<template v-if="downloadProgress.skipped > 0"> - {{ downloadProgress.skipped }} already cached</template>
-				<template v-if="downloadProgress.failed > 0"> - {{ downloadProgress.failed }} failed</template>
-			</p>
-		</div>
-
-		<div v-if="downloadError" class="alert warning">
-			<p>
-				{{ downloadError }}
-				<button type="button" class="link-like" :disabled="!isOnline || isDownloading" @click="downloadOfflineBundle()">retry</button>
-			</p>
-			<details v-if="failedUrls.length">
-				<summary>failed files ({{ failedUrls.length }})</summary>
-				<ul>
-					<li v-for="url in failedUrls.slice(0, 10)" :key="url" class="code-like">{{ url }}</li>
-					<li v-if="failedUrls.length > 10" class="muted">...and {{ failedUrls.length - 10 }} more</li>
-				</ul>
-			</details>
-			<Icon class="i-ph:warning" />
-		</div>
-
 		<TextPageHeading id="download-website" text="step 1: download website" />
 		<p>The first step is to <i>download the website</i>. The instructions depend on the platform you're on.</p>
-		<p class="alert error">
-			Unverified slop below, currently working on verifying and writing the instructions myself.
-			<Icon class="i-ph:warning-circle-light" />
-		</p>
 		<dl>
 			<dt id="download-android">Android <TextPageSectionLink target="install-android" text="Android install" /></dt>
 			<dd>
@@ -238,17 +212,31 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 			If you <i>downloaded the website</i> in the previous step, make sure to do this one in the downloaded version. Close the browser and open the one added to your home screen/taskbar/dock.
 			<Icon class="i-ph:warning" />
 		</p>
-		<div class="pwa-actions">
-			<button v-if="!isDownloading" type="button" class="pretend-ui-btn" :disabled="!isSwSupported || !isOnline" @click="downloadOfflineBundle()">
-				{{ downloadButtonLabel }}
-				<Icon class="i-ph:cloud-arrow-down-bold" />
-			</button>
-			<button v-else type="button" class="other-ui-btn" @click="cancelDownload">cancel download</button>
-			<button v-if="isOfflineDownloaded || offlineOptIn || downloadError" type="button" class="pretend-ui-btn remove" :disabled="!isSwSupported || isDownloading" @click="clearOfflineData">
-				delete offline data
-				<Icon class="i-ph:trash-bold" />
-			</button>
-		</div>
+		<button v-if="!isDownloading" class="other-ui-btn download-assets-btn" aria-describedby="download-assets-btn-label" :disabled="assetDownloadUnavailable" @click="downloadOfflineBundle()">
+			{{ downloadButtonLabel }}
+			<Icon v-if="assetDownloadUnavailable" class="i-ph:warning-circle-fill" />
+		</button>
+		<button v-else class="other-ui-btn download-assets-btn" aria-describedby="download-assets-btn-label" @click="cancelDownload">cancel download</button>
+		<button
+			v-if="!isDownloading && (isOfflineDownloaded || offlineOptIn || downloadError)"
+			class="other-ui-btn download-assets-btn remove"
+			aria-describedby="download-assets-btn-label"
+			:disabled="!isSwSupported || isDownloading"
+			@click="clearOfflineData"
+		>
+			delete downloaded assets
+		</button>
+		<p v-if="assetDownloadUnavailable" id="download-assets-btn-lbl">Asset download is not supported on this device or your browser thinks you're offline.</p>
+		<section v-if="downloadProgress.phase !== 'idle'" id="download-assets-status" role="status" aria-live="polite">
+			<h3 :aria-busy="downloadProgress.phase === 'lolcalcData' || downloadProgress.phase === 'externalData' || undefined">{{ downloadPhaseLabel }}</h3>
+			<span>
+				{{ downloadPercent }}%
+				<span>({{ downloadProgress.completed }} / {{ downloadProgress.total }})</span>
+			</span>
+			<p v-if="downloadError">
+				{{ downloadError }}
+			</p>
+		</section>
 	</main>
 </template>
 
@@ -273,12 +261,64 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 
 			> dd {
 				--at-apply: 'm-0 text-white text-lg font-600';
+				anchor-scope: all;
 
 				> * {
 					--at-apply: 'text-base font-400';
 				}
+
+				.info-tooltip-trigger {
+					--at-apply: 'ms-0';
+				}
 			}
 		}
+
+		.download-assets-btn {
+			--at-apply: 'inline-max px-2 my-[1em]';
+
+			& + .download-assets-btn {
+				--at-apply: '-mbs-2';
+			}
+
+			&:not(.remove):disabled > .icon {
+				--at-apply: 'text-red-500 align-[-2px] size-4 brightness-160';
+			}
+		}
+
+		#download-assets-btn-lbl {
+			--at-apply: 'text-red-500 leading-[1.33] -mbs-3 mbe-[1em] italic';
+		}
+
+		#download-assets-status {
+			/* same border as `img.content` has in `~/assets/text-page.css` */
+			--at-apply: 'b b-dashed b-2 b-[--ui-btn-border-clr]/40 p-2 flex flex-wrap items-center';
+
+			> h3 {
+				--at-apply: 'text-[length:--fluid-22-24] font-600 text-white me-auto';
+
+				&[aria-busy] {
+					animation: chill-opacity-blink 2s linear infinite;
+				}
+			}
+
+			> span {
+				--at-apply: 'text-lg';
+
+				> span {
+					--at-apply: 'text-neutral-400 text-base leading-[--text-lg-lineHeight]';
+				}
+			}
+
+			> p {
+				--at-apply: 'basis-full text-red-500';
+			}
+		}
+	}
+}
+
+@layer overrides {
+	#pwa-status-assets .icon {
+		--at-apply: 'text-red-500';
 	}
 }
 </style>
