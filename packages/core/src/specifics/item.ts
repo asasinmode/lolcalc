@@ -3588,6 +3588,11 @@ export const ITEM_SPECIFICS = {
 			uninteresting: ['Effect1Amount', 'Effect2Amount', 'Effect4Amount'],
 		}),
 	},
+	[ITEM_NAME_TO_ID.zhonya]: {
+		variables: defineVariables({
+			uninteresting: ['Duration'],
+		}),
+	},
 } satisfies IHypotheticalItemSpecifics;
 
 export type TItemSpecifics = typeof ITEM_SPECIFICS;
