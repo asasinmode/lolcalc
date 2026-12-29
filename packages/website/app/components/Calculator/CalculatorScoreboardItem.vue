@@ -987,7 +987,6 @@ function openRuneSelect() {
 }
 
 function openEffectsDialog() {
-	tutorialEvent('effectsDialogOpened', { damageSource: props.value.id });
 	selectEffects(props.value).then(() => tutorialEvent('effectsDialogClosed', { damageSource: props.value.id }, props.value));
 }
 

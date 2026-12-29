@@ -51,6 +51,7 @@ function onEvent(name: ITutorialEvent, eventSourceIds: ITutorialEventSourceIds, 
 	if ('resultColumn' in eventSourceIds) lastInteractedIds.resultColumn = eventSourceIds.resultColumn;
 	if ('resultSection' in eventSourceIds) lastInteractedIds.resultSection = eventSourceIds.resultSection;
 	if ('effectId' in eventSourceIds) lastInteractedIds.effectId = eventSourceIds.effectId;
+	if ('effectApplied' in eventSourceIds) lastInteractedIds.effectApplied = eventSourceIds.effectApplied;
 
 	const completeStepIds = TUTORIAL_EVENT_TO_STEP_IDS.completeOn[name];
 	if (completeStepIds?.length) {
@@ -222,7 +223,6 @@ function updatePopup(focus: boolean) {
 let scoreboardEl: HTMLElement | null = null;
 let scoreboardSources: HTMLElement | null = null;
 let scoreboardTargets: HTMLElement | null = null;
-let effectsDialog: HTMLElement | null = null;
 
 /** returned `false` means step wanted an anchor but it wasn't found. Most likely shouldn't be displayed */
 function findStepAnchor(stepDef: ITutorialStepDef): IPickedStep['anchor'] | false {
@@ -261,8 +261,14 @@ function findStepAnchor(stepDef: ITutorialStepDef): IPickedStep['anchor'] | fals
 			queryTarget ??= scoreboardEl;
 		}
 	} else if (stepDef.type === 'effectsDialog') {
-		if (!lastInteractedIds.effectId) return false;
-		queryTarget = effectsDialog?.querySelector(`[data-ability-id="${lastInteractedIds.effectId}"]`)?.parentElement ?? effectsDialog;
+		if (!lastInteractedIds.effectId || !stepDef.within) return false;
+		const effectsDialogEl = document.getElementById(stepDef.within);
+		if (!effectsDialogEl) return false;
+		const listSelector = lastInteractedIds.effectApplied === true ? ':scope > ul:first-of-type' : lastInteractedIds.effectApplied === false ? ':scope > ul:not(:first-of-type)' : '';
+		const effectEl =
+			(listSelector ? effectsDialogEl.querySelector<HTMLElement>(`${listSelector} > li > [data-ability-id="${lastInteractedIds.effectId}"]`) : null) ??
+			effectsDialogEl.querySelector<HTMLElement>(`[data-ability-id="${lastInteractedIds.effectId}"]`);
+		queryTarget = effectEl ?? effectsDialogEl;
 	} else if (stepDef.type === 'resultColumn') {
 		/*
 		 * should be the last interacted column but for now just table is fine - only 1 result columns tooltip and doesn't really matter where it's shown
@@ -376,7 +382,6 @@ function reset() {
 	scoreboardEl = document.getElementById('scoreboard');
 	scoreboardSources = document.getElementById('scoreboard-sources');
 	scoreboardTargets = document.getElementById('scoreboard-targets');
-	effectsDialog = document.getElementById('dialog-effects');
 
 	hide();
 	notDoneGuidedStepIds.clear();

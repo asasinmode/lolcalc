@@ -209,13 +209,17 @@ function hideEffectTooltipIfNotSearched() {
 	}
 }
 
+function onOpen() {
+	tutorialEvent('effectsDialogOpened', { damageSource: damageSource.value?.id });
+}
+
 defineExpose({
 	open: () => vDialog.value?.open(),
 });
 </script>
 
 <template>
-	<VDialog id="dialog-effects" ref="vDialog" :data-is-searched="search ? '' : undefined" @close="search = ''">
+	<VDialog id="dialog-effects" ref="vDialog" :data-is-searched="search ? '' : undefined" @open="onOpen" @close="search = ''">
 		<header>
 			<h1>effects</h1>
 			<form method="dialog">
@@ -247,8 +251,8 @@ defineExpose({
 					:data-ability-id="effect.abilityId.id"
 					id-suffix="effects-dialog-applied"
 					:tooltip-trigger-attrs="bindTooltipAttrs({ effectId: effect.abilityId, isApplied: true, appliedEffect: effect })"
-					@mouseenter="tutorialEvent('effectDialogConfigElEntered', { effectId: effect.abilityId.id }, effect.abilityId.id)"
-					@focusin="tutorialEvent('effectDialogConfigElEntered', { effectId: effect.abilityId.id }, effect.abilityId.id)"
+					@mouseenter="tutorialEvent('effectDialogConfigElEntered', { effectId: effect.abilityId.id, effectApplied: true }, effect.abilityId.id)"
+					@focusin="tutorialEvent('effectDialogConfigElEntered', { effectId: effect.abilityId.id, effectApplied: true }, effect.abilityId.id)"
 				>
 					<button class="pretend-ui-btn remove" title="remove" @click="damageSource?.removeEffect(effect.abilityId.id)">
 						<span>remove</span>
@@ -273,8 +277,8 @@ defineExpose({
 						id-suffix="effects-dialog-all"
 						:data-ability-id="effect.abilityId.id"
 						:tooltip-trigger-attrs="bindTooltipAttrs({ effectId: effect.abilityId, isApplied: false })"
-						@mouseenter="tutorialEvent('effectDialogConfigElEntered', { effectId: effect.abilityId.id }, effect.abilityId.id)"
-						@focusin="tutorialEvent('effectDialogConfigElEntered', { effectId: effect.abilityId.id }, effect.abilityId.id)"
+						@mouseenter="tutorialEvent('effectDialogConfigElEntered', { effectId: effect.abilityId.id, effectApplied: false }, effect.abilityId.id)"
+						@focusin="tutorialEvent('effectDialogConfigElEntered', { effectId: effect.abilityId.id, effectApplied: false }, effect.abilityId.id)"
 					/>
 					<article v-else class="unknown">
 						<span>unknown</span>

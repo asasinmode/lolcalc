@@ -181,6 +181,8 @@ export interface ITutorialEventSourceIds {
 	resultSection?: string;
 	/** effect object name of the effect's dialog interacted component */
 	effectId?: string;
+	/** whether the interacted effect config element is in the applied list of the effects dialog */
+	effectApplied?: boolean;
 }
 
 export function tutorialEvent<K extends ITutorialEvent>(name: K, sourceIds: ITutorialEventSourceIds, ...args: TutorialEventArgs<K>): void {
