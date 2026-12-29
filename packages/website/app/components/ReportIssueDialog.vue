@@ -432,14 +432,15 @@ defineExpose({
 				}
 
 				> input:not([type='checkbox']),
-				> select,
-				> textarea {
-					--at-apply: 'inline-full px-1 py-0.5';
+				> textarea,
+				> select {
+					--at-apply: 'inline-full px-1 py-0.5 shadow';
+				}
 
-					&:read-only,
-					&:disabled {
-						--at-apply: 'op-60 cursor-default';
-					}
+				> input:not([type='checkbox']):is(:read-only, :disabled),
+				> textarea:is(:read-only, :disabled),
+				> select:disabled {
+					--at-apply: 'op-60 cursor-default';
 				}
 			}
 
