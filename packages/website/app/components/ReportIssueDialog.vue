@@ -1,7 +1,7 @@
 <script setup vapor lang="ts">
 import { PATCH_VERSION } from '@lolcalc/data';
 
-type IIssueCategory = 'calculations' | 'feature' | 'ui' | 'other';
+type IIssueCategory = 'calculations' | 'feature' | 'bug' | 'other';
 
 interface IReportIssuePayload {
 	title: string;
@@ -212,12 +212,14 @@ async function submitIssue() {
 	} catch {
 		submitResult.value = {
 			kind: 'error',
-			message: 'network error: could not reach the issue reporter service. Please try again later.',
+			message: 'network error: could not reach the API. Try again later.',
 		};
 	} finally {
 		isSubmitting.value = false;
 	}
 }
+
+const showCategoryAlert = computed(() => category.value === 'calculations' || category.value === 'feature' || category.value === 'bug');
 
 defineExpose({
 	open,
@@ -249,12 +251,13 @@ defineExpose({
 				<select id="issue-category" v-model="category" :disabled="isLocked" required>
 					<option value="calculations">calculations wrong</option>
 					<option value="feature">feature suggestion</option>
-					<option value="ui">ui broken</option>
+					<option value="bug">lolcalc bug</option>
 					<option value="other">something else</option>
 				</select>
 			</div>
-			<p v-show="category === 'calculations' || category === 'feature'" class="alert info">
+			<p v-show="showCategoryAlert" class="alert info">
 				<template v-if="category === 'calculations'">calculation issues without an image/video showcasing the incorrect setup in game will be ignored. Learn how to attach images by reading the checkbox at the end of this form</template>
+				<template v-else-if="category === 'bug'">for <strong>lolcalc</strong> bugs only. Like a UI looks broken on your device, something disappeared when you pressed something else, etc. Calculation bugs have their own category</template>
 				<template v-else>please read the <NuxtLink to="/about#roadmap" target="_blank">about page's roadmap section</NuxtLink> before suggesting a feature</template>
 				<Icon class="i-ph:info" />
 			</p>

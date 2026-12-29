@@ -25,7 +25,7 @@ const DEFAULT_APP_BASE_URL: &str = "https://lolcalc.app";
 const DEFAULT_GITHUB_OWNER: &str = "asasinmode";
 const DEFAULT_GITHUB_REPO: &str = "lolcalc";
 const RATE_LIMITER_BINDING: &str = "ISSUE_RATE_LIMITER";
-const VALID_CATEGORIES: [&str; 4] = ["calculations", "feature", "ui", "other"];
+const VALID_CATEGORIES: [&str; 4] = ["calculations", "feature", "bug", "other"];
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
