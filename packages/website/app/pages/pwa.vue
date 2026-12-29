@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { linkedFormattedChampionImage } from '@lolcalc/core/misc';
+import '~/assets/text-page.css';
 import { PATCH_VERSION } from '@lolcalc/data';
 import { APP_VERSION } from '~/utils/version';
-import '~/assets/text-page.css';
 
 useHashTargetHighlighting();
 
@@ -16,11 +17,7 @@ const {
 	isSwSupported,
 	isDevMode,
 	isStandalone,
-	updateAvailable,
-	isUpdating,
-	updateError,
 	activePatchVersion,
-	offlineManifest,
 	offlineOptIn,
 	isOfflineDownloaded,
 	offlineDownloadedPatch,
@@ -31,8 +28,6 @@ const {
 	downloadError,
 	failedUrls,
 	storageEstimate,
-	isPersistentStorage,
-	applyUpdate,
 	loadOfflineManifest,
 	refreshStorageEstimate,
 	downloadOfflineBundle,
@@ -57,22 +52,6 @@ function formatBytes(bytes: number | undefined): string {
 	}
 	return `${(mb / 1024).toFixed(2)} GB`;
 }
-
-const totalManifestLocalBytes = computed(() => {
-	const sizes = offlineManifest.value?.estimatedSizes;
-	if (!sizes) {
-		return undefined;
-	}
-	return sizes.coreShellBytes + sizes.localAssetsBytes;
-});
-
-const totalManifestFileCount = computed(() => {
-	const manifest = offlineManifest.value;
-	if (!manifest) {
-		return undefined;
-	}
-	return manifest.coreShell.length + manifest.localAssets.length + manifest.cdnImages.length;
-});
 
 const offlineStatusLabel = computed(() => {
 	if (isDevMode.value) {
@@ -142,6 +121,8 @@ onMounted(() => {
 	loadOfflineManifest();
 	refreshStorageEstimate();
 });
+
+const storageUsedTooltip = `Even if you don't download the website, <strong>lolcalc</strong> caches used data.<br> For example if you load ${linkedFormattedChampionImage('Aatrox')}, his data and ability images are saved for later, contributing to the size shown here.`;
 </script>
 
 <template>
@@ -172,53 +153,32 @@ onMounted(() => {
 			<dt>app version</dt>
 			<dd>{{ APP_VERSION }}</dd>
 			<dt>mode</dt>
-			<dd>{{ isStandalone ? 'installed app (standalone)' : 'browser tab' }}</dd>
+			<dd>{{ isStandalone ? 'installed app' : 'browser tab' }}</dd>
 			<dt>cached assets</dt>
 			<dd>{{ offlineStatusLabel }}</dd>
 			<dt>storage used</dt>
 			<dd>
-				<template v-if="storageEstimate.usage !== undefined">
-					{{ formatBytes(storageEstimate.usage) }}
-					<span v-if="storageEstimate.quota !== undefined" class="muted">/ {{ formatBytes(storageEstimate.quota) }}</span>
-				</template>
-				<template v-else>unavailable</template>
-				<span>{{ isPersistentStorage ? ' (persistent)' : ' (standard)' }}</span>
+				{{ storageEstimate.usage === undefined ? 'unavailable' : formatBytes(storageEstimate.usage) }}
+				<InfoTooltip id-prefix="pwa" id-suffix="storage-used" :tooltip="storageUsedTooltip" />
 			</dd>
 			<dt>connection</dt>
 			<dd>{{ isOnline ? 'online' : 'offline' }}</dd>
 		</dl>
-		<p v-if="updateAvailable || isUpdating || updateError" class="alert warning">
-			<template v-if="updateError">
-				{{ updateError }}
-			</template>
-			<template v-else-if="isUpdating"> Updating to the new version... </template>
-			<template v-else>
-				A new version of <strong>lolcalc</strong> is ready.
-				<button type="button" class="link-like" @click="applyUpdate">update to new version</button>
-			</template>
-			<Icon class="i-ph:warning" />
-		</p>
-		<p v-if="offlineManifest" class="manifest-summary">
-			Full offline bundle includes <strong>{{ totalManifestFileCount }}</strong> files ({{ offlineManifest.coreShell.length }} core shell, {{ offlineManifest.localAssets.length }} lazy chunks/media at ~{{
-				formatBytes(totalManifestLocalBytes)
-			}}
-			total local, plus {{ offlineManifest.cdnImages.length }} external CDN icons).
-		</p>
 
-		<div v-if="downloadProgress.phase !== 'idle'" class="pwa-progress" role="status" aria-live="polite">
-			<div class="pwa-progress-header">
+		<div v-if="downloadProgress.phase !== 'idle'" role="status" aria-live="polite">
+			<div>
 				<span>{{ downloadPhaseLabel }}</span>
-				<span class="progress-stats">{{ downloadProgress.completed }} / {{ downloadProgress.total }} ({{ downloadPercent }}%)</span>
+				<span>{{ downloadProgress.completed }} / {{ downloadProgress.total }} ({{ downloadPercent }}%)</span>
 			</div>
 			<progress :value="downloadProgress.completed" :max="downloadProgress.total || 1" />
-			<p class="progress-meta">
+			<p>
 				Downloaded {{ formatBytes(downloadProgress.bytesDownloaded) }} this run
 				<template v-if="downloadProgress.skipped > 0"> - {{ downloadProgress.skipped }} already cached</template>
 				<template v-if="downloadProgress.failed > 0"> - {{ downloadProgress.failed }} failed</template>
 			</p>
 		</div>
 
-		<div v-if="downloadError" class="alert warning pwa-error-box">
+		<div v-if="downloadError" class="alert warning">
 			<p>
 				{{ downloadError }}
 				<button type="button" class="link-like" :disabled="!isOnline || isDownloading" @click="downloadOfflineBundle()">retry</button>
@@ -313,6 +273,10 @@ onMounted(() => {
 
 			> dd {
 				--at-apply: 'm-0 text-white text-lg font-600';
+
+				> * {
+					--at-apply: 'text-base font-400';
+				}
 			}
 		}
 	}
