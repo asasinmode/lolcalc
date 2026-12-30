@@ -508,7 +508,7 @@ async function downloadOfflineBundle(options?: { background?: boolean }): Promis
 					phase: 'done',
 				};
 			} else {
-				downloadError.value = `${failed} ${failed === 1 ? 'file' : 'files'} failed to download. Retry to download the remaining files.`;
+				downloadError.value = `${failed} ${failed === 1 ? 'file' : 'files'} failed to download`;
 				downloadProgress.value = {
 					completed,
 					total,
@@ -520,7 +520,7 @@ async function downloadOfflineBundle(options?: { background?: boolean }): Promis
 			}
 		} catch (error) {
 			if (!abortController.signal.aborted) {
-				downloadError.value = error instanceof Error ? error.message : 'Offline download failed.';
+				downloadError.value = error instanceof Error ? error.message : 'offline download failed';
 				downloadProgress.value = {
 					...downloadProgress.value,
 					phase: 'error',

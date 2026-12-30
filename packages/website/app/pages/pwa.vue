@@ -54,7 +54,7 @@ function formatBytes(bytes: number | undefined): string {
 
 const offlineStatusLabel = computed(() => {
 	if (downloadError.value) {
-		return 'incomplete download (check step 2)';
+		return 'incomplete download';
 	}
 	if (isDevMode.value) {
 		return 'disabled in dev mode';

@@ -287,7 +287,7 @@ onMounted(() => {
 					</template>
 					<span v-else>updating...</span>
 				</component>
-				<NuxtLink v-else-if="isDownloading" id="pwa-refresh-status" to="/pwa#download-assets-status" :class="{ 'me-1.5': $route.name !== 'index' }" @click="closeNav">caching data ({{ downloadPercent }}%)</NuxtLink>
+				<NuxtLink v-else-if="isDownloading" id="pwa-refresh-status" to="/pwa#download-assets-status" :class="{ 'me-1.5': $route.name !== 'index' }" @click="closeNav">caching data</NuxtLink>
 				<button v-show="$route.name === 'index'" id="share-configuration" class="pretend-ui-btn" @click="onShareClick" @mouseenter="showSharePopover" @focus="showSharePopover" @mouseleave="hideSharePopover" @blur="hideSharePopover">
 					share
 					<div ref="shareTextPopover" popover="manual">
