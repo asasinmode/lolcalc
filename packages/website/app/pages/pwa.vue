@@ -16,6 +16,8 @@ const {
 	isDownloading,
 	isBackgroundRefreshing,
 	isUpdating,
+	updateError,
+	updateAvailable,
 	downloadProgress,
 	downloadError,
 	storageEstimate,
@@ -145,10 +147,11 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 		<dl id="pwa-status-list">
 			<dt>lolcalc version</dt>
 			<dd :aria-busy="isUpdating || undefined">
-				<template v-if="isUpdating"> updating... </template>
+				<template v-if="isUpdating">updating...</template>
 				<template v-else>
 					{{ APP_VERSION }}
-					<button class="link-like" @click="applyUpdate">update available</button>
+					<span v-if="updateError" class="error">update failed: {{ updateError }}</span>
+					<button v-else-if="updateAvailable" class="link-like" @click="applyUpdate">update available</button>
 				</template>
 			</dd>
 			<dt>mode</dt>
@@ -265,6 +268,10 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 
 				.info-tooltip-trigger {
 					--at-apply: 'ms-0';
+				}
+
+				.error {
+					--at-apply: 'text-red-500';
 				}
 
 				&[aria-busy] {

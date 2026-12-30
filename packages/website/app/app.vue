@@ -279,13 +279,13 @@ onMounted(() => {
 					@click="onPwaBtnClick"
 				>
 					<span v-if="isUpdating">updating...</span>
-					<template v-else-if="updateAvailable">
-						<span>update to new version</span>
-						<Icon class="i-ph:warning-circle-fill" />
-					</template>
 					<template v-else-if="updateError">
 						<span>update failed</span>
 						<Icon class="i-ph:warning-fill" />
+					</template>
+					<template v-else="updateAvailable">
+						<span>update to new version</span>
+						<Icon class="i-ph:warning-circle-fill" />
 					</template>
 				</component>
 				<NuxtLink v-else-if="isDownloading" id="pwa-refresh-status" to="/pwa#download-assets-status" :class="{ 'not-on-index': $route.name !== 'index' }" @click="closeNav">

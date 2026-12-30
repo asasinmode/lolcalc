@@ -328,7 +328,7 @@ function applyUpdate(): void {
 		if (!hasReloadedForUpdate) {
 			isUpdating.value = false;
 			userRequestedUpdate = false;
-			updateError.value = 'Update did not activate in time. Close other lolcalc tabs or reload the page manually.';
+			updateError.value = 'Update timed out. Close other lolcalc tabs or reload the page manually';
 		}
 	}, UPDATE_TIMEOUT_MS);
 
