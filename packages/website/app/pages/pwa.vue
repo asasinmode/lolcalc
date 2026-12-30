@@ -101,9 +101,6 @@ const downloadButtonLabel = computed(() => {
 	if (isOfflineRefreshPending.value) {
 		return 'update downloaded assets';
 	}
-	if (isOfflineDownloaded.value) {
-		return 'verify downloaded assets';
-	}
 	return 'download assets';
 });
 
@@ -117,6 +114,7 @@ const downloadPercent = computed(() => {
 
 const assetDownloadUnavailable = computed(() => !isSwSupported.value || !isOnline.value);
 const downloadProgressOngoing = computed(() => downloadProgress.value.phase === 'lolcalcData' || downloadProgress.value.phase === 'externalData' || undefined);
+const showDownloadBtn = computed(() => !isOfflineDownloaded.value || isOfflineRefreshPending.value || Boolean(downloadError.value));
 
 onMounted(() => {
 	loadOfflineManifest();
@@ -211,11 +209,11 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 			If you <i>downloaded the website</i> in the previous step, make sure to do this one in the downloaded version. Close the browser and open the one added to your home screen/taskbar/dock.
 			<Icon class="i-ph:warning" />
 		</p>
-		<button v-if="!isDownloading" class="other-ui-btn download-assets-btn" aria-describedby="download-assets-btn-label" :disabled="assetDownloadUnavailable" @click="downloadOfflineBundle()">
+		<button v-if="isDownloading" class="other-ui-btn download-assets-btn" aria-describedby="download-assets-btn-label" @click="cancelDownload">cancel download</button>
+		<button v-else-if="showDownloadBtn" class="other-ui-btn download-assets-btn" aria-describedby="download-assets-btn-label" :disabled="assetDownloadUnavailable" @click="downloadOfflineBundle()">
 			{{ downloadButtonLabel }}
 			<Icon v-if="assetDownloadUnavailable" class="i-ph:warning-circle-fill" />
 		</button>
-		<button v-else class="other-ui-btn download-assets-btn" aria-describedby="download-assets-btn-label" @click="cancelDownload">cancel download</button>
 		<button
 			v-if="!isDownloading && (isOfflineDownloaded || offlineOptIn || downloadError)"
 			class="other-ui-btn download-assets-btn remove"
@@ -225,7 +223,7 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 		>
 			delete downloaded assets
 		</button>
-		<p v-if="assetDownloadUnavailable" id="download-assets-btn-lbl">Asset download is not supported on this device or your browser thinks you're offline.</p>
+		<p v-if="assetDownloadUnavailable && (showDownloadBtn || !isSwSupported)" id="download-assets-btn-lbl">Asset download is not supported on this device or your browser thinks you're offline.</p>
 		<section v-if="downloadProgress.phase !== 'idle'" id="download-assets-status" role="status" aria-live="polite">
 			<h3 :aria-busy="downloadProgressOngoing">{{ downloadPhaseLabel }}</h3>
 			<span>

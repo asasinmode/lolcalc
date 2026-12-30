@@ -14,9 +14,9 @@ const state = initCalculatorState();
 const { saveState, restoreState, isStateTooLargeForQuery } = useManageCalculatorState(state);
 const { vSemver } = PATCH_VERSION;
 const { reportAnIssue } = useDialogs();
-const { updateAvailable, isUpdating, updateError, isBackgroundRefreshing, downloadProgress, applyUpdate, shareOrCopy } = usePwa();
+const { updateAvailable, isUpdating, updateError, isDownloading, downloadProgress, applyUpdate, shareOrCopy } = usePwa();
 
-const backgroundRefreshPercent = computed(() => {
+const downloadPercent = computed(() => {
 	const { completed, total } = downloadProgress.value;
 	return total ? Math.round((completed / total) * 100) : 0;
 });
@@ -287,7 +287,7 @@ onMounted(() => {
 					</template>
 					<span v-else>updating...</span>
 				</component>
-				<NuxtLink v-else-if="isBackgroundRefreshing" id="pwa-refresh-status" to="/pwa#status" :class="{ 'me-1.5': $route.name !== 'index' }" @click="closeNav">caching data ({{ backgroundRefreshPercent }}%)</NuxtLink>
+				<NuxtLink v-else-if="isDownloading" id="pwa-refresh-status" to="/pwa#download-assets-status" :class="{ 'me-1.5': $route.name !== 'index' }" @click="closeNav">caching data ({{ downloadPercent }}%)</NuxtLink>
 				<button v-show="$route.name === 'index'" id="share-configuration" class="pretend-ui-btn" @click="onShareClick" @mouseenter="showSharePopover" @focus="showSharePopover" @mouseleave="hideSharePopover" @blur="hideSharePopover">
 					share
 					<div ref="shareTextPopover" popover="manual">
