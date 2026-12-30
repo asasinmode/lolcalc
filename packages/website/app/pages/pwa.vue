@@ -58,13 +58,16 @@ const offlineStatusLabel = computed(() => {
 		return 'not supported in this browser';
 	}
 	if (isDownloading.value) {
-		return isBackgroundRefreshing.value ? 'updating...' : 'downloading...';
+		return isBackgroundRefreshing.value || isOfflineRefreshPending.value ? 'updating...' : 'downloading...';
 	}
-	if (isOfflineDownloaded.value && !isOfflineRefreshPending.value) {
-		return 'all assets downloaded';
+	if (offlineOptIn.value && !isOfflineDownloaded.value) {
+		return 'incomplete download';
 	}
 	if (isOfflineRefreshPending.value) {
-		return 'update available';
+		return 'outdated';
+	}
+	if (isOfflineDownloaded.value) {
+		return 'all assets downloaded';
 	}
 	return 'on-demand caching (default)';
 });
@@ -110,6 +113,8 @@ const downloadPercent = computed(() => {
 const assetDownloadUnavailable = computed(() => !isSwSupported.value || !isOnline.value);
 const downloadProgressOngoing = computed(() => downloadProgress.value.phase === 'lolcalcData' || downloadProgress.value.phase === 'externalData' || undefined);
 const showDownloadBtn = computed(() => !isOfflineDownloaded.value || isOfflineRefreshPending.value || Boolean(downloadError.value));
+const canStartAssetUpdate = computed(() => isOfflineRefreshPending.value && !isDevMode.value && !assetDownloadUnavailable.value && !isDownloading.value && !downloadError.value && !updateAvailable.value);
+const isIncompleteDownload = computed(() => !downloadError.value && !isDevMode.value && isSwSupported.value && !isDownloading.value && offlineOptIn.value && !isOfflineDownloaded.value);
 
 onMounted(() => {
 	loadOfflineManifest();
@@ -117,6 +122,7 @@ onMounted(() => {
 });
 
 const downloadedAssetsDownloadErrorTooltip = `Check the <a href="#download-assets">step 2 section</a> for more details`;
+const incompleteDownloadTooltip = `Not all of the assets have been downloaded. Until these update, some things might break or work incorrectly while you're offline.<br> The missing files will download automatically once you're online.`;
 const storageUsedTooltip = `Even if you don't download the website, <strong>lolcalc</strong> caches used data.<br> For example if you load ${linkedFormattedChampionImage('Aatrox')}, his data and ability images are saved for later, contributing to the size shown here.`;
 </script>
 
@@ -157,9 +163,11 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 			<dt>mode</dt>
 			<dd>{{ isStandalone ? 'installed app' : 'browser tab' }}</dd>
 			<dt>downloaded assets</dt>
-			<dd id="pwa-status-assets" :aria-busy="downloadProgressOngoing || undefined" :class="{ warning: !isSwSupported }">
+			<dd id="pwa-status-assets" :aria-busy="isDownloading || undefined" :class="{ warning: !isSwSupported }">
 				{{ offlineStatusLabel }}
-				<InfoTooltip v-if="downloadError" id-prefix="pwa" id-suffix="downloaded-assets" icon-name="i-ph:warning-circle-fill" :tooltip="downloadedAssetsDownloadErrorTooltip" />
+				<InfoTooltip v-if="downloadError" key="download-error" id-prefix="pwa" id-suffix="downloaded-assets" icon-name="i-ph:warning-circle-fill" :tooltip="downloadedAssetsDownloadErrorTooltip" />
+				<InfoTooltip v-else-if="isIncompleteDownload" key="incomplete-download" id-prefix="pwa" id-suffix="incomplete-download" icon-name="i-ph:warning-fill" :tooltip="incompleteDownloadTooltip" />
+				<button v-else-if="canStartAssetUpdate" class="link-like" @click="downloadOfflineBundle()">update available</button>
 			</dd>
 			<dt>storage used</dt>
 			<dd :class="{ warning: storageEstimate.usage === undefined }">
@@ -225,7 +233,7 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 		>
 			delete downloaded assets
 		</button>
-		<p v-if="assetDownloadUnavailable && (showDownloadBtn || !isSwSupported)" id="download-assets-btn-lbl">asset download is not supported on this device or your browser thinks you're offline</p>
+		<p v-if="assetDownloadUnavailable && (showDownloadBtn || !isSwSupported)" id="download-assets-btn-lbl">your browser thinks you're offline or asset download is not supported on this device</p>
 		<section v-if="downloadProgress.phase !== 'idle'" id="download-assets-status" role="status" aria-live="polite">
 			<h3 :aria-busy="downloadProgressOngoing">{{ downloadPhaseLabel }}</h3>
 			<span>
@@ -332,8 +340,14 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 }
 
 @layer overrides {
-	#pwa-status-assets .icon {
-		--at-apply: 'text-red-500';
+	#pwa-status-assets {
+		[aria-describedby='pwa-tooltip-downloaded-assets'] > .icon {
+			--at-apply: 'text-red-500';
+		}
+
+		[aria-describedby='pwa-tooltip-incomplete-download'] > .icon {
+			--at-apply: 'text-amber-400';
+		}
 	}
 }
 </style>

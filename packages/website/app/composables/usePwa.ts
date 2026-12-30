@@ -74,7 +74,7 @@ const storageEstimate = ref<IStorageEstimate>({});
 const isPersistentStorage = ref(false);
 
 const isOfflineDownloaded = computed(() => offlineOptIn.value && Boolean(offlineDownloadedBuildId.value));
-const isOfflineRefreshPending = computed(() => offlineOptIn.value && Boolean(activeBuildId.value) && offlineDownloadedBuildId.value !== activeBuildId.value);
+const isOfflineRefreshPending = computed(() => isOfflineDownloaded.value && Boolean(activeBuildId.value) && offlineDownloadedBuildId.value !== activeBuildId.value);
 
 let initialized = false;
 let baseUrl = '/';
