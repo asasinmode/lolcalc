@@ -26,7 +26,6 @@ const {
 	isBackgroundRefreshing,
 	downloadProgress,
 	downloadError,
-	failedUrls,
 	storageEstimate,
 	loadOfflineManifest,
 	refreshStorageEstimate,
@@ -67,11 +66,10 @@ const offlineStatusLabel = computed(() => {
 		return isBackgroundRefreshing.value ? 'refreshing in the background...' : 'downloading...';
 	}
 	if (isOfflineDownloaded.value && !isOfflineRefreshPending.value) {
-		const downloadedSemver = offlineDownloadedPatch.value ?? activePatchVersion.value ?? vSemver;
-		return `downloaded (${formatDisplayPatch(downloadedSemver)} (${downloadedSemver}))`;
+		return 'all assets downloaded';
 	}
 	if (isOfflineRefreshPending.value) {
-		return 'update available for downloaded assets';
+		return 'update available';
 	}
 	return 'on-demand caching (default)';
 });
@@ -118,6 +116,7 @@ const downloadPercent = computed(() => {
 });
 
 const assetDownloadUnavailable = computed(() => !isSwSupported.value || !isOnline.value);
+const downloadProgressOngoing = computed(() => downloadProgress.value.phase === 'lolcalcData' || downloadProgress.value.phase === 'externalData' || undefined);
 
 onMounted(() => {
 	loadOfflineManifest();
@@ -158,7 +157,7 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 			<dt>mode</dt>
 			<dd>{{ isStandalone ? 'installed app' : 'browser tab' }}</dd>
 			<dt>downloaded assets</dt>
-			<dd id="pwa-status-assets">
+			<dd id="pwa-status-assets" :aria-busy="downloadProgressOngoing">
 				{{ offlineStatusLabel }}
 				<InfoTooltip v-if="downloadError" id-prefix="pwa" id-suffix="downloaded-assets" icon-name="i-ph:warning-circle-fill" :tooltip="downloadedAssetsDownloadErrorTooltip" />
 			</dd>
@@ -228,7 +227,7 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 		</button>
 		<p v-if="assetDownloadUnavailable" id="download-assets-btn-lbl">Asset download is not supported on this device or your browser thinks you're offline.</p>
 		<section v-if="downloadProgress.phase !== 'idle'" id="download-assets-status" role="status" aria-live="polite">
-			<h3 :aria-busy="downloadProgress.phase === 'lolcalcData' || downloadProgress.phase === 'externalData' || undefined">{{ downloadPhaseLabel }}</h3>
+			<h3 :aria-busy="downloadProgressOngoing">{{ downloadPhaseLabel }}</h3>
 			<span>
 				{{ downloadPercent }}%
 				<span>({{ downloadProgress.completed }} / {{ downloadProgress.total }})</span>
@@ -269,6 +268,10 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 
 				.info-tooltip-trigger {
 					--at-apply: 'ms-0';
+				}
+
+				&[aria-busy] {
+					animation: chill-opacity-blink 2s linear infinite;
 				}
 			}
 		}

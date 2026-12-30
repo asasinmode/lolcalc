@@ -342,7 +342,7 @@ async function downloadOfflineBundle(options?: { background?: boolean }): Promis
 		return;
 	}
 	if (!('caches' in window)) {
-		downloadError.value = 'Cache storage is not available in this browser context.';
+		downloadError.value = 'cache storage is not available';
 		return;
 	}
 
