@@ -153,7 +153,7 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 		<TextPageHeading id="status" text="status" />
 		<p>This is what you are currently using.</p>
 		<dl id="pwa-status-list">
-			<dt>app version</dt>
+			<dt>lolcalc version</dt>
 			<dd>{{ APP_VERSION }}</dd>
 			<dt>mode</dt>
 			<dd>{{ isStandalone ? 'installed app' : 'browser tab' }}</dd>
@@ -207,7 +207,7 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 		</dl>
 
 		<TextPageHeading id="download-assets" text="step 2: download assets" />
-		<p>The second step is <i>downloading the assets</i> <strong>lolcalc</strong> uses (champion data, ability images, items, etc.).</p>
+		<p>The second step is <i>downloading the assets</i> <strong>lolcalc</strong> uses (like champion data, ability images, items).</p>
 		<p class="alert warning">
 			If you <i>downloaded the website</i> in the previous step, make sure to do this one in the downloaded version. Close the browser and open the one added to your home screen/taskbar/dock.
 			<Icon class="i-ph:warning" />
@@ -278,6 +278,10 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 
 			& + .download-assets-btn {
 				--at-apply: '-mbs-2';
+			}
+
+			&.remove:not(:disabled) {
+				--at-apply: 'hoverable:bg-red-500';
 			}
 
 			&:not(.remove):disabled > .icon {
