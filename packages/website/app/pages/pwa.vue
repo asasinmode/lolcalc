@@ -157,14 +157,14 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 			<dt>mode</dt>
 			<dd>{{ isStandalone ? 'installed app' : 'browser tab' }}</dd>
 			<dt>downloaded assets</dt>
-			<dd id="pwa-status-assets" :aria-busy="downloadProgressOngoing || undefined">
+			<dd id="pwa-status-assets" :aria-busy="downloadProgressOngoing || undefined" :class="{ warning: !isSwSupported }">
 				{{ offlineStatusLabel }}
 				<InfoTooltip v-if="downloadError" id-prefix="pwa" id-suffix="downloaded-assets" icon-name="i-ph:warning-circle-fill" :tooltip="downloadedAssetsDownloadErrorTooltip" />
 			</dd>
 			<dt>storage used</dt>
-			<dd>
+			<dd :class="{ warning: storageEstimate.usage === undefined }">
 				{{ storageEstimate.usage === undefined ? 'unavailable' : formatBytes(storageEstimate.usage) }}
-				<InfoTooltip id-prefix="pwa" id-suffix="storage-used" :tooltip="storageUsedTooltip" />
+				<InfoTooltip v-if="storageEstimate.usage !== undefined" id-prefix="pwa" id-suffix="storage-used" :tooltip="storageUsedTooltip" />
 			</dd>
 			<dt>connection</dt>
 			<dd>{{ isOnline ? 'online' : 'offline' }}</dd>
@@ -225,7 +225,7 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 		>
 			delete downloaded assets
 		</button>
-		<p v-if="assetDownloadUnavailable && (showDownloadBtn || !isSwSupported)" id="download-assets-btn-lbl">Asset download is not supported on this device or your browser thinks you're offline.</p>
+		<p v-if="assetDownloadUnavailable && (showDownloadBtn || !isSwSupported)" id="download-assets-btn-lbl">asset download is not supported on this device or your browser thinks you're offline</p>
 		<section v-if="downloadProgress.phase !== 'idle'" id="download-assets-status" role="status" aria-live="polite">
 			<h3 :aria-busy="downloadProgressOngoing">{{ downloadPhaseLabel }}</h3>
 			<span>
@@ -264,6 +264,10 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 
 				> * {
 					--at-apply: 'text-base font-400';
+				}
+
+				&.warning {
+					--at-apply: 'italic text-amber-400';
 				}
 
 				.info-tooltip-trigger {
