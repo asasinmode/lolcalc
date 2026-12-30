@@ -63,7 +63,7 @@ const offlineStatusLabel = computed(() => {
 		return 'not supported in this browser';
 	}
 	if (isDownloading.value) {
-		return isBackgroundRefreshing.value ? 'refreshing in the background...' : 'downloading...';
+		return isBackgroundRefreshing.value ? 'updating to new version...' : 'downloading...';
 	}
 	if (isOfflineDownloaded.value && !isOfflineRefreshPending.value) {
 		return 'all assets downloaded';
