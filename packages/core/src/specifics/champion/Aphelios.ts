@@ -134,6 +134,9 @@ export default {
 					isPercentage: true,
 					multiplier: 100,
 				},
+				ArPenBonus: {
+					roundReplaced: 2,
+				},
 			},
 			uninteresting: ['AttackDamageMax', 'AttackSpeedMax', 'ArPenBonusMax', 'f1', 'f2', 'f3', 'f4', 'f5'],
 		}),
