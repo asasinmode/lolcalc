@@ -76,6 +76,9 @@ onMounted(() => {
 });
 
 function closeMenuIfOutside(event: FocusEvent) {
+	if (event.target instanceof HTMLElement && !event.target.isConnected) {
+		return;
+	}
 	if (!event.relatedTarget || !(event.currentTarget as HTMLElement).contains(event.relatedTarget as HTMLElement)) {
 		(event.currentTarget as HTMLElement).hidePopover();
 	}
@@ -98,6 +101,9 @@ async function onShareClick() {
 }
 
 function onPwaBtnClick() {
+	if (isUpdating.value) {
+		return;
+	}
 	if (updateError.value) {
 		closeNav();
 	} else {
@@ -265,14 +271,15 @@ onMounted(() => {
 					v-if="updateAvailable || isUpdating || updateError"
 					id="pwa-update-btn"
 					class="other-ui-btn"
-					:class="{ 'me-1.5': $route.name !== 'index' }"
+					:class="{ 'not-on-index': $route.name !== 'index' }"
 					type="button"
-					:disabled="isUpdating"
+					:aria-disabled="isUpdating || undefined"
 					:aria-busy="isUpdating"
 					:to="updateError ? '/pwa#status' : undefined"
 					@click="onPwaBtnClick"
 				>
-					<template v-if="updateAvailable">
+					<span v-if="isUpdating">updating...</span>
+					<template v-else-if="updateAvailable">
 						<span>update to new version</span>
 						<Icon class="i-ph:warning-circle-fill" />
 					</template>
@@ -280,9 +287,8 @@ onMounted(() => {
 						<span>update failed</span>
 						<Icon class="i-ph:warning-fill" />
 					</template>
-					<span v-else>updating...</span>
 				</component>
-				<NuxtLink v-else-if="isDownloading" id="pwa-refresh-status" to="/pwa#download-assets-status" :class="{ 'me-1.5': $route.name !== 'index' }" @click="closeNav">
+				<NuxtLink v-else-if="isDownloading" id="pwa-refresh-status" to="/pwa#download-assets-status" :class="{ 'not-on-index': $route.name !== 'index' }" @click="closeNav">
 					{{ isBackgroundRefreshing ? 'updating cached assets' : 'caching assets' }}
 				</NuxtLink>
 				<button v-show="$route.name === 'index'" id="share-configuration" class="pretend-ui-btn" @click="onShareClick" @mouseenter="showSharePopover" @focus="showSharePopover" @mouseleave="hideSharePopover" @blur="hideSharePopover">
@@ -651,6 +657,10 @@ onMounted(() => {
 				#pwa-update-btn {
 					--at-apply: 'px-2 py-0.5';
 
+					&[aria-busy='true'] {
+						--at-apply: 'cursor-default';
+					}
+
 					> .icon {
 						--at-apply: 'text-blue-400 align-[-4px] size-4.5 ms-[0.5ch]';
 					}
@@ -659,6 +669,12 @@ onMounted(() => {
 				#pwa-update-btn,
 				#pwa-refresh-status {
 					--at-apply: 'px-2 py-0.5 whitespace-nowrap col-span-full inline-max justify-self-end';
+
+					@media (width >= 870px) {
+						&.not-on-index {
+							--at-apply: 'me-1.5';
+						}
+					}
 
 					@media (width < 870px) {
 						& {
@@ -778,10 +794,6 @@ onMounted(() => {
 @layer overrides {
 	#app-warning-popover {
 		--at-apply: 'pointer-events-auto';
-	}
-
-	#pwa-update-btn:disabled {
-		--at-apply: 'brightness-100';
 	}
 }
 </style>

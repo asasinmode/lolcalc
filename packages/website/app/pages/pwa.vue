@@ -1,32 +1,25 @@
 <script setup lang="ts">
 import { linkedFormattedChampionImage } from '@lolcalc/core/misc';
 import '~/assets/text-page.css';
-import { PATCH_VERSION } from '@lolcalc/data';
 import { APP_VERSION } from '~/utils/version';
 
 useHashTargetHighlighting();
-
-function formatDisplayPatch(semver: string): string {
-	return `26${semver.slice(semver.indexOf('.'))}`;
-}
-
-const { vSemver } = PATCH_VERSION;
 
 const {
 	isOnline,
 	isSwSupported,
 	isDevMode,
 	isStandalone,
-	activePatchVersion,
 	offlineOptIn,
 	isOfflineDownloaded,
-	offlineDownloadedPatch,
 	isOfflineRefreshPending,
 	isDownloading,
 	isBackgroundRefreshing,
+	isUpdating,
 	downloadProgress,
 	downloadError,
 	storageEstimate,
+	applyUpdate,
 	loadOfflineManifest,
 	refreshStorageEstimate,
 	downloadOfflineBundle,
@@ -63,7 +56,7 @@ const offlineStatusLabel = computed(() => {
 		return 'not supported in this browser';
 	}
 	if (isDownloading.value) {
-		return isBackgroundRefreshing.value ? 'updating to new version...' : 'downloading...';
+		return isBackgroundRefreshing.value ? 'updating...' : 'downloading...';
 	}
 	if (isOfflineDownloaded.value && !isOfflineRefreshPending.value) {
 		return 'all assets downloaded';
@@ -151,11 +144,17 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 		<p>This is what you are currently using.</p>
 		<dl id="pwa-status-list">
 			<dt>lolcalc version</dt>
-			<dd>{{ APP_VERSION }}</dd>
+			<dd :aria-busy="isUpdating || undefined">
+				<template v-if="isUpdating"> updating... </template>
+				<template v-else>
+					{{ APP_VERSION }}
+					<button class="link-like" @click="applyUpdate">update available</button>
+				</template>
+			</dd>
 			<dt>mode</dt>
 			<dd>{{ isStandalone ? 'installed app' : 'browser tab' }}</dd>
 			<dt>downloaded assets</dt>
-			<dd id="pwa-status-assets" :aria-busy="downloadProgressOngoing">
+			<dd id="pwa-status-assets" :aria-busy="downloadProgressOngoing || undefined">
 				{{ offlineStatusLabel }}
 				<InfoTooltip v-if="downloadError" id-prefix="pwa" id-suffix="downloaded-assets" icon-name="i-ph:warning-circle-fill" :tooltip="downloadedAssetsDownloadErrorTooltip" />
 			</dd>
