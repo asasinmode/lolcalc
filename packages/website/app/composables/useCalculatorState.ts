@@ -10,6 +10,7 @@ import type { EffectObjectName, IBasicAttackVars, IChampionStatName, IVariableMo
 import { AbilityType, ALL_CHAMPION_STATS_ENTRIES, ALL_VARIABLE_TYPES, CHAMPION_STAT_META, ITEM_NAME_TO_ID } from '@lolcalc/shared';
 import { roundNumber } from '@lolcalc/shared/utils.js';
 import type { ShallowRef, ShallowReactive } from 'vue';
+import type { LocationQuery } from 'vue-router';
 import type { ICustomTotalSectionRow, IDamageResultTableSectionCustomValueRow, IDamageResultTableColumn, IDamageResultTableSection } from '~/utils/types';
 
 const { vMinor } = PATCH_VERSION;
@@ -22,10 +23,65 @@ export const ResultSectionId = {
 } as const;
 export type ResultSectionId = (typeof ResultSectionId)[keyof typeof ResultSectionId];
 export const RUNAAN_SECTION_ID = GameAbilityId.stringify(GameAbilityId.build(AbilityType.item, ITEM_NAME_TO_ID.runaan));
-export const STATE_SESSION_STORAGE_KEY = 'lolcalc-calculator-state';
-export const STATE_LAST_QUERY_SESSION_KEY = 'lolcalc-calculator-last-query';
-export const STATE_LOCAL_STORAGE_KEY = 'lolcalc-calculator-state';
+const STATE_SESSION_STORAGE_KEY = 'lolcalc-calculator-state';
+const STATE_LAST_QUERY_SESSION_KEY = 'lolcalc-calculator-last-query';
+const STATE_LOCAL_STORAGE_KEY = 'lolcalc-calculator-state';
 const STATE_VERSION = '1';
+
+function routeQueryToSearchParams(query: LocationQuery): URLSearchParams {
+	const params = new URLSearchParams();
+	for (const [key, value] of Object.entries(query)) {
+		if (Array.isArray(value)) {
+			for (const v of value) {
+				if (v !== null && v !== undefined) {
+					params.append(key, v);
+				}
+			}
+		} else if (value !== undefined) {
+			params.set(key, value ?? '');
+		}
+	}
+	return params;
+}
+
+/** `route.query` is passed during `app.vue` `onMounted` because in Nuxt SSG builds, hydration temporarily clears `window.location.search` (see nuxt/nuxt#34651). */
+export function readSavedCalculatorState(routeQuery?: LocationQuery): string {
+	if (typeof window === 'undefined') {
+		return '';
+	}
+
+	let sessionState: string | null = null;
+	let lastQuery: string | null = null;
+	try {
+		sessionState = window.sessionStorage.getItem(STATE_SESSION_STORAGE_KEY);
+		lastQuery = window.sessionStorage.getItem(STATE_LAST_QUERY_SESSION_KEY);
+	} catch {
+		/* ignore storage errors */
+	}
+
+	const rawSearch = routeQuery ? undefined : window.location.search.startsWith('?') ? window.location.search.slice(1) : window.location.search;
+	const urlParams = routeQuery ? routeQueryToSearchParams(routeQuery) : new URLSearchParams(rawSearch);
+	if (urlParams.has('v')) {
+		const normalizedUrlQuery = urlParams.toString();
+		const normalizedLastQuery = lastQuery !== null ? new URLSearchParams(lastQuery).toString() : null;
+		const isSameTabSavedQuery = normalizedLastQuery !== null ? normalizedUrlQuery === normalizedLastQuery : Boolean(sessionState && new URLSearchParams(sessionState).toString().startsWith(normalizedUrlQuery));
+		return sessionState && isSameTabSavedQuery ? sessionState : (rawSearch ?? normalizedUrlQuery);
+	}
+
+	if (sessionState !== null) {
+		return sessionState;
+	}
+
+	if (isStandaloneDisplayMode()) {
+		try {
+			return window.localStorage.getItem(STATE_LOCAL_STORAGE_KEY) ?? '';
+		} catch {
+			/* ignore storage errors */
+		}
+	}
+
+	return '';
+}
 
 export interface ICalculatorState {
 	damageSources: ShallowReactive<DamageSource[]>;
@@ -265,12 +321,18 @@ export function useManageCalculatorState(state = useCalculatorState()) {
 			debounceTimeout.value = undefined;
 		}
 		const data = calculatorStateString();
-		window?.sessionStorage.setItem(STATE_SESSION_STORAGE_KEY, data[0]);
-		window?.sessionStorage.setItem(STATE_LAST_QUERY_SESSION_KEY, data[1]);
 		try {
-			window?.localStorage.setItem(STATE_LOCAL_STORAGE_KEY, data[0]);
+			window?.sessionStorage.setItem(STATE_SESSION_STORAGE_KEY, data[0]);
+			window?.sessionStorage.setItem(STATE_LAST_QUERY_SESSION_KEY, data[1]);
 		} catch {
 			/* ignore storage quota or privacy mode errors */
+		}
+		if (isStandaloneDisplayMode()) {
+			try {
+				window?.localStorage.setItem(STATE_LOCAL_STORAGE_KEY, data[0]);
+			} catch {
+				/* ignore storage quota or privacy mode errors */
+			}
 		}
 		window?.history.replaceState(window?.history.state, '', `${location.pathname}${data[1] ? `?${data[1]}` : ''}`);
 		isStateTooLargeForQuery.value = data[1].length !== data[0].length;

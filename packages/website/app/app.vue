@@ -141,38 +141,9 @@ onMounted(() => {
 
 	/* calculator state */
 	callOnce(() => {
-		const queryParams = new URLSearchParams();
-		for (const [key, value] of Object.entries(route.query)) {
-			if (Array.isArray(value)) {
-				for (const v of value) {
-					v && queryParams.append(key, v.toString());
-				}
-			} else {
-				queryParams.set(key, value?.toString() ?? '');
-			}
-		}
-		const hasUrlState = 'v' in route.query;
-		const sessionState = window?.sessionStorage.getItem(STATE_SESSION_STORAGE_KEY);
-		const lastQuery = window?.sessionStorage.getItem(STATE_LAST_QUERY_SESSION_KEY);
-		let localState: string | null = null;
-		try {
-			localState = window?.localStorage.getItem(STATE_LOCAL_STORAGE_KEY) ?? null;
-		} catch {
-			/* ignore storage errors */
-		}
-		const rawSearch = window.location.search.startsWith('?') ? window.location.search.slice(1) : window.location.search;
-		let params: URLSearchParams;
-		if (hasUrlState) {
-			/* preserve full state across same-tab reloads when the URL query was truncated. */
-			params = sessionState && ((lastQuery && rawSearch === lastQuery) || (rawSearch && sessionState.startsWith(rawSearch))) ? new URLSearchParams(sessionState) : queryParams;
-		} else if (sessionState !== null) {
-			params = new URLSearchParams(sessionState);
-		} else if (localState) {
-			params = new URLSearchParams(localState);
-		} else {
-			params = new URLSearchParams();
-		}
-		restoreState(params);
+		/* pass route.query because Nuxt SSG temporarily clears window.location.search until after app.vue mounts (nuxt/nuxt#34651) */
+		const savedState = readSavedCalculatorState(route.query);
+		restoreState(new URLSearchParams(savedState));
 		const table = (page.value?.pageRef as InstanceType<typeof PageIndex> | undefined)?.resultsTable;
 		/* make sure this is in sync with results table, both need to do the same restoration operation */
 		if (table) {

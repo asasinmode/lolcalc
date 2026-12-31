@@ -73,31 +73,8 @@ function countChars(value: string): number {
 	return Array.from(value).length;
 }
 
-function readSavedConfiguration(): string {
-	let sessionState: string | null = null;
-	let lastQuery: string | null = null;
-	try {
-		sessionState = window.sessionStorage.getItem(STATE_SESSION_STORAGE_KEY);
-		lastQuery = window.sessionStorage.getItem(STATE_LAST_QUERY_SESSION_KEY);
-	} catch {
-		/* ignore storage errors */
-	}
-	const rawSearch = window.location.search.startsWith('?') ? window.location.search.slice(1) : window.location.search;
-	if (rawSearch && new URLSearchParams(rawSearch).has('v')) {
-		return sessionState && ((lastQuery && rawSearch === lastQuery) || sessionState.startsWith(rawSearch)) ? sessionState : rawSearch;
-	}
-	if (sessionState !== null) {
-		return sessionState;
-	}
-	try {
-		return window.localStorage.getItem(STATE_LOCAL_STORAGE_KEY) ?? '';
-	} catch {
-		return '';
-	}
-}
-
 function refreshSavedConfigurationLength() {
-	savedConfigurationLength.value = countChars(readSavedConfiguration());
+	savedConfigurationLength.value = countChars(readSavedCalculatorState());
 }
 
 const isLocked = computed(() => isSubmitting.value || submitResult.value?.kind === 'success');
@@ -158,7 +135,7 @@ async function submitIssue() {
 	submitResult.value = undefined;
 	isSubmitting.value = true;
 
-	const configuration = includeConfiguration.value ? readSavedConfiguration() : '';
+	const configuration = includeConfiguration.value ? readSavedCalculatorState() : '';
 	if (includeConfiguration.value) {
 		savedConfigurationLength.value = countChars(configuration);
 	}
