@@ -1,18 +1,17 @@
 <script setup vapor lang="ts">
 import type { DamageSource } from '@lolcalc/core/DamageSource';
-import { computeAbilityDescription, computeDragonAbilityDescription, computeEffectResultVariables, computeItemDescription, itemHasInterestingOrUnknownVariables } from '@lolcalc/core/DamageSource';
+import { computeAbilityDescription, computeDragonAbilityDescription, computeEffectResultVariables, computeItemDescription, getChampionAbilityStaticName, itemHasInterestingOrUnknownVariables } from '@lolcalc/core/DamageSource';
 import type { IDragonAbilityId, IGameAbilityId, IItemAbilityId } from '@lolcalc/core/GameAbilityId';
 import { GameAbilityId } from '@lolcalc/core/GameAbilityId';
 import type { IGameImageData } from '@lolcalc/core/misc';
 import { gameAbilityImage, simpleDescriptionFormatting } from '@lolcalc/core/misc';
 import { championKnownVariables, specificKnownVariables } from '@lolcalc/core/specifics';
-import { IMPLEMENTED_CHAMPION_IDS, useChampionSpecific } from '@lolcalc/core/specifics/championLoader';
+import { getLoadedChampionSpecific, IMPLEMENTED_CHAMPION_IDS, useChampionSpecific } from '@lolcalc/core/specifics/championLoader';
 import { getDragonSpecific } from '@lolcalc/core/specifics/dragon';
 import type { IHypotheticalEffectSpecifics } from '@lolcalc/core/specifics/effect';
 import { applyEffectsFromTo, EFFECT_SPECIFICS } from '@lolcalc/core/specifics/effect';
 import { getItemSpecific, ITEM_SPECIFICS } from '@lolcalc/core/specifics/item';
 import type { IReplacedGameVariable, IReplaceGameVariablesRV } from '@lolcalc/core/variables/game';
-import { replaceStringtableVariables } from '@lolcalc/core/variables/stringtable';
 import { CHAMPION_IMAGES, imgUrl, INTERESTING_SOULS_DRAGONS, ITEMS, PATCH_VERSION, useChampion } from '@lolcalc/data';
 import type { IChampion, IDragonName } from '@lolcalc/data/types';
 import { VariableType } from '@lolcalc/shared';
@@ -88,6 +87,7 @@ const damageSectionChampionAbilityOptions = computed<IDamageSectionOption<IGameA
 		.values()
 		.map((champion): IDamageSectionOption<IGameAbilityId> => {
 			const championId = champion.id;
+			const championSpecific = getLoadedChampionSpecific(championId);
 			let abilityEntries = Object.entries(champion.abilities);
 
 			if (championId === 'Aphelios') {
@@ -107,8 +107,8 @@ const damageSectionChampionAbilityOptions = computed<IDamageSectionOption<IGameA
 						 * sion has 1 ability when he's dead that grants him move speed and it's duplicated on QWER but not meant to be shown in results
 						 */
 						.slice(0, championId === 'Aphelios' ? undefined : championId === 'Hwei' || championId === 'Sion' ? 1 : 2)
-						.map((variant, abilityVariantIndex): IDamageSectionOption<IGameAbilityId>['abilities'][number] => {
-							const { replaced: nameReplaced } = replaceStringtableVariables(variant.name ?? ability.variants[0]!.name!, champion.stringtable);
+						.map((_variant, abilityVariantIndex): IDamageSectionOption<IGameAbilityId>['abilities'][number] => {
+							const nameReplaced = getChampionAbilityStaticName(champion, abilityKey as IChampionAbilityKey, abilityVariantIndex, championSpecific);
 
 							return {
 								id: GameAbilityId.build(AbilityType.champion, champion.id, abilityKey as IChampionAbilityKey, abilityVariantIndex),

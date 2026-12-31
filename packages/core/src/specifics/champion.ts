@@ -1,4 +1,4 @@
-import type { IChampionAbilityVariant, IChampionId } from '@lolcalc/data/types';
+import type { IChampion, IChampionAbilityVariant, IChampionId } from '@lolcalc/data/types';
 import type { IChampionAbilityKey, IChampionStats } from '@lolcalc/shared';
 import type { ComputedRef } from 'vue';
 import type { DamageSource, IBasicAttackVarsHook, ICalculateChampionStatsHookSource, IDamageIOVarsHook, IEffectOntoTargetVarsHook, IProviderGroupDataSetup, IProviderGroupImageText } from '../DamageSource';
@@ -86,10 +86,21 @@ export interface IChampionAbilitySpecific<Id extends IChampionId | undefined = u
 	[key: string]: any;
 }
 
-export type IChampionAbilityVariantSpecific<Id extends IChampionId | undefined = undefined> = IProviderGroupImageText & {
+export type IStaticTextOverride = string | ((raw: string | undefined, champion: IChampion) => string | undefined);
+
+export interface IChampionAbilityStaticTextOverrides {
+	name?: IStaticTextOverride;
+	tooltip?: IStaticTextOverride;
+	tooltipExtended?: IStaticTextOverride;
+	tooltipExtendedBelowLine?: IStaticTextOverride;
+}
+
+export type IChampionAbilityVariantSpecific<_Id extends IChampionId | undefined = undefined> = IProviderGroupImageText & {
 	variables?: ISpecificVariables;
 	dataOverrides?: IChampionAbilityVariantDataOverrides;
 	modifyVariantData?: (abilityVariant: IChampionAbilityVariant) => void;
+	/** overrides text for static descriptions (when `damageSource` is `undefined`, e.g. results table headers/tooltips) and for variable token extraction in `computeAbilityDescription` */
+	staticTextOverrides?: IChampionAbilityStaticTextOverrides;
 };
 
 export interface IChampionAbilityVariantDataOverrides {

@@ -1,4 +1,5 @@
 import type { DamageSource } from '@lolcalc/core/DamageSource.ts';
+import { championAbilityVariableValue } from '@lolcalc/core/variables/game.ts';
 import type IAphelios from '@lolcalc/data/files/champion/Aphelios.json';
 import type { IChampion } from '@lolcalc/data/types.ts';
 import type { UnwrapRef } from 'vue';
@@ -26,6 +27,51 @@ const WEAPON_NAME_TO_STRINGTABLE_INDEX = {
 	crescendum: 4,
 	gravitum: 5,
 } satisfies Record<IApheliosWeapon, number>;
+const WEAPON_Q_CD_VAR_BY_OBJECT_NAME: Record<string, string> = {
+	ApheliosCalibrumQ: 'CalibrumQCD',
+	ApheliosSeverumQ: 'SeverumQCD',
+	ApheliosGravitumQ: 'GravitumQCD',
+	ApheliosInfernumQ: 'InfernumQCD',
+	ApheliosCrescendumQ: 'CrescendumQCD',
+};
+const ALL_WEAPON_R_MODS_LIST = `<li>${WEAPON_VARIANT_INDEX_TO_NAME.map((weapon) => `{{ Spell_ApheliosR_WeaponMod_${WEAPON_NAME_TO_STRINGTABLE_INDEX[weapon]} }}`).join('</li><li>')}</li>`;
+
+function stripHtmlTags(text: string): string {
+	return text.replace(/<[^>]*>/g, '');
+}
+
+function weaponQStaticName(mainWeaponIndex: number, stringtable: Record<string, string> | undefined): string | undefined {
+	if (!stringtable) {
+		return undefined;
+	}
+	const weaponLoreName = stringtable[`apheliosgun_lorename_${mainWeaponIndex}`];
+	const variantNames: string[][] = [];
+	for (let offhand = 1; offhand <= 5; offhand++) {
+		if (offhand === mainWeaponIndex) continue;
+		const name = stringtable[`spell_apheliosq_name_${mainWeaponIndex}${offhand}`];
+		if (name) {
+			variantNames.push(name.trim().split(/\s+/));
+		}
+	}
+	if (!weaponLoreName || !variantNames.length) {
+		return undefined;
+	}
+	/* longest common trailing words across all off-hand pairings strips the off-hand adjective while preserving multi-word names like "Binding Eclipse" */
+	let commonSuffix = variantNames[0]!;
+	for (let i = 1; i < variantNames.length; i++) {
+		const words = variantNames[i]!;
+		let matchLen = 0;
+		while (matchLen < commonSuffix.length && matchLen < words.length && commonSuffix[commonSuffix.length - 1 - matchLen] === words[words.length - 1 - matchLen]) {
+			matchLen++;
+		}
+		commonSuffix = commonSuffix.slice(commonSuffix.length - matchLen);
+	}
+	const baseAbilityName = commonSuffix.join(' ');
+	if (!baseAbilityName) {
+		return undefined;
+	}
+	return `${baseAbilityName} (${stripHtmlTags(weaponLoreName)})`;
+}
 
 function weaponStringtableIndex(variantIndex: number): number {
 	return WEAPON_NAME_TO_STRINGTABLE_INDEX[WEAPON_VARIANT_INDEX_TO_NAME[variantIndex]!];
@@ -101,11 +147,11 @@ export default {
 				AttackDamage: [],
 				AttackSpeed: [],
 				ArPenBonus: [],
-				f1: [1, 2, 3, 4, 5],
-				f2: [],
-				f3: [],
-				f4: [],
-				f5: [],
+				f1: [WEAPON_NAME_TO_STRINGTABLE_INDEX.calibrum, WEAPON_NAME_TO_STRINGTABLE_INDEX.severum, WEAPON_NAME_TO_STRINGTABLE_INDEX.gravitum, WEAPON_NAME_TO_STRINGTABLE_INDEX.infernum, WEAPON_NAME_TO_STRINGTABLE_INDEX.crescendum],
+				f2: [WEAPON_NAME_TO_STRINGTABLE_INDEX.severum],
+				f3: [WEAPON_NAME_TO_STRINGTABLE_INDEX.gravitum],
+				f4: [WEAPON_NAME_TO_STRINGTABLE_INDEX.infernum],
+				f5: [WEAPON_NAME_TO_STRINGTABLE_INDEX.crescendum],
 			},
 			calculate(self) {
 				const { q: qVariant, w: wVariant, e: eVariant } = self.abilityVariantsIndexes.value;
@@ -142,8 +188,16 @@ export default {
 		}),
 	},
 	q: {
+		calculateCd(_baseCd, cdr, abilityVariant, _abilityLevel, self) {
+			const cdVarName = WEAPON_Q_CD_VAR_BY_OBJECT_NAME[abilityVariant.objectName];
+			if (!cdVarName) {
+				return Number.NaN;
+			}
+			const cd = championAbilityVariableValue(cdVarName, { abilityKey: 'q', abilityVariant, damageSource: self, skipCalculatesFrom: true });
+			return typeof cd.value === 'number' ? cd.value * cdr : Number.NaN;
+		},
 		variables: defineChampionVariables<'Aphelios', typeof IAphelios, 'q'>()({
-			known: {
+			staticKnown: {
 				/* each weapon's stringtable variant index */
 				f1: [1, 2, 3, 4, 5],
 				f3: [1, 2, 3, 4, 5],
@@ -152,23 +206,46 @@ export default {
 				/* array of 12, 13, ..., 21, 23, ..., 53, 54 - no 2 repeated numbers like 11, 22 */
 				f7: Array.from({ length: 5 }, (_, i) => i + 1).flatMap((i) => Array.from({ length: 5 }, (_, j) => (i === j + 1 ? undefined : `${i}${j + 1}`)).filter(Boolean)) as string[],
 			},
-			calculate(self) {
-				/* check e variables for more details on what's going on with indexes */
-				const { q, w } = self.abilityVariantsIndexes.value;
-
-				const mainWeaponIndex = weaponStringtableIndex(q);
-				const offhandWeaponIndex = weaponStringtableIndex(w);
-				/* offhand weapon reminder in rules, gravitum special case as it doesnt use offhand */
-				const f5: number = q === WEAPON_NAME_TO_VARIANT_INDEX.gravitum ? 0 : offhandWeaponIndex;
-
-				return {
-					f1: mainWeaponIndex,
-					f3: mainWeaponIndex,
-					f5,
-					f7: `${mainWeaponIndex}${offhandWeaponIndex}`,
-				};
-			},
 		}),
+		...Object.fromEntries(
+			Array.from({ length: 5 }, (_, i) => {
+				const mainWeaponIndex = weaponStringtableIndex(i);
+				const isGravitum = i === WEAPON_NAME_TO_VARIANT_INDEX.gravitum;
+				const defaultOffhandIndex = weaponStringtableIndex(i === WEAPON_NAME_TO_VARIANT_INDEX.calibrum ? WEAPON_NAME_TO_VARIANT_INDEX.severum : WEAPON_NAME_TO_VARIANT_INDEX.calibrum);
+
+				return [
+					i,
+					{
+						staticTextOverrides: {
+							name: (raw: string | undefined, champion: IChampion) => weaponQStaticName(mainWeaponIndex, champion.stringtable) ?? raw,
+							/* static tooltips have no equipped off-hand weapon, so drop the off-hand reminder except on Gravitum whose f5 = 0 reminder states it does not use the off-hand */
+							...(!isGravitum && { tooltipExtended: '{{ Spell_ApheliosQ_TooltipExtended_@f3@ }}' }),
+						},
+						variables: defineChampionVariables<'Aphelios', typeof IAphelios, 'q'>()({
+							known: {
+								f1: [mainWeaponIndex],
+								f3: [mainWeaponIndex],
+								f5: [isGravitum ? 0 : defaultOffhandIndex],
+								f7: [`${mainWeaponIndex}${defaultOffhandIndex}`],
+							},
+							calculate(self) {
+								const { q, w } = self.abilityVariantsIndexes.value;
+								/* when evaluating a Q variant that matches the current off-hand (e.g. from results table), pair it with main-hand so f7 is never an invalid duplicate like "22" */
+								const offhandWeaponIndex = weaponStringtableIndex(i === w ? q : w);
+
+								return {
+									f1: mainWeaponIndex,
+									f3: mainWeaponIndex,
+									/* offhand weapon reminder in rules, gravitum special case as it doesnt use offhand */
+									f5: isGravitum ? 0 : offhandWeaponIndex,
+									f7: `${mainWeaponIndex}${offhandWeaponIndex}`,
+								};
+							},
+						}),
+					},
+				];
+			}),
+		),
 		derivedGravitumSlow: ((progress, self): number => {
 			return self?.effectsOntoTargetVars.value.apheliosGravitumSlow ?? calculateQGravitumSlow(self.champion.value!, progress);
 		}) satisfies IDeriveProgressFn,
@@ -217,6 +294,11 @@ export default {
 		),
 	},
 	r: {
+		0: {
+			staticTextOverrides: {
+				tooltip: (raw) => raw?.replace(/\s*\{\{\s*Spell_ApheliosR_WeaponMod_@f1@\s*\}\}/i, ALL_WEAPON_R_MODS_LIST),
+			},
+		},
 		variables: defineChampionVariables<'Aphelios', typeof IAphelios, 'r'>()({
 			known: {
 				f1: [1, 2, 3, 4, 5],

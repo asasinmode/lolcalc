@@ -41,13 +41,13 @@ import type { IChampionAbilityId, IEffectAbilityId } from './GameAbilityId';
 import { GameAbilityId } from './GameAbilityId.ts';
 import type { IGameImageData } from './misc.ts';
 import { gameAbilityImage, replaceGameIcons } from './misc.ts';
-import type { IChampionInternalDataMap, IChampionSpecific } from './specifics/champion';
+import type { IChampionInternalDataMap, IChampionSpecific, IStaticTextOverride } from './specifics/champion';
 import { getLoadedChampionSpecific, hasLoadedChampionSpecific, useChampionSpecific } from './specifics/championLoader.ts';
 import { getDragonSpecific } from './specifics/dragon.ts';
 import type { IEffectSpecific, IHypotheticalEffectSpecifics } from './specifics/effect';
 import { EFFECT_SPECIFICS, effectsApplicableToSelf, effectsAppliedBy } from './specifics/effect.ts';
 import type { IEffectDataOf, IVariableValueResult } from './specifics/index';
-import { calculateDynamicVariables, GLOBAL_MODIFY_VARIABLE_FNS, GLOBAL_MODIFY_VARIABLE_FNS_ENTRIES, specificKnownVariables } from './specifics/index.ts';
+import { calculateDynamicVariables, championKnownVariables, GLOBAL_MODIFY_VARIABLE_FNS, GLOBAL_MODIFY_VARIABLE_FNS_ENTRIES, specificKnownVariables } from './specifics/index.ts';
 import type { IRuntimeItemSpecific } from './specifics/item';
 import { consumeItemComponents, getItemSpecific, itemBuyability } from './specifics/item.ts';
 import type { IHypotheticalRuneSpecifics } from './specifics/rune';
@@ -1985,10 +1985,27 @@ function allChampionAbilitiesVariants(champion?: IChampion): [IChampionAbilityVa
 	return cached;
 }
 
+function resolveStaticTextOverride(override: IStaticTextOverride | undefined, raw: string | undefined, champion: IChampion): string | undefined {
+	return override === undefined ? raw : typeof override === 'function' ? override(raw, champion) : override;
+}
+
+export function getChampionAbilityStaticName(champion: IChampion, abilityKey: IChampionAbilityKey, variantIndex: number, championSpecific: IChampionSpecific<any> | undefined = getLoadedChampionSpecific(champion.id)): string {
+	const ability = champion.abilities[abilityKey];
+	const variant = ability.variants[variantIndex]!;
+	const rawName = resolveStaticTextOverride(championSpecific?.[abilityKey]?.[variantIndex]?.staticTextOverrides?.name, variant.name ?? ability.variants[0]!.name!, champion)!;
+	return replaceStringtableVariables(rawName, champion.stringtable, championKnownVariables(championSpecific, abilityKey, variantIndex)).replaced;
+}
+
 export function computeAbilityDescription(champion: IChampion, gameAbilityId: IChampionAbilityId, damageSource?: DamageSource, replaceOptions?: IReplaceGameVariablesOptions, abilityLevel?: number): IComputedAbilityDescription {
 	const ability = champion.abilities[gameAbilityId.abilityKey];
 	const variant = ability.variants[gameAbilityId.abilityVariantIndex]!;
 	const abilitySpecific = getLoadedChampionSpecific(champion.id)?.[gameAbilityId.abilityKey];
+	const staticTextOverrides = abilitySpecific?.[gameAbilityId.abilityVariantIndex]?.staticTextOverrides;
+	const displayOverrides = !damageSource ? staticTextOverrides : undefined;
+	const variantName = resolveStaticTextOverride(displayOverrides?.name, variant.name ?? ability.variants[0]!.name!, champion)!;
+	const variantTooltip = resolveStaticTextOverride(displayOverrides?.tooltip, variant.tooltip, champion);
+	const variantTooltipExtended = resolveStaticTextOverride(displayOverrides?.tooltipExtended, variant.tooltipExtended, champion);
+	const variantTooltipExtendedBL = resolveStaticTextOverride(displayOverrides?.tooltipExtendedBelowLine, variant.tooltipExtendedBelowLine, champion);
 
 	function getAbilityLevel(): number | undefined {
 		return abilityLevel ?? (gameAbilityId.abilityKey !== 'passive' ? damageSource?.abilityLevels.value[gameAbilityId.abilityKey] || 1 : undefined);
@@ -2000,7 +2017,7 @@ export function computeAbilityDescription(champion: IChampion, gameAbilityId: IC
 		return damageSource?.champion.value?.id === champion.id ? damageSource.computed.variables.value.abilities[gameAbilityId.abilityKey][gameAbilityId.abilityVariantIndex] : undefined;
 	}
 
-	const getNameData = createLazyGetter(damageSource, () => replaceStringtableVariables(variant.name ?? ability.variants[0]!.name!, champion.stringtable, replaceOptions?.overrideVariables ?? getDynamicVariables()));
+	const getNameData = createLazyGetter(damageSource, () => replaceStringtableVariables(variantName, champion.stringtable, replaceOptions?.overrideVariables ?? getDynamicVariables()));
 
 	const getVariablesData = createLazyGetter(damageSource, () => {
 		const variables: IComputedAbilityDescription['variables'] = new Map();
@@ -2020,13 +2037,14 @@ export function computeAbilityDescription(champion: IChampion, gameAbilityId: IC
 			champion,
 		};
 
-		const staticEntry = getAbilityVariantStaticTooltipTokens(variant, champion.stringtable);
+		const varTooltip = resolveStaticTextOverride(staticTextOverrides?.tooltip, variant.tooltip, champion);
+		const varTooltipExtended = resolveStaticTextOverride(staticTextOverrides?.tooltipExtended, variant.tooltipExtended, champion);
+		const varTooltipExtendedBL = resolveStaticTextOverride(staticTextOverrides?.tooltipExtendedBelowLine, variant.tooltipExtendedBelowLine, champion);
+		const hasVarTextOverride = varTooltip !== variant.tooltip || varTooltipExtended !== variant.tooltipExtended || varTooltipExtendedBL !== variant.tooltipExtendedBelowLine;
 		const tokens =
-			staticEntry.tokens ??
+			(!hasVarTextOverride ? getAbilityVariantStaticTooltipTokens(variant, champion.stringtable).tokens : undefined) ??
 			extractTooltipTokensFromTexts(
-				[variant.tooltip, variant.tooltipExtended, variant.tooltipExtendedBelowLine].map((rawText) =>
-					rawText && rawText.includes('{{') ? replaceStringtableVariables(rawText, champion.stringtable, stringtableDynamicVars).replaced : rawText,
-				),
+				[varTooltip, varTooltipExtended, varTooltipExtendedBL].map((rawText) => (rawText && rawText.includes('{{') ? replaceStringtableVariables(rawText, champion.stringtable, stringtableDynamicVars).replaced : rawText)),
 			);
 		evaluateTooltipTokens(tokens, 'championAbility', params, modifyVariableFunctions, {
 			...replaceOptions,
@@ -2052,17 +2070,17 @@ export function computeAbilityDescription(champion: IChampion, gameAbilityId: IC
 		);
 	}
 
-	const getTooltipData = createLazyGetter(damageSource, () => resolveVariantText(variant.tooltip || '<unknown>UNKNOWN</unknown>'));
+	const getTooltipData = createLazyGetter(damageSource, () => resolveVariantText(variantTooltip || '<unknown>UNKNOWN</unknown>'));
 
 	const getTooltipExtendedData = createLazyGetter(damageSource, () => {
-		const rawExtended = variant.tooltipExtended ?? (getTooltipData().anyExtendedVariables ? variant.tooltip : '') ?? '';
+		const rawExtended = variantTooltipExtended ?? (getTooltipData().anyExtendedVariables ? variantTooltip : '') ?? '';
 		if (!rawExtended) {
 			return EMPTY_ABILITY_VARIANT_TEXT_RV;
 		}
 		return resolveVariantText(rawExtended, { isExtended: true });
 	});
 
-	const getTooltipExtendedBLData = variant.tooltipExtendedBelowLine ? createLazyGetter(damageSource, () => resolveVariantText(variant.tooltipExtendedBelowLine!, { isExtended: true })) : undefined;
+	const getTooltipExtendedBLData = variantTooltipExtendedBL ? createLazyGetter(damageSource, () => resolveVariantText(variantTooltipExtendedBL, { isExtended: true })) : undefined;
 
 	const getCooldownData = createLazyGetter(damageSource, () => {
 		const currentAbilityLevel = getAbilityLevel();
