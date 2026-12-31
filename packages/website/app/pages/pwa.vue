@@ -110,7 +110,7 @@ const downloadPercent = computed(() => {
 	return Math.round((completed / total) * 100);
 });
 
-const assetDownloadUnavailable = computed(() => !isSwSupported.value || !isOnline.value);
+const assetDownloadUnavailable = computed(() => isDevMode.value || !isSwSupported.value || !isOnline.value);
 const downloadProgressOngoing = computed(() => downloadProgress.value.phase === 'lolcalcData' || downloadProgress.value.phase === 'externalData' || undefined);
 const showDownloadBtn = computed(() => !isOfflineDownloaded.value || isOfflineRefreshPending.value || Boolean(downloadError.value));
 const canStartAssetUpdate = computed(() => isOfflineRefreshPending.value && !isDevMode.value && !assetDownloadUnavailable.value && !isDownloading.value && !downloadError.value && !updateAvailable.value);
@@ -163,7 +163,7 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 			<dt>mode</dt>
 			<dd>{{ isStandalone ? 'installed app' : 'browser tab' }}</dd>
 			<dt>downloaded assets</dt>
-			<dd id="pwa-status-assets" :aria-busy="isDownloading || undefined" :class="{ warning: !isSwSupported }">
+			<dd id="pwa-status-assets" :aria-busy="isDownloading || undefined" :class="{ warning: isDevMode || !isSwSupported }">
 				{{ offlineStatusLabel }}
 				<InfoTooltip v-if="downloadError" key="download-error" id-prefix="pwa" id-suffix="downloaded-assets" icon-name="i-ph:warning-circle-fill" :tooltip="downloadedAssetsDownloadErrorTooltip" />
 				<InfoTooltip v-else-if="isIncompleteDownload" key="incomplete-download" id-prefix="pwa" id-suffix="incomplete-download" icon-name="i-ph:warning-fill" :tooltip="incompleteDownloadTooltip" />
@@ -228,12 +228,12 @@ const storageUsedTooltip = `Even if you don't download the website, <strong>lolc
 			v-if="!isDownloading && (isOfflineDownloaded || offlineOptIn || downloadError)"
 			class="other-ui-btn download-assets-btn remove"
 			aria-describedby="download-assets-btn-label"
-			:disabled="!isSwSupported || isDownloading"
+			:disabled="isDevMode || !isSwSupported || isDownloading"
 			@click="clearOfflineData"
 		>
 			delete downloaded assets
 		</button>
-		<p v-if="assetDownloadUnavailable && (showDownloadBtn || !isSwSupported)" id="download-assets-btn-lbl">your browser thinks you're offline or asset download is not supported on this device</p>
+		<p v-if="assetDownloadUnavailable && (showDownloadBtn || isDevMode || !isSwSupported)" id="download-assets-btn-lbl">your browser thinks you're offline or asset download is not supported on this device</p>
 		<section v-if="downloadProgress.phase !== 'idle'" id="download-assets-status" role="status" aria-live="polite">
 			<h3 :aria-busy="downloadProgressOngoing">{{ downloadPhaseLabel }}</h3>
 			<span>

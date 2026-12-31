@@ -1,17 +1,56 @@
-import { APP_SHELL_CACHE_PREFIX, CDN_IMAGES_CACHE_PREFIX, isCacheableCdnUrl, isLegacyOrAppCache, isValidImagePathname } from '../shared/pwa.ts';
+import { APP_SHELL_CACHE_PREFIX, CDN_IMAGES_CACHE_PREFIX, DATA_ASSETS_CACHE_PREFIX, isCacheableCdnUrl, isLegacyOrAppCache, isValidImagePathname, PWA_APP_SHELL_STATE_KEY, PWA_STATE_CACHE_NAME } from '../shared/pwa.ts';
 import type { ISwInfo, ISwMessageFromWorker, ISwMessageToWorker } from '../shared/pwa.ts';
 
 declare const self: ServiceWorkerGlobalScope;
+declare const __PWA_DEV__: boolean;
 declare const __PWA_BUILD_ID__: string;
 declare const __PWA_APP_VERSION__: string;
 declare const __PWA_PATCH_VERSION__: string;
 declare const __PWA_BASE_URL__: string;
 declare const __PWA_CORE_SHELL_URLS__: readonly string[];
+declare const __PWA_CORE_DEFAULT_ASSET_URLS__: readonly string[];
+declare const __PWA_DEFAULT_ASSET_URLS__: readonly string[];
 
 const APP_SHELL_CACHE = `${APP_SHELL_CACHE_PREFIX}${__PWA_BUILD_ID__}`;
+const DATA_ASSETS_CACHE = `${DATA_ASSETS_CACHE_PREFIX}${__PWA_PATCH_VERSION__}`;
 const CDN_IMAGES_CACHE = `${CDN_IMAGES_CACHE_PREFIX}${__PWA_PATCH_VERSION__}`;
+const APP_SHELL_STATE_URL = `${__PWA_BASE_URL__}${PWA_APP_SHELL_STATE_KEY}`;
 const CORE_SHELL_SET = new Set<string>(__PWA_CORE_SHELL_URLS__);
+const CORE_DEFAULT_ASSETS_SET = new Set<string>(__PWA_CORE_DEFAULT_ASSET_URLS__);
+const DEFAULT_ASSETS_SET = new Set<string>(__PWA_DEFAULT_ASSET_URLS__);
 const PRECACHE_CONCURRENCY = 8;
+
+let appShellEnabled: boolean | undefined = __PWA_DEV__ ? false : undefined;
+let appShellStatePromise: Promise<boolean> | undefined;
+let enableAppShellPromise: Promise<boolean> | undefined;
+
+/** reads whether installed-PWA app-shell caching is enabled from persistent cache storage. */
+function isAppShellEnabled(): Promise<boolean> {
+	if (__PWA_DEV__) {
+		return Promise.resolve(false);
+	}
+	if (appShellEnabled !== undefined) {
+		return Promise.resolve(appShellEnabled);
+	}
+	if (!appShellStatePromise) {
+		appShellStatePromise = (async () => {
+			try {
+				const stateCache = await caches.open(PWA_STATE_CACHE_NAME);
+				const enabled = Boolean(await stateCache.match(APP_SHELL_STATE_URL));
+				appShellEnabled = enabled;
+				return enabled;
+			} catch {
+				appShellStatePromise = undefined;
+				return false;
+			}
+		})();
+	}
+	return appShellStatePromise;
+}
+
+if (!__PWA_DEV__) {
+	isAppShellEnabled();
+}
 
 /** removes the redirected flag from responses so cached navigations work reliably offline. */
 function stripRedirect(response: Response): Response {
@@ -107,29 +146,29 @@ async function createRangeResponse(cachedResponse: Response, rangeHeader: string
 	});
 }
 
-/** precaches all core app-shell URLs with bounded concurrency, failing install if any file fails. */
+/** precaches core app-shell URLs and core default assets with bounded concurrency, failing if any file fails. */
 async function precacheCoreShell(): Promise<void> {
-	const cache = await caches.open(APP_SHELL_CACHE);
-	const queue = [...__PWA_CORE_SHELL_URLS__];
+	const [appShellCache, dataAssetsCache] = await Promise.all([caches.open(APP_SHELL_CACHE), caches.open(DATA_ASSETS_CACHE)]);
+	const queue: Array<{ cache: Cache; url: string }> = [...__PWA_CORE_SHELL_URLS__.map((url) => ({ cache: appShellCache, url })), ...__PWA_CORE_DEFAULT_ASSET_URLS__.map((url) => ({ cache: dataAssetsCache, url }))];
 	let nextIndex = 0;
 
 	async function worker(): Promise<void> {
 		while (nextIndex < queue.length) {
-			const url = queue[nextIndex]!;
+			const entry = queue[nextIndex]!;
 			nextIndex += 1;
 
-			const existing = await cache.match(url);
+			const existing = await entry.cache.match(entry.url);
 			if (existing) {
 				continue;
 			}
 
-			const response = await fetch(url, {
-				cache: url.includes('/_nuxt/') ? 'default' : 'reload',
+			const response = await fetch(entry.url, {
+				cache: entry.url.includes('/_nuxt/') ? 'default' : 'reload',
 			});
 			if (!response.ok) {
-				throw new Error(`Failed to precache ${url}: HTTP ${response.status}`);
+				throw new Error(`Failed to precache ${entry.url}: HTTP ${response.status}`);
 			}
-			await cache.put(url, stripRedirect(response));
+			await entry.cache.put(entry.url, stripRedirect(response));
 		}
 	}
 
@@ -137,8 +176,31 @@ async function precacheCoreShell(): Promise<void> {
 	await Promise.all(Array.from({ length: workerCount }, () => worker()));
 }
 
-/** serves external CDN images cache-first using CORS mode to avoid opaque responses. */
-async function handleCdnImage(url: URL, signal?: AbortSignal): Promise<Response> {
+/** precaches the core shell and persists app-shell caching enablement only after precache succeeds. */
+function enableAppShell(): Promise<boolean> {
+	if (__PWA_DEV__) {
+		return Promise.resolve(false);
+	}
+	if (enableAppShellPromise) {
+		return enableAppShellPromise;
+	}
+	enableAppShellPromise = (async () => {
+		await precacheCoreShell();
+		if (appShellEnabled !== true) {
+			const stateCache = await caches.open(PWA_STATE_CACHE_NAME);
+			await stateCache.put(APP_SHELL_STATE_URL, new Response('1'));
+			appShellEnabled = true;
+			appShellStatePromise = Promise.resolve(true);
+		}
+		return true;
+	})().finally(() => {
+		enableAppShellPromise = undefined;
+	});
+	return enableAppShellPromise;
+}
+
+/** serves external CDN images cache-first using CORS mode to avoid opaque responses, falling back if CORS fails. */
+async function handleCdnImage(request: Request, url: URL): Promise<Response> {
 	const normalizedUrl = new URL(url.href);
 	normalizedUrl.pathname = normalizedUrl.pathname.replace(/\/{2,}/g, '/');
 	const href = normalizedUrl.href;
@@ -149,9 +211,36 @@ async function handleCdnImage(url: URL, signal?: AbortSignal): Promise<Response>
 		return cached;
 	}
 
-	const response = await fetch(new Request(href, { mode: 'cors', credentials: 'omit', signal }));
-	if (response.ok && response.type !== 'opaque') {
-		await cache.put(href, response.clone());
+	try {
+		const response = await fetch(new Request(href, { mode: 'cors', credentials: 'omit', signal: request.signal }));
+		if (response.ok && response.type !== 'opaque') {
+			await cache.put(href, response.clone());
+		}
+		return response;
+	} catch (error) {
+		if (request.signal.aborted) {
+			throw error;
+		}
+		const fallback = await fetch(request);
+		if (fallback.ok && fallback.type !== 'opaque') {
+			await cache.put(href, fallback.clone());
+		}
+		return fallback;
+	}
+}
+
+/** serves default game-data JSON chunks and hashed local images cache-first. */
+async function handleDefaultAsset(request: Request, url: URL): Promise<Response> {
+	const cache = await caches.open(DATA_ASSETS_CACHE);
+	const cacheKey = url.pathname;
+	const cached = await cache.match(cacheKey);
+	if (cached) {
+		return cached;
+	}
+
+	const response = await fetch(request);
+	if (response.ok && response.status === 200) {
+		await cache.put(cacheKey, stripRedirect(response.clone()));
 	}
 	return response;
 }
@@ -217,7 +306,15 @@ async function handleSameOriginAsset(request: Request, url: URL): Promise<Respon
 	return response;
 }
 
-/** clears cached CDN images and either non-core offline bundle assets or all app-shell caches. */
+/** delegates same-origin requests to app-shell handlers once persisted enablement resolves. */
+async function handleAppShellOrPassthrough(request: Request, url: URL): Promise<Response> {
+	if (!(await isAppShellEnabled())) {
+		return fetch(request);
+	}
+	return request.mode === 'navigate' ? handleNavigation(request, url) : handleSameOriginAsset(request, url);
+}
+
+/** clears cached CDN images and either non-core offline bundle assets or all app-shell and data caches. */
 async function clearCaches(scope: 'offline-bundle' | 'all'): Promise<void> {
 	const keys = await caches.keys();
 	const deletions: Promise<boolean>[] = [];
@@ -225,12 +322,58 @@ async function clearCaches(scope: 'offline-bundle' | 'all'): Promise<void> {
 	for (const key of keys) {
 		if (key.startsWith(CDN_IMAGES_CACHE_PREFIX)) {
 			deletions.push(caches.delete(key));
-		} else if (scope === 'all' && key.startsWith(APP_SHELL_CACHE_PREFIX)) {
+		}
+	}
+
+	if (__PWA_DEV__) {
+		await Promise.all(deletions);
+		return;
+	}
+
+	const enabled = await isAppShellEnabled();
+
+	if (scope === 'all') {
+		for (const key of keys) {
+			if (key.startsWith(APP_SHELL_CACHE_PREFIX) || key.startsWith(DATA_ASSETS_CACHE_PREFIX) || key === PWA_STATE_CACHE_NAME) {
+				deletions.push(caches.delete(key));
+			}
+		}
+		appShellEnabled = false;
+		appShellStatePromise = Promise.resolve(false);
+		await Promise.all(deletions);
+		return;
+	}
+
+	if (!enabled) {
+		for (const key of keys) {
+			if (key.startsWith(DATA_ASSETS_CACHE_PREFIX) || key.startsWith(APP_SHELL_CACHE_PREFIX)) {
+				deletions.push(caches.delete(key));
+			}
+		}
+		await Promise.all(deletions);
+		return;
+	}
+
+	for (const key of keys) {
+		if (key.startsWith(DATA_ASSETS_CACHE_PREFIX) && key !== DATA_ASSETS_CACHE) {
+			deletions.push(caches.delete(key));
+		} else if (key.startsWith(APP_SHELL_CACHE_PREFIX) && key !== APP_SHELL_CACHE) {
 			deletions.push(caches.delete(key));
 		}
 	}
 
-	if (scope === 'offline-bundle') {
+	if (keys.includes(DATA_ASSETS_CACHE)) {
+		const dataCache = await caches.open(DATA_ASSETS_CACHE);
+		const requests = await dataCache.keys();
+		for (const req of requests) {
+			const pathname = new URL(req.url).pathname;
+			if (!CORE_DEFAULT_ASSETS_SET.has(pathname)) {
+				deletions.push(dataCache.delete(req));
+			}
+		}
+	}
+
+	if (keys.includes(APP_SHELL_CACHE)) {
 		const appShellCache = await caches.open(APP_SHELL_CACHE);
 		const requests = await appShellCache.keys();
 		for (const req of requests) {
@@ -244,27 +387,58 @@ async function clearCaches(scope: 'offline-bundle' | 'all'): Promise<void> {
 	await Promise.all(deletions);
 }
 
-function getSwInfo(): ISwInfo {
+function getSwInfo(enabled: boolean): ISwInfo {
 	return {
 		buildId: __PWA_BUILD_ID__,
 		appVersion: __PWA_APP_VERSION__,
 		patchVersion: __PWA_PATCH_VERSION__,
 		baseUrl: __PWA_BASE_URL__,
 		appShellCache: APP_SHELL_CACHE,
+		dataAssetsCache: DATA_ASSETS_CACHE,
 		cdnImagesCache: CDN_IMAGES_CACHE,
+		appShellEnabled: enabled,
+		isDev: __PWA_DEV__,
 	};
 }
 
 self.addEventListener('install', (event) => {
-	/* do not call skipWaiting() here so open tabs never mix mismatched hashed chunks. */
-	event.waitUntil(precacheCoreShell());
+	if (__PWA_DEV__) {
+		self.skipWaiting();
+		return;
+	}
+	event.waitUntil(
+		(async () => {
+			const enabled = await isAppShellEnabled();
+			if (enabled) {
+				/* do not call skipWaiting() here so open tabs never mix mismatched hashed chunks. */
+				await precacheCoreShell();
+			} else {
+				await self.skipWaiting();
+			}
+		})(),
+	);
 });
 
 self.addEventListener('activate', (event) => {
 	event.waitUntil(
 		(async () => {
 			const keys = await caches.keys();
-			await Promise.all(keys.filter((key) => isLegacyOrAppCache(key) && key !== APP_SHELL_CACHE && key !== CDN_IMAGES_CACHE).map((key) => caches.delete(key)));
+			if (__PWA_DEV__) {
+				await Promise.all(keys.filter((key) => key.startsWith(CDN_IMAGES_CACHE_PREFIX) && key !== CDN_IMAGES_CACHE).map((key) => caches.delete(key)));
+				await self.clients.claim();
+				return;
+			}
+
+			const enabled = await isAppShellEnabled();
+			const keepAppShell = enabled ? APP_SHELL_CACHE : undefined;
+			await Promise.all(keys.filter((key) => isLegacyOrAppCache(key) && key !== keepAppShell && key !== CDN_IMAGES_CACHE && key !== DATA_ASSETS_CACHE).map((key) => caches.delete(key)));
+
+			if (keys.includes(DATA_ASSETS_CACHE)) {
+				const dataCache = await caches.open(DATA_ASSETS_CACHE);
+				const requests = await dataCache.keys();
+				await Promise.all(requests.filter((req) => !DEFAULT_ASSETS_SET.has(new URL(req.url).pathname)).map((req) => dataCache.delete(req)));
+			}
+
 			await self.clients.claim();
 		})(),
 	);
@@ -284,8 +458,28 @@ self.addEventListener('message', (event) => {
 	}
 
 	if (data.type === 'GET_INFO') {
-		const message: ISwMessageFromWorker = { type: 'INFO', info: getSwInfo() };
-		replyPort?.postMessage(message);
+		event.waitUntil(
+			(async () => {
+				const message: ISwMessageFromWorker = { type: 'INFO', info: getSwInfo(await isAppShellEnabled()) };
+				replyPort?.postMessage(message);
+			})(),
+		);
+		return;
+	}
+
+	if (data.type === 'ENABLE_APP_SHELL') {
+		event.waitUntil(
+			(async () => {
+				let enabled = false;
+				try {
+					enabled = await enableAppShell();
+				} catch {
+					enabled = false;
+				}
+				const message: ISwMessageFromWorker = { type: 'APP_SHELL_ENABLED', enabled };
+				replyPort?.postMessage(message);
+			})(),
+		);
 		return;
 	}
 
@@ -317,7 +511,11 @@ self.addEventListener('fetch', (event) => {
 	}
 
 	if (isCacheableCdnUrl(url) && isValidImagePathname(url.pathname)) {
-		event.respondWith(handleCdnImage(url, event.request.signal));
+		event.respondWith(handleCdnImage(event.request, url));
+		return;
+	}
+
+	if (__PWA_DEV__) {
 		return;
 	}
 
@@ -325,18 +523,23 @@ self.addEventListener('fetch', (event) => {
 		return;
 	}
 
-	if (url.pathname === `${__PWA_BASE_URL__}report-issue`) {
+	if (url.pathname === `${__PWA_BASE_URL__}report-issue` || url.pathname === `${__PWA_BASE_URL__}sw.js`) {
 		return;
 	}
 
-	if (event.request.mode === 'navigate') {
-		event.respondWith(handleNavigation(event.request, url));
+	if (DEFAULT_ASSETS_SET.has(url.pathname)) {
+		event.respondWith(handleDefaultAsset(event.request, url));
 		return;
 	}
 
-	if (url.pathname === `${__PWA_BASE_URL__}sw.js`) {
+	if (appShellEnabled === false) {
 		return;
 	}
 
-	event.respondWith(handleSameOriginAsset(event.request, url));
+	if (appShellEnabled === true) {
+		event.respondWith(event.request.mode === 'navigate' ? handleNavigation(event.request, url) : handleSameOriginAsset(event.request, url));
+		return;
+	}
+
+	event.respondWith(handleAppShellOrPassthrough(event.request, url));
 });

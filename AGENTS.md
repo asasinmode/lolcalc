@@ -58,6 +58,7 @@ pnpm --filter @lolcalc/website build
 - **Minimal dependencies:** Avoid adding libraries or general-purpose utility suites (like VueUse); write small, focused helpers tailored to `lolcalc`.
 - **Cohesive files:** Large self-contained files (`DamageSource.ts`, `item.ts`, `effect.ts`) **MAY** stay unsplit unless asked or required for a concrete technical reason.
 - **Functions & types:** Named functions **SHOULD** use classic `function name() {}` declarations over `const name = () => {}` (arrow functions are fine for callbacks, object properties/hooks, lexical `this`, or variables typed against an existing function type). New types/interfaces **SHOULD** use the `I` prefix (`T` for `typeof`-derived concrete types).
+- **Floating promises:** Do not prefix fire-and-forget promise calls with `void` (e.g. `void foo()`); `typescript/no-floating-promises` is intentionally disabled in `.oxlintrc.json`.
 - **Comments:** Prefer block/JSDoc comments (`/* ... */` / `/** ... */`) over `//` line comments.
 - **Formatting & commits:** Tabs, single quotes, semicolons, trailing commas, `printWidth: 240`, sorted imports (`.oxfmtrc.json`). `lint-staged` runs `oxlint --fix` and `oxfmt` on commit. Commits follow Conventional Commits (`changelogithub` generates release notes on `v*` tags).
 - **Punctuation:** Comments, docs, and UI text **MUST NOT** use em dashes or en dashes; use standard ASCII punctuation (commas, colons, parentheses, periods, or hyphens `-`).

@@ -88,9 +88,14 @@ export default defineNuxtConfig({
 									priority: 30,
 								},
 								{
+									name: 'data-json',
+									/* keep static top-level game-data JSONs separate from logic so the SW can cache them independently; lazy per-champion JSONs under files/champion/ remain split individually */
+									test: /[\\/]packages[\\/]data[\\/]files[\\/][^\\/]+\.json$/,
+									priority: 25,
+								},
+								{
 									name: 'data',
-									/* keep lazy per-champion JSON chunks under files/champion/ split individually */
-									test: /[\\/]packages[\\/]data[\\/](?:src[\\/]|files[\\/][^\\/]+\.json)/,
+									test: /[\\/]packages[\\/]data[\\/]src[\\/]/,
 									priority: 20,
 								},
 								{

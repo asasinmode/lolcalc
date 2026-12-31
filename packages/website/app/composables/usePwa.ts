@@ -1,15 +1,18 @@
-import { APP_SHELL_CACHE_PREFIX, CDN_IMAGES_CACHE_PREFIX, normalizeBaseUrl, OFFLINE_MANIFEST_FILENAME } from '~~/shared/pwa.ts';
+import { APP_SHELL_CACHE_PREFIX, CDN_IMAGES_CACHE_PREFIX, DATA_ASSETS_CACHE_PREFIX, normalizeBaseUrl, OFFLINE_MANIFEST_FILENAME } from '~~/shared/pwa.ts';
 import type { IOfflineManifest, ISwInfo, ISwMessageFromWorker, ISwMessageToWorker } from '~~/shared/pwa.ts';
 
 const OFFLINE_STORAGE_KEY = 'lolcalc-pwa-offline';
 const UPDATE_CHECK_MIN_INTERVAL_MS = 60_000;
 const UPDATE_CHECK_PERIODIC_MS = 30 * 60_000;
 const UPDATE_TIMEOUT_MS = 8_000;
+const ENABLE_APP_SHELL_TIMEOUT_MS = 60_000;
 const DOWNLOAD_CONCURRENCY = 8;
 
 interface IPersistedOfflineState {
 	optIn: boolean;
+	scope?: 'assets' | 'full';
 	buildId?: string;
+	assetsId?: string;
 	patchVersion?: string;
 	downloadedAt?: number;
 }
@@ -44,16 +47,20 @@ const isOnline = ref(true);
 const isSwSupported = ref(false);
 const isDevMode = ref(import.meta.dev);
 const isStandalone = ref(false);
+const isAppShellEnabled = ref(false);
 const updateAvailable = ref(false);
 const isUpdating = ref(false);
 const updateError = ref<string>();
 
 const activeBuildId = ref<string>();
+const activeAssetsId = ref<string>();
 const activePatchVersion = ref<string>();
 const offlineManifest = shallowRef<IOfflineManifest>();
 
 const offlineOptIn = ref(false);
+const offlineDownloadedScope = ref<'assets' | 'full'>();
 const offlineDownloadedBuildId = ref<string>();
+const offlineDownloadedAssetsId = ref<string>();
 const offlineDownloadedPatch = ref<string>();
 
 const isDownloading = ref(false);
@@ -73,14 +80,23 @@ const failedUrls = shallowRef<string[]>([]);
 const storageEstimate = ref<IStorageEstimate>({});
 const isPersistentStorage = ref(false);
 
-const isOfflineDownloaded = computed(() => offlineOptIn.value && Boolean(offlineDownloadedBuildId.value));
-const isOfflineRefreshPending = computed(() => isOfflineDownloaded.value && Boolean(activeBuildId.value) && offlineDownloadedBuildId.value !== activeBuildId.value);
+const isOfflineDownloaded = computed(() => offlineOptIn.value && Boolean(offlineDownloadedAssetsId.value || offlineDownloadedBuildId.value));
+const isOfflineRefreshPending = computed(() => {
+	if (!isOfflineDownloaded.value) {
+		return false;
+	}
+	if (isAppShellEnabled.value) {
+		return Boolean(activeBuildId.value) && (offlineDownloadedScope.value !== 'full' || offlineDownloadedBuildId.value !== activeBuildId.value);
+	}
+	return Boolean(activeAssetsId.value) && offlineDownloadedAssetsId.value !== activeAssetsId.value;
+});
 
 let initialized = false;
 let baseUrl = '/';
 let registration: ServiceWorkerRegistration | undefined;
 let activeAbortController: AbortController | undefined;
 let activeDownloadPromise: Promise<void> | undefined;
+let enableAppShellInFlight: Promise<boolean> | undefined;
 let lastUpdateCheckAt = 0;
 let userRequestedUpdate = false;
 let externalUpdateActivated = false;
@@ -102,7 +118,9 @@ function readPersistedOfflineState(): IPersistedOfflineState {
 		const parsed = JSON.parse(raw) as Partial<IPersistedOfflineState>;
 		return {
 			optIn: parsed.optIn === true,
+			scope: parsed.scope === 'assets' || parsed.scope === 'full' ? parsed.scope : undefined,
 			buildId: typeof parsed.buildId === 'string' ? parsed.buildId : undefined,
+			assetsId: typeof parsed.assetsId === 'string' ? parsed.assetsId : undefined,
 			patchVersion: typeof parsed.patchVersion === 'string' ? parsed.patchVersion : undefined,
 			downloadedAt: typeof parsed.downloadedAt === 'number' ? parsed.downloadedAt : undefined,
 		};
@@ -183,7 +201,7 @@ function sendMessageToWorker(worker: ServiceWorker, message: ISwMessageToWorker,
 
 function watchInstallingWorker(worker: ServiceWorker): void {
 	worker.addEventListener('statechange', () => {
-		if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+		if (worker.state === 'installed' && navigator.serviceWorker.controller && isAppShellEnabled.value) {
 			updateAvailable.value = true;
 			updateError.value = undefined;
 		}
@@ -199,9 +217,38 @@ async function queryActiveSwInfo(): Promise<ISwInfo | undefined> {
 	if (reply?.type === 'INFO') {
 		activeBuildId.value = reply.info.buildId;
 		activePatchVersion.value = reply.info.patchVersion;
+		isAppShellEnabled.value = reply.info.appShellEnabled;
 		return reply.info;
 	}
 	return undefined;
+}
+
+async function ensureAppShellEnabled(): Promise<boolean> {
+	if (!import.meta.client || import.meta.dev || !isStandalone.value) {
+		return false;
+	}
+	if (isAppShellEnabled.value) {
+		return true;
+	}
+	if (enableAppShellInFlight) {
+		return enableAppShellInFlight;
+	}
+	enableAppShellInFlight = (async () => {
+		const activeWorker = navigator.serviceWorker.controller ?? registration?.active ?? (await navigator.serviceWorker.ready).active;
+		if (!activeWorker) {
+			return false;
+		}
+		const reply = await sendMessageToWorker(activeWorker, { type: 'ENABLE_APP_SHELL' }, ENABLE_APP_SHELL_TIMEOUT_MS);
+		if (reply?.type === 'APP_SHELL_ENABLED' && reply.enabled) {
+			isAppShellEnabled.value = true;
+			await refreshStorageEstimate();
+			return true;
+		}
+		return false;
+	})().finally(() => {
+		enableAppShellInFlight = undefined;
+	});
+	return enableAppShellInFlight;
 }
 
 async function checkForUpdate(force = false): Promise<void> {
@@ -215,7 +262,7 @@ async function checkForUpdate(force = false): Promise<void> {
 	lastUpdateCheckAt = now;
 	try {
 		await registration.update();
-		if (registration.waiting) {
+		if (isAppShellEnabled.value && registration.waiting) {
 			updateAvailable.value = true;
 		}
 	} catch {
@@ -234,6 +281,7 @@ async function loadOfflineManifest(): Promise<IOfflineManifest | undefined> {
 		}
 		const manifest = (await response.json()) as IOfflineManifest;
 		offlineManifest.value = manifest;
+		activeAssetsId.value = manifest.assetsId;
 		if (!activeBuildId.value) {
 			activeBuildId.value = manifest.buildId;
 		}
@@ -266,26 +314,48 @@ async function refreshStorageEstimate(): Promise<void> {
 	}
 }
 
-async function clearCachesDirectly(coreShellUrls: readonly string[], targetBuildId?: string): Promise<void> {
+async function clearCachesDirectly(manifest: IOfflineManifest | undefined, targetBuildId: string | undefined, keepAppShell: boolean): Promise<void> {
 	if (!('caches' in window)) {
 		return;
 	}
 	const keys = await caches.keys();
-	const coreSet = new Set<string>(coreShellUrls);
+	const coreShellSet = new Set<string>(manifest?.coreShell ?? []);
+	const coreDefaultAssetsSet = new Set<string>(manifest?.coreDefaultAssets ?? []);
 	const targetAppShellCache = targetBuildId ? `${APP_SHELL_CACHE_PREFIX}${targetBuildId}` : undefined;
+	const targetDataAssetsCache = manifest?.patchVersion ? `${DATA_ASSETS_CACHE_PREFIX}${manifest.patchVersion}` : undefined;
 	const deletions: Promise<unknown>[] = [];
 
 	for (const key of keys) {
 		if (key.startsWith(CDN_IMAGES_CACHE_PREFIX)) {
 			deletions.push(caches.delete(key));
-		} else if (key.startsWith(APP_SHELL_CACHE_PREFIX) && (!targetAppShellCache || key === targetAppShellCache)) {
-			if (coreSet.size === 0) {
+		} else if (!keepAppShell) {
+			if (key.startsWith(DATA_ASSETS_CACHE_PREFIX) || key.startsWith(APP_SHELL_CACHE_PREFIX)) {
+				deletions.push(caches.delete(key));
+			}
+		} else if (key.startsWith(DATA_ASSETS_CACHE_PREFIX)) {
+			if (targetDataAssetsCache && key !== targetDataAssetsCache) {
+				deletions.push(caches.delete(key));
+			} else if (coreDefaultAssetsSet.size === 0) {
 				deletions.push(caches.delete(key));
 			} else {
 				const cache = await caches.open(key);
 				const requests = await cache.keys();
 				for (const req of requests) {
-					if (!coreSet.has(new URL(req.url).pathname)) {
+					if (!coreDefaultAssetsSet.has(new URL(req.url).pathname)) {
+						deletions.push(cache.delete(req));
+					}
+				}
+			}
+		} else if (key.startsWith(APP_SHELL_CACHE_PREFIX)) {
+			if (targetAppShellCache && key !== targetAppShellCache) {
+				deletions.push(caches.delete(key));
+			} else if (coreShellSet.size === 0) {
+				deletions.push(caches.delete(key));
+			} else {
+				const cache = await caches.open(key);
+				const requests = await cache.keys();
+				for (const req of requests) {
+					if (!coreShellSet.has(new URL(req.url).pathname)) {
 						deletions.push(cache.delete(req));
 					}
 				}
@@ -304,7 +374,8 @@ async function maybeAutoRefreshOfflineBundle(): Promise<void> {
 	if (!manifest) {
 		return;
 	}
-	if (offlineDownloadedBuildId.value !== manifest.buildId) {
+	const needsRefresh = isAppShellEnabled.value ? offlineDownloadedScope.value !== 'full' || offlineDownloadedBuildId.value !== manifest.buildId : offlineDownloadedAssetsId.value !== manifest.assetsId;
+	if (needsRefresh) {
 		await downloadOfflineBundle({ background: true });
 	}
 }
@@ -343,7 +414,7 @@ function applyUpdate(): void {
 	registration.waiting.postMessage(message);
 }
 
-/** downloads all local app assets and external CDN icons into the current versioned caches. */
+/** downloads default game assets, external CDN icons, and (when installed PWA shell caching is enabled) app-shell/logic assets. */
 async function downloadOfflineBundle(options?: { background?: boolean }): Promise<void> {
 	if (!import.meta.client || import.meta.dev || isDownloading.value) {
 		return;
@@ -365,7 +436,9 @@ async function downloadOfflineBundle(options?: { background?: boolean }): Promis
 	offlineOptIn.value = true;
 	writePersistedOfflineState({
 		optIn: true,
+		scope: offlineDownloadedScope.value,
 		buildId: offlineDownloadedBuildId.value,
+		assetsId: offlineDownloadedAssetsId.value,
 		patchVersion: offlineDownloadedPatch.value,
 	});
 
@@ -382,24 +455,34 @@ async function downloadOfflineBundle(options?: { background?: boolean }): Promis
 
 	const run = (async () => {
 		try {
+			if (isStandalone.value && !isAppShellEnabled.value) {
+				await ensureAppShellEnabled();
+			}
+
 			const manifest = await loadOfflineManifest();
 			if (!manifest) {
 				throw new Error('Could not load offline-manifest.json.');
 			}
 
-			const appShellCache = await caches.open(`${APP_SHELL_CACHE_PREFIX}${manifest.buildId}`);
+			const includeAppShell = isAppShellEnabled.value;
+			const dataAssetsCache = await caches.open(`${DATA_ASSETS_CACHE_PREFIX}${manifest.patchVersion}`);
 			const cdnCache = await caches.open(`${CDN_IMAGES_CACHE_PREFIX}${manifest.patchVersion}`);
+			const appShellCache = includeAppShell ? await caches.open(`${APP_SHELL_CACHE_PREFIX}${manifest.buildId}`) : undefined;
 
-			const [existingLocalReqs, existingCdnReqs] = await Promise.all([appShellCache.keys(), cdnCache.keys()]);
-			const existingLocalPaths = new Set<string>(existingLocalReqs.map((req) => new URL(req.url).pathname));
+			const [existingDataReqs, existingCdnReqs, existingLocalReqs] = await Promise.all([dataAssetsCache.keys(), cdnCache.keys(), appShellCache ? appShellCache.keys() : Promise.resolve([])]);
+			const existingDataPaths = new Set<string>(existingDataReqs.map((req) => new URL(req.url).pathname));
 			const existingCdnUrls = new Set<string>(existingCdnReqs.map((req) => req.url));
+			const existingLocalPaths = new Set<string>(existingLocalReqs.map((req) => new URL(req.url).pathname));
 
-			const allLocal = [...manifest.coreShell, ...manifest.localAssets];
-			const missingLocal = allLocal.filter((url) => !existingLocalPaths.has(url));
+			const defaultAssets = manifest.defaultAssets;
+			const appShellUrls = includeAppShell ? [...manifest.coreShell, ...manifest.localLogicAssets] : [];
+
+			const missingDefaultAssets = defaultAssets.filter((url) => !existingDataPaths.has(url));
+			const missingAppShell = appShellUrls.filter((url) => !existingLocalPaths.has(url));
 			const missingCdn = manifest.cdnImages.filter((url) => !existingCdnUrls.has(url));
 
-			const skipped = allLocal.length - missingLocal.length + (manifest.cdnImages.length - missingCdn.length);
-			const total = allLocal.length + manifest.cdnImages.length;
+			const skipped = defaultAssets.length - missingDefaultAssets.length + (appShellUrls.length - missingAppShell.length) + (manifest.cdnImages.length - missingCdn.length);
+			const total = defaultAssets.length + appShellUrls.length + manifest.cdnImages.length;
 
 			let completed = skipped;
 			let failed = 0;
@@ -412,10 +495,10 @@ async function downloadOfflineBundle(options?: { background?: boolean }): Promis
 				skipped,
 				failed,
 				bytesDownloaded,
-				phase: missingLocal.length > 0 ? 'lolcalcData' : missingCdn.length > 0 ? 'externalData' : 'done',
+				phase: missingDefaultAssets.length > 0 || missingAppShell.length > 0 ? 'lolcalcData' : missingCdn.length > 0 ? 'externalData' : 'done',
 			};
 
-			async function runPool(queue: string[], phase: 'lolcalcData' | 'externalData'): Promise<void> {
+			async function runPool(queue: string[], targetCache: Cache, phase: 'lolcalcData' | 'externalData'): Promise<void> {
 				if (!queue.length || abortController.signal.aborted) {
 					return;
 				}
@@ -447,11 +530,7 @@ async function downloadOfflineBundle(options?: { background?: boolean }): Promis
 							}
 
 							const cacheResponse = buildCacheResponseFromBlob(response, blob);
-							if (phase === 'externalData') {
-								await cdnCache.put(url, cacheResponse);
-							} else {
-								await appShellCache.put(url, cacheResponse);
-							}
+							await targetCache.put(url, cacheResponse);
 							bytesDownloaded += blob.size;
 						} catch {
 							if (abortController.signal.aborted) {
@@ -477,11 +556,14 @@ async function downloadOfflineBundle(options?: { background?: boolean }): Promis
 				await Promise.all(Array.from({ length: workerCount }, () => worker()));
 			}
 
-			await runPool(missingLocal, 'lolcalcData');
-			await runPool(missingCdn, 'externalData');
+			await runPool(missingDefaultAssets, dataAssetsCache, 'lolcalcData');
+			if (appShellCache) {
+				await runPool(missingAppShell, appShellCache, 'lolcalcData');
+			}
+			await runPool(missingCdn, cdnCache, 'externalData');
 
 			if (abortController.signal.aborted) {
-				if (!offlineDownloadedBuildId.value) {
+				if (!offlineDownloadedAssetsId.value && !offlineDownloadedBuildId.value) {
 					offlineOptIn.value = false;
 					removePersistedOfflineState();
 				}
@@ -498,11 +580,16 @@ async function downloadOfflineBundle(options?: { background?: boolean }): Promis
 
 			failedUrls.value = failures;
 			if (failed === 0) {
+				const scope: 'assets' | 'full' = includeAppShell ? 'full' : 'assets';
+				offlineDownloadedScope.value = scope;
 				offlineDownloadedBuildId.value = manifest.buildId;
+				offlineDownloadedAssetsId.value = manifest.assetsId;
 				offlineDownloadedPatch.value = manifest.patchVersion;
 				writePersistedOfflineState({
 					optIn: true,
+					scope,
 					buildId: manifest.buildId,
+					assetsId: manifest.assetsId,
 					patchVersion: manifest.patchVersion,
 					downloadedAt: Date.now(),
 				});
@@ -532,7 +619,7 @@ async function downloadOfflineBundle(options?: { background?: boolean }): Promis
 					...downloadProgress.value,
 					phase: 'error',
 				};
-			} else if (!offlineDownloadedBuildId.value) {
+			} else if (!offlineDownloadedAssetsId.value && !offlineDownloadedBuildId.value) {
 				offlineOptIn.value = false;
 				removePersistedOfflineState();
 			}
@@ -564,7 +651,9 @@ async function clearOfflineData(): Promise<void> {
 		await activeDownloadPromise.catch(() => undefined);
 	}
 	offlineOptIn.value = false;
+	offlineDownloadedScope.value = undefined;
 	offlineDownloadedBuildId.value = undefined;
+	offlineDownloadedAssetsId.value = undefined;
 	offlineDownloadedPatch.value = undefined;
 	downloadError.value = undefined;
 	failedUrls.value = [];
@@ -582,10 +671,10 @@ async function clearOfflineData(): Promise<void> {
 	if (activeWorker) {
 		const reply = await sendMessageToWorker(activeWorker, { type: 'CLEAR_CACHES', scope: 'offline-bundle' });
 		if (reply?.type !== 'CACHES_CLEARED') {
-			await clearCachesDirectly(offlineManifest.value?.coreShell ?? [], activeBuildId.value);
+			await clearCachesDirectly(offlineManifest.value, activeBuildId.value, isAppShellEnabled.value);
 		}
 	} else {
-		await clearCachesDirectly(offlineManifest.value?.coreShell ?? [], activeBuildId.value);
+		await clearCachesDirectly(offlineManifest.value, activeBuildId.value, isAppShellEnabled.value);
 	}
 
 	await refreshStorageEstimate();
@@ -679,21 +768,33 @@ export function initPwa(options?: IInitPwaOptions): void {
 
 	baseUrl = normalizeBaseUrl(useRuntimeConfig().app.baseURL);
 	isOnline.value = navigator.onLine;
-	isSwSupported.value = !import.meta.dev && 'serviceWorker' in navigator;
+	isSwSupported.value = 'serviceWorker' in navigator;
 
 	const persisted = readPersistedOfflineState();
 	offlineOptIn.value = persisted.optIn;
+	offlineDownloadedScope.value = persisted.scope;
 	offlineDownloadedBuildId.value = persisted.buildId;
+	offlineDownloadedAssetsId.value = persisted.assetsId;
 	offlineDownloadedPatch.value = persisted.patchVersion;
 
 	updateStandaloneStatus();
 	const standaloneMedia = window.matchMedia('(display-mode: standalone)');
-	standaloneMedia.addEventListener('change', updateStandaloneStatus);
+	standaloneMedia.addEventListener('change', () => {
+		updateStandaloneStatus();
+		if (!import.meta.dev && isStandalone.value && !isAppShellEnabled.value) {
+			ensureAppShellEnabled().then(() => maybeAutoRefreshOfflineBundle());
+		}
+	});
 
 	window.addEventListener('online', () => {
 		isOnline.value = true;
-		checkForUpdate();
-		maybeAutoRefreshOfflineBundle();
+		if (!import.meta.dev) {
+			if (isStandalone.value && !isAppShellEnabled.value) {
+				ensureAppShellEnabled().then(() => maybeAutoRefreshOfflineBundle());
+			}
+			checkForUpdate();
+			maybeAutoRefreshOfflineBundle();
+		}
 	});
 	window.addEventListener('offline', () => {
 		isOnline.value = false;
@@ -703,7 +804,21 @@ export function initPwa(options?: IInitPwaOptions): void {
 
 	refreshStorageEstimate();
 
-	if (import.meta.dev || !('serviceWorker' in navigator)) {
+	if (!('serviceWorker' in navigator)) {
+		return;
+	}
+
+	if (import.meta.dev) {
+		navigator.serviceWorker
+			.register(`${baseUrl}sw.js`, { scope: baseUrl, updateViaCache: 'none' })
+			.then((reg) => {
+				registration = reg;
+				refreshStorageEstimate();
+			})
+			.catch((error) => {
+				isSwSupported.value = false;
+				console.warn('[pwa] dev service worker registration failed', error);
+			});
 		return;
 	}
 
@@ -716,9 +831,12 @@ export function initPwa(options?: IInitPwaOptions): void {
 			window.location.reload();
 			return;
 		}
-		if (updateAvailable.value) {
+		if (isAppShellEnabled.value && updateAvailable.value) {
 			externalUpdateActivated = true;
+			return;
 		}
+		updateAvailable.value = false;
+		Promise.all([queryActiveSwInfo(), loadOfflineManifest()]).then(() => maybeAutoRefreshOfflineBundle());
 	});
 
 	window.addEventListener('focus', () => {
@@ -739,9 +857,6 @@ export function initPwa(options?: IInitPwaOptions): void {
 		.register(`${baseUrl}sw.js`, { scope: baseUrl, updateViaCache: 'none' })
 		.then(async (reg) => {
 			registration = reg;
-			if (reg.waiting) {
-				updateAvailable.value = true;
-			}
 			if (reg.installing) {
 				watchInstallingWorker(reg.installing);
 			}
@@ -751,7 +866,14 @@ export function initPwa(options?: IInitPwaOptions): void {
 				}
 			});
 
+			await navigator.serviceWorker.ready;
 			await Promise.all([queryActiveSwInfo(), loadOfflineManifest()]);
+			if (isAppShellEnabled.value && reg.waiting) {
+				updateAvailable.value = true;
+			}
+			if (isStandalone.value && !isAppShellEnabled.value) {
+				await ensureAppShellEnabled();
+			}
 			await maybeAutoRefreshOfflineBundle();
 		})
 		.catch((error) => {
@@ -766,10 +888,12 @@ export function usePwa() {
 		isSwSupported,
 		isDevMode,
 		isStandalone,
+		isAppShellEnabled,
 		updateAvailable,
 		isUpdating,
 		updateError,
 		activeBuildId,
+		activeAssetsId,
 		activePatchVersion,
 		offlineManifest,
 		offlineOptIn,

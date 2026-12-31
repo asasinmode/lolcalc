@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { CUSTOM_EFFECT_IMAGES } from '@lolcalc/shared/effect.ts';
-import { addDevServerHandler, defineNuxtModule } from '@nuxt/kit';
+import { addDevServerHandler, addVitePlugin, defineNuxtModule } from '@nuxt/kit';
 import { build as esbuild } from 'esbuild';
 import { defineEventHandler, setHeader } from 'h3';
 import { isCacheableCdnUrl, isValidImagePathname, normalizeBaseUrl, OFFLINE_MANIFEST_FILENAME, PWA_THEME_COLOR, WEB_MANIFEST_FILENAME } from '../shared/pwa.ts';
@@ -100,6 +100,28 @@ interface IMiscJson {
 
 function toPosix(filePath: string): string {
 	return filePath.split(path.sep).join('/');
+}
+
+function isInsideDir(filePath: string, dirPath: string): boolean {
+	if (!filePath || filePath.startsWith('\0')) {
+		return false;
+	}
+	const cleanPath = filePath.split('?')[0]!;
+	const resolved = path.resolve(cleanPath);
+	const rel = path.relative(dirPath, resolved);
+	return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+
+function computeAssetsId(patchVersion: string, defaultAssets: readonly string[], cdnImages: readonly string[]): string {
+	const hash = createHash('sha256');
+	hash.update(`patchVersion=${patchVersion}\n`);
+	for (const url of [...defaultAssets].sort()) {
+		hash.update(`asset:${url}\n`);
+	}
+	for (const url of [...cdnImages].sort()) {
+		hash.update(`cdn:${url}\n`);
+	}
+	return `${patchVersion}-${hash.digest('hex').slice(0, 10)}`;
 }
 
 async function listFilesRecursive(dir: string, rootDir = dir): Promise<string[]> {
@@ -376,6 +398,42 @@ export default defineNuxtModule({
 		const webManifestJson = JSON.stringify(buildWebManifest(baseUrl), null, '\t');
 
 		if (nuxt.options.dev) {
+			async function buildDevSw(): Promise<string> {
+				const result = await esbuild({
+					entryPoints: [swEntryPath],
+					write: false,
+					bundle: true,
+					format: 'iife',
+					target: 'es2022',
+					minify: false,
+					define: {
+						__PWA_DEV__: 'true',
+						__PWA_BUILD_ID__: JSON.stringify('dev'),
+						__PWA_APP_VERSION__: JSON.stringify(appVersion),
+						__PWA_PATCH_VERSION__: JSON.stringify(patchVersion),
+						__PWA_BASE_URL__: JSON.stringify(baseUrl),
+						__PWA_CORE_SHELL_URLS__: '[]',
+						__PWA_CORE_DEFAULT_ASSET_URLS__: '[]',
+						__PWA_DEFAULT_ASSET_URLS__: '[]',
+					},
+				});
+				const outputFile = result.outputFiles[0];
+				if (!outputFile) {
+					throw new Error('Failed to build dev service worker.');
+				}
+				return outputFile.text;
+			}
+
+			let devSwCode = await buildDevSw();
+
+			nuxt.hook('builder:watch', async (_event, changedPath) => {
+				const resolvedFromRoot = path.resolve(rootDir, changedPath);
+				const resolvedFromSrc = path.resolve(nuxt.options.srcDir, changedPath);
+				if (resolvedFromRoot === swEntryPath || resolvedFromRoot === sharedPwaPath || resolvedFromSrc === swEntryPath || resolvedFromSrc === sharedPwaPath) {
+					devSwCode = await buildDevSw();
+				}
+			});
+
 			addDevServerHandler({
 				route: `${baseUrl}${WEB_MANIFEST_FILENAME}`,
 				handler: defineEventHandler((event) => {
@@ -383,8 +441,36 @@ export default defineNuxtModule({
 					return webManifestJson;
 				}),
 			});
+
+			addDevServerHandler({
+				route: `${baseUrl}sw.js`,
+				handler: defineEventHandler((event) => {
+					setHeader(event, 'content-type', 'application/javascript; charset=utf-8');
+					setHeader(event, 'cache-control', 'no-cache');
+					return devSwCode;
+				}),
+			});
 			return;
 		}
+
+		const gameDataChunkRelSet = new Set<string>();
+		addVitePlugin(
+			{
+				name: 'lolcalc-pwa-data-chunks',
+				generateBundle(_options, bundle) {
+					gameDataChunkRelSet.clear();
+					for (const output of Object.values(bundle)) {
+						if (output.type !== 'chunk' || output.moduleIds.length === 0) {
+							continue;
+						}
+						if (output.moduleIds.every((id) => isInsideDir(id, dataFilesDir))) {
+							gameDataChunkRelSet.add(toPosix(output.fileName).replace(/^\/+/, ''));
+						}
+					}
+				},
+			},
+			{ client: true, server: false, dev: false },
+		);
 
 		nuxt.hook('nitro:init', (nitro) => {
 			nitro.hooks.hook('prerender:routes', (routes) => {
@@ -401,16 +487,30 @@ export default defineNuxtModule({
 			const allFilesSet = new Set(allFiles);
 			const htmlFiles = allFiles.filter((relPath) => relPath.endsWith('.html'));
 
-			const coreShellRelSet = new Set<string>([WEB_MANIFEST_FILENAME, OFFLINE_MANIFEST_FILENAME]);
+			const championFilesCount = (await fs.readdir(path.join(dataFilesDir, 'champion'))).filter((name) => name.endsWith('.json')).length;
+			const gameDataChunksRel = [...gameDataChunkRelSet].filter((relPath) => allFilesSet.has(relPath));
+			const expectedMinDataChunks = championFilesCount + 1;
+			if (gameDataChunkRelSet.size === 0 || gameDataChunksRel.length < expectedMinDataChunks) {
+				throw new Error(`Expected at least ${expectedMinDataChunks} pure game-data JSON chunks in client bundle, found ${gameDataChunksRel.length} (captured ${gameDataChunkRelSet.size}).`);
+			}
+
+			const defaultAssetRelSet = new Set<string>(gameDataChunksRel);
+			for (const relPath of allFiles) {
+				if (!isExcludedPublicFile(relPath) && relPath.startsWith('_nuxt/') && isValidImagePathname(relPath)) {
+					defaultAssetRelSet.add(relPath);
+				}
+			}
+
+			const rawCoreShellRelSet = new Set<string>([WEB_MANIFEST_FILENAME, OFFLINE_MANIFEST_FILENAME]);
 			for (const relPath of htmlFiles) {
-				coreShellRelSet.add(relPath);
+				rawCoreShellRelSet.add(relPath);
 				const htmlContent = await fs.readFile(path.join(publicDir, relPath), 'utf8');
 				const coreHtmlContent = htmlContent.replace(NUXT_PREFETCH_TEMPLATE_RE, '');
 				for (const match of coreHtmlContent.matchAll(HTML_ASSET_ATTR_RE)) {
 					if (match[1]) {
 						const assetRel = stripBaseUrl(match[1], baseUrl);
 						if (allFilesSet.has(assetRel)) {
-							coreShellRelSet.add(assetRel);
+							rawCoreShellRelSet.add(assetRel);
 						}
 					}
 				}
@@ -418,7 +518,7 @@ export default defineNuxtModule({
 					if (match[1]) {
 						const assetRel = stripBaseUrl(match[1], baseUrl);
 						if (allFilesSet.has(assetRel)) {
-							coreShellRelSet.add(assetRel);
+							rawCoreShellRelSet.add(assetRel);
 						}
 					}
 				}
@@ -429,20 +529,32 @@ export default defineNuxtModule({
 					continue;
 				}
 				if (relPath.endsWith('_payload.json') || (relPath.startsWith('_nuxt/builds/') && relPath.endsWith('.json')) || (relPath.startsWith('fonts/') && relPath.endsWith('.woff2')) || CORE_PUBLIC_ASSETS.has(relPath)) {
+					rawCoreShellRelSet.add(relPath);
+				}
+			}
+
+			const coreDefaultAssetsRelSet = new Set<string>();
+			const coreShellRelSet = new Set<string>();
+			for (const relPath of rawCoreShellRelSet) {
+				if (defaultAssetRelSet.has(relPath)) {
+					coreDefaultAssetsRelSet.add(relPath);
+				} else {
 					coreShellRelSet.add(relPath);
 				}
 			}
 
-			const localAssetsRelSet = new Set<string>();
+			const localLogicAssetsRelSet = new Set<string>();
 			for (const relPath of allFiles) {
-				if (isExcludedPublicFile(relPath) || coreShellRelSet.has(relPath)) {
+				if (isExcludedPublicFile(relPath) || coreShellRelSet.has(relPath) || defaultAssetRelSet.has(relPath)) {
 					continue;
 				}
-				localAssetsRelSet.add(relPath);
+				localLogicAssetsRelSet.add(relPath);
 			}
 
 			const coreShellRel = [...coreShellRelSet].sort();
-			const localAssetsRel = [...localAssetsRelSet].sort();
+			const coreDefaultAssetsRel = [...coreDefaultAssetsRelSet].sort();
+			const localLogicAssetsRel = [...localLogicAssetsRelSet].sort();
+			const defaultAssetsRel = [...defaultAssetRelSet].sort();
 
 			let coreShellBytes = 0;
 			for (const relPath of coreShellRel) {
@@ -452,9 +564,14 @@ export default defineNuxtModule({
 				coreShellBytes += (await fs.stat(path.join(publicDir, relPath))).size;
 			}
 
-			let localAssetsBytes = 0;
-			for (const relPath of localAssetsRel) {
-				localAssetsBytes += (await fs.stat(path.join(publicDir, relPath))).size;
+			let localLogicAssetsBytes = 0;
+			for (const relPath of localLogicAssetsRel) {
+				localLogicAssetsBytes += (await fs.stat(path.join(publicDir, relPath))).size;
+			}
+
+			let defaultAssetsBytes = 0;
+			for (const relPath of defaultAssetsRel) {
+				defaultAssetsBytes += (await fs.stat(path.join(publicDir, relPath))).size;
 			}
 
 			const cdnImagesSet = new Set<string>();
@@ -463,20 +580,27 @@ export default defineNuxtModule({
 
 			const buildId = await computeBuildId(publicDir, allFiles, swEntryPath, sharedPwaPath, appVersion, patchVersion, baseUrl);
 			const coreShell = coreShellRel.map((relPath) => `${baseUrl}${relPath}`);
-			const localAssets = localAssetsRel.map((relPath) => `${baseUrl}${relPath}`);
+			const coreDefaultAssets = coreDefaultAssetsRel.map((relPath) => `${baseUrl}${relPath}`);
+			const localLogicAssets = localLogicAssetsRel.map((relPath) => `${baseUrl}${relPath}`);
+			const defaultAssets = defaultAssetsRel.map((relPath) => `${baseUrl}${relPath}`);
 			const cdnImages = [...cdnImagesSet].sort();
+			const assetsId = computeAssetsId(patchVersion, defaultAssets, cdnImages);
 
 			const offlineManifest: IOfflineManifest = {
 				buildId,
+				assetsId,
 				appVersion,
 				patchVersion,
 				baseUrl,
 				coreShell,
-				localAssets,
+				coreDefaultAssets,
+				localLogicAssets,
+				defaultAssets,
 				cdnImages,
 				estimatedSizes: {
 					coreShellBytes,
-					localAssetsBytes,
+					localLogicAssetsBytes,
+					defaultAssetsBytes,
 				},
 			};
 
@@ -493,11 +617,14 @@ export default defineNuxtModule({
 				target: 'es2022',
 				minify: true,
 				define: {
+					__PWA_DEV__: 'false',
 					__PWA_BUILD_ID__: JSON.stringify(buildId),
 					__PWA_APP_VERSION__: JSON.stringify(appVersion),
 					__PWA_PATCH_VERSION__: JSON.stringify(patchVersion),
 					__PWA_BASE_URL__: JSON.stringify(baseUrl),
 					__PWA_CORE_SHELL_URLS__: JSON.stringify(coreShell),
+					__PWA_CORE_DEFAULT_ASSET_URLS__: JSON.stringify(coreDefaultAssets),
+					__PWA_DEFAULT_ASSET_URLS__: JSON.stringify(defaultAssets),
 				},
 			});
 		});
