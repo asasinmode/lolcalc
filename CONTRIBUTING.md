@@ -119,9 +119,9 @@ There are tests too, described later on in this document.
 #### docs
 
 > [!CAUTION]
-> All of the docs mentioned here are written and maintained by LLMs.
+> The docs mentioned here are written and maintained by LLMs.
 
-All docs that have been made about in-game mechanics can be found in **@lolcalc/core/docs**. They should contain human readable explanations and descriptions. No code or implementation details - only listing the systems, their elements and interactions. Most of the in-game test results are saved here and in the tests. Currently there are the following docs:
+All docs that have been made about in-game mechanics can be found in **@lolcalc/core/docs**. They should contain human readable explanations and descriptions. No code or implementation details - only listing the systems, their elements and interactions. Most of the in-game test results are saved here and in the tests. Currently there are:
 
 - `damage.md` - the inner workings of damage calculations and system-wide rules in game.
 - `heal_shield.md` - the inner workings of healing and shielding in game.
