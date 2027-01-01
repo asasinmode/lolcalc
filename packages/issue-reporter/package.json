@@ -1,6 +1,6 @@
 {
 	"name": "@lolcalc/issue-reporter",
-	"version": "0.6.0-alpha",
+	"version": "0.7.0-alpha",
 	"private": true,
 	"description": "cloudflare worker for opening github issues for lolcalc",
 	"bugs": "https://github.com/asasinmode/lolcalc/issues",
