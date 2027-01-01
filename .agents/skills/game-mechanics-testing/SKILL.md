@@ -11,7 +11,7 @@ End-to-end lifecycle for verifying League of Legends mechanics in-game and foldi
 
 ## Phase 1: Design test blocks
 
-1. Read [damage.md](../../../packages/core/docs/damage.md) and/or [heal_shield.md](../../../packages/core/docs/heal_shield.md) as relevant for pipeline rules so you do not re-test already-confirmed rules. When testing a specific champion, bespoke item, or related mechanic, search/read only the relevant `###` section(s) in [special_mechanics.md](../../../packages/core/docs/special_mechanics.md) on demand.
+1. Read [damage.md](../../../packages/core/docs/damage.md), [heal_shield.md](../../../packages/core/docs/heal_shield.md), and [bugs.md](../../../packages/core/docs/bugs.md) as relevant for pipeline rules and known unexpected behaviors so you do not re-test already-confirmed rules. When testing a specific champion, bespoke item, or related mechanic, search/read only the relevant `###` section(s) in [special_mechanics.md](../../../packages/core/docs/special_mechanics.md) on demand.
 2. Inspect current game data for the champions/items/effects involved:
    ```sh
    node scripts/agent/inspectData.ts champ <ChampionId> [ability]
@@ -20,7 +20,7 @@ End-to-end lifecycle for verifying League of Legends mechanics in-game and foldi
 3. Add numbered test block(s) to [remaining_tests.md](../../../packages/core/docs/remaining_tests.md) (continuing the highest existing block number; group under Solo vs Multiplayer parts when both are needed):
    - Always start each block/sub-block with a **baseline** row (no extra multipliers, plain `0` armor / `0` MR / `1000` HP dummy).
    - Change **one variable at a time** so interactions (additive vs multiplicative, pre-resist vs post-resist, crit vs non-crit, Randuin's, IE, Shadowflame, etc.) are uniquely distinguishable.
-   - Include fill-in blanks for champion level, base AD/AP, and relevant tooltip values whenever scaling matters.
+   - Include block-header fill-in blanks for champion level, ability rank(s), and rune shards (plus any runtime stack counts like Senna Mist stacks or enemy bot stats). Do **not** ask the user to record raw AD/AP or tooltip values, since `@lolcalc/core` computes them.
    - For Shadowflame rows, specify `0` MR (so Shadowflame's flat magic pen does not shift MR) and `< 40%` HP.
    - Include `Screen`, `Last hit`, and `HP lost` columns where relevant (especially for Randuin's crits where dummy `Last hit` ignores Randuin's cut, or multi-instance procs that merge visually).
    - Keep instructions concise and practical to run in Practice Tool or a 2-player custom game.
@@ -34,7 +34,7 @@ End-to-end lifecycle for verifying League of Legends mechanics in-game and foldi
 ## Phase 3: Implement and add core tests
 
 1. Read [.agents/specifics.md](../../specifics.md) and [.agents/testing-and-data.md](../../testing-and-data.md).
-2. Implement the mechanic in `packages/core/src/` (and wire any configurable UI in `packages/website/` if applicable; see [.agents/website.md](../../website.md)). When a specific implements a non-obvious verified quirk, leave a brief inline comment linking to `packages/core/docs/special_mechanics.md#<anchor>` instead of duplicating the full writeup in code.
+2. Implement the mechanic in `packages/core/src/` (and wire any configurable UI in `packages/website/` if applicable; see [.agents/website.md](../../website.md)). When a specific implements a non-obvious verified quirk, leave a brief inline comment linking to `packages/core/docs/special_mechanics.md#<anchor>` instead of duplicating the full writeup in code; when it models a confirmed bug or unexpected behavior, also add `/* bug/unexpected check docs/bugs.md; <brief note> */` directly above the implementing line or property.
 3. Populate the current patch fixture if needed:
    ```sh
    node scripts/updateTestFixture.ts <patch> -c <Champ>:<abilities> -i <items> -e <effects>
@@ -44,6 +44,6 @@ End-to-end lifecycle for verifying League of Legends mechanics in-game and foldi
 
 ## Phase 4: Fold results and clean up `remaining_tests.md`
 
-1. Update the concise rules and summary tables: general pipeline and system-wide category rules go into [damage.md](../../../packages/core/docs/damage.md) and/or [heal_shield.md](../../../packages/core/docs/heal_shield.md), while champion-specific and bespoke-item mechanics go into [special_mechanics.md](../../../packages/core/docs/special_mechanics.md) (alphabetical `###` subsections under `## Champions` / `## Items`). Keep all files in `packages/core/docs/` human-readable and strictly about game mechanics (no code or implementation details).
+1. Update the concise rules and summary tables: general pipeline and system-wide category rules go into [damage.md](../../../packages/core/docs/damage.md) and/or [heal_shield.md](../../../packages/core/docs/heal_shield.md), champion-specific and bespoke-item mechanics go into [special_mechanics.md](../../../packages/core/docs/special_mechanics.md) (alphabetical `###` subsections under `## Champions` / `## Items`), and confirmed bugs or unexpected behaviors go into [bugs.md](../../../packages/core/docs/bugs.md). Keep all files in `packages/core/docs/` human-readable and strictly about game mechanics (no code or implementation details).
 2. Append the raw observation tables (preserving observed numbers and footnotes verbatim, with patch noted) to [observations/damage.md](../../../packages/core/docs/observations/damage.md) and/or [observations/heal_shield.md](../../../packages/core/docs/observations/heal_shield.md). These docs serve as a readable record of test results for people who do not want to read test code.
 3. Remove the folded block(s) from [remaining_tests.md](../../../packages/core/docs/remaining_tests.md). If no untested blocks remain, leave a short placeholder noting all queued tests have been folded until new interactions need testing.

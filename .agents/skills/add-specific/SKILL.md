@@ -35,38 +35,27 @@ For champions, check every variable in `tooltip`, `tooltipExtended`, and `toolti
 - **DoT / multi-tick damage (`modifyMeta.ticks`):** For bleeds, burns, beams, zones, and multi-hits whose damage is dealt across ticks, set `modifyMeta(params) { return { ticks: ... }; }` (and add a custom per-tick variable if helpful). Prefer game data (`Malzahar.ts` E and R grasp, `Briar.ts`, `Corki.ts`, `item.ts` Liandry's/Blackfire Torch); if tick rate is missing, use a best-effort constant (like `Malzahar.ts`'s `rZoneTicksPerSecond = 2`) and flag it for review.
 - **`modifyMeta.source`:** Keep the default unless verified or paired with its hook (e.g. `source: 'abilityOnHit'` with `basicAttackVars`). Flag uncertain tags for in-game confirmation.
 
-## 3. Check relevant reference specifics
+## 3. Check reference specifics and docs
 
-For non-trivial mechanics, read the closest existing reference before designing hooks or state:
-
-- Champions: `Rammus.ts`, `Ryze.ts`, `Jayce.ts`, `Rengar.ts` in `packages/core/src/specifics/champion/`
-- Items: Overlord's Bloodmail in `packages/core/src/specifics/item.ts`
-- Effects: Rell's passive in `packages/core/src/specifics/effect.ts`
+- Read the reference specifics listed in [.agents/specifics.md](../../specifics.md) for non-trivial hooks or state.
+- Consult [damage.md](../../../packages/core/docs/damage.md) / [heal_shield.md](../../../packages/core/docs/heal_shield.md) before changing `damageIOVars` or damage/heal pipelines, and check [bugs.md](../../../packages/core/docs/bugs.md) for known unexpected behaviors.
+- Search [special_mechanics.md](../../../packages/core/docs/special_mechanics.md) for the relevant `###` section on demand rather than reading the whole file.
 
 ## 4. Implement mechanics in `@lolcalc/core`
 
-- **State & serialization:** Declare champion state fields in `IChampionInternalDataMap` (`packages/core/src/specifics/champion.ts`), initialize and clamp in `setupData`, and append new keys at the end (prefix non-serialized fields with `_`). For new effects, assign the next unused ID in `EFFECT_STRINGIFY_IDS` (`packages/shared/src/effect.ts`).
-- **Hook ordering:** Add explicit entries with dependency comments in `HOOK_PRIORITIES` (`packages/core/src/specifics/index.ts`) whenever execution order matters.
+Follow the rules in [.agents/specifics.md](../../specifics.md) (state & serialization order, `EFFECT_STRINGIFY_IDS`, `HOOK_PRIORITIES`, stat snapshots, lazy loading / `IMPLEMENTED_CHAMPION_IDS`, item `ITEMS_BY_NAME` conventions, `bugs.md` inline comments). Additional reminder:
+
 - **Basic-attack / on-hit hooks:** Leveled abilities in `basicAttackVars` must guard with `if (self.abilityLevels.value.<key> <= 0) return;`.
-- **Stat snapshots:** If a scaling stat can feed back into itself or snapshots on cast, use `IStatSnapshot` + `effectControls` (`model`, `refresh`, `currentlySnapshot`).
-- **Lazy loading:** Add champion IDs to `IMPLEMENTED_CHAMPION_IDS` in `championLoader.ts` once QWER are implemented. Never statically import individual champion specifics in runtime code (`effect.ts` and `DamageSource.ts` read them via `getLoadedChampionSpecific` / `useChampionSpecific`).
-- **Items:** Use plain optional chaining `ITEMS_BY_NAME.<item>?.` (no defensive `?? 0` guards). Always provide a fallback in `variables.calculate` when reading `self.stats.value.variables.*` so unequipped shop tooltips compute correctly.
-- **Damage/heal pipelines:** Consult `packages/core/docs/damage.md` or `packages/core/docs/heal_shield.md` before changing `damageIOVars` or damage/heal pipelines.
-- **Special mechanics (on demand):** Search `packages/core/docs/special_mechanics.md` for the relevant `###` section rather than reading the whole file.
 
 ## 5. Wire UI in `@lolcalc/website` (if configurable)
 
-Read [.agents/website.md](../../website.md):
-
-- Wire controls in `packages/website/app/components/{Champion,Item,Dragon}/index.ts` (use `(id, Champ) => ...` callbacks in `defineChampionConfigEls` for champion specifics; never value-import `CHAMPION_SPECIFICS`).
-- Effects in `EFFECT_SPECIFICS` + `EFFECTS_META` auto-generate their UI controls.
-- Keep Vue components in `<script setup vapor lang="ts">` and put UnoCSS styles in `<style>` via `--at-apply` (no utility classes in `<template>`).
+Follow [.agents/website.md](../../website.md) (`defineChampionConfigEls` callbacks, auto-generated effect controls, `<script setup vapor lang="ts">`, and `--at-apply` styles).
 
 ## 6. Verify
 
 - Sanity-check calculated stats, variables (including partial-HP targets for custom `%` HP vars), and tooltips with `scripts/agent/evalBuild.ts` or `scripts/agent/evalUrl.ts`.
 - Add concrete, in-game-verified tests (or ask the user to verify edge-case numbers in-game; never fabricate expected test values).
-- Run `pnpm check`, plus `pnpm typecheck:website` (filtered to touched files) if website files changed.
+- Run `pnpm check`, plus `pnpm typecheck:website` if website files changed (using LSP for per-file feedback).
 
 ## 7. Follow-up audit (variables-only requests)
 

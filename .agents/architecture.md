@@ -19,7 +19,7 @@
 
 Normal `DamageSource` instances (scoreboard sources and targets) rely on Vue refs, computeds, and watchers:
 
-- `stats` **MUST NOT** depend on downstream computeds like `damageIOVars` or `computed.effects` (see comments around `calculateStatsHooks` and `modifyVariableFunctions` in [DamageSource.ts](packages/core/src/DamageSource.ts)).
+- `stats` **MUST NOT** depend on downstream computeds like `damageIOVars` or `computed.effects` (see comments around `calculateStatsHooks` and `modifyVariableFunctions` in [DamageSource.ts](../packages/core/src/DamageSource.ts)).
 - `calculationDamageTarget` **MUST NOT** be read inside `taken` modifiers on `damageIOVars` or inside `stats` in ways that create a cross-source cycle.
 - Watchers handle champion-change cleanup/setup, internal data cleanup on item/dragon changes, and `currentHealth` / `currentAbilityResource` clamping on max change. `internalData` also supports `_watchHandles` returned by `IChampionSpecific.setupData`.
 
@@ -32,8 +32,8 @@ Instances constructed with `isResultsCopy = true` (used by the results table and
 
 Configurations serialize into compact URL query strings via `DamageSource.stringifiedData` / `fromStringifiedData` and `GameAbilityId.stringify` / `parse`.
 
-- `AbilityType`, `VariableType`, `DRAGON_SPECIFICS`, and each champion's `setupData` return object rely on key order. New keys **MUST** be appended at the end; existing keys **MUST NOT** be reordered or removed unless `STATE_VERSION` in [useCalculatorState.ts](packages/website/app/composables/useCalculatorState.ts) is bumped intentionally.
-- Effect stringification uses manually assigned permanent base-60 IDs in `EFFECT_STRINGIFY_IDS` ([packages/shared/src/effect.ts](packages/shared/src/effect.ts)) rather than `EffectObjectName` key order. When adding an effect, assign the next unused ID from `EFFECT_STRINGIFY_ID_ALPHABET`. When removing an effect, you **MUST** move its ID into `RETIRED_EFFECT_STRINGIFY_IDS` and **MUST NOT** reuse retired IDs.
+- `AbilityType`, `VariableType`, `DRAGON_SPECIFICS`, and each champion's `setupData` return object rely on key order. New keys **MUST** be appended at the end; existing keys **MUST NOT** be reordered or removed unless `STATE_VERSION` in [useCalculatorState.ts](../packages/website/app/composables/useCalculatorState.ts) is bumped intentionally.
+- Effect stringification uses manually assigned permanent base-60 IDs in `EFFECT_STRINGIFY_IDS` ([packages/shared/src/effect.ts](../packages/shared/src/effect.ts)) rather than `EffectObjectName` key order. When adding an effect, assign the next unused ID from `EFFECT_STRINGIFY_ID_ALPHABET`. When removing an effect, you **MUST** move its ID into `RETIRED_EFFECT_STRINGIFY_IDS` and **MUST NOT** reuse retired IDs.
 - Non-serialized fields on `internalData` (such as `_watchHandles`) **MUST** be prefixed with `_`.
 - Effects that reference another `DamageSource` resolve through `sourcesTargetsRef` passed into the `DamageSource` constructor (the website passes scoreboard sources/targets from `useCalculatorState`).
 - Serialization order and effect ID invariants are checked automatically by `packages/shared/test/invariants.test.ts` and `packages/core/test/invariants.test.ts`.

@@ -11,16 +11,22 @@
 
 ## Config UI wiring
 
-- Declarative config controls live in `app/components/{Champion,Item,Dragon,Effect}/index.ts`, built with typed descriptor helpers in [app/utils/component.ts](packages/website/app/utils/component.ts) (`booleanConfigEl`, `numberConfigEl`, `progressConfigEl`, `enumConfigEl`) and rendered by the Vapor wrapper `app/components/Calculator/ConfigEl/CalculatorConfigEl.vue` (delegating to `ConfigEl/*`), plus custom Vue components for complex cases.
+- Declarative config controls live in `app/components/{Champion,Item,Dragon,Effect}/index.ts`, built with typed descriptor helpers in [app/utils/component.ts](../packages/website/app/utils/component.ts) (`booleanConfigEl`, `numberConfigEl`, `progressConfigEl`, `enumConfigEl`) and rendered by the Vapor wrapper `app/components/Calculator/ConfigEl/CalculatorConfigEl.vue` (delegating to `ConfigEl/*`), plus custom Vue components for complex cases.
 - Check `app/utils/component.ts`, `CalculatorConfigEl.vue`, and `ConfigEl/*` before wiring a new prop (like tooltips or snapshot refresh), because config helpers were extended on demand and do not all support the exact same props.
 - In `app/components/Champion/index.ts`, define configs inside `defineChampionConfigEls` using `(id, Champ) => ...` callbacks (or bare custom SFCs); never value-import `CHAMPION_SPECIFICS`, so per-champion code splitting stays intact.
 - Effects registered in `EFFECT_SPECIFICS` + `EFFECTS_META` (champion, item, dragon, and standalone) auto-generate their UI controls in `app/components/Effect/index.ts`.
 
 ## State, persistence, and game text tags
 
-- Calculator state, URL/session persistence (`STATE_VERSION`), and custom result sections (`stats`, `basicAttack`, `customTotal`, `customValue`) live in [app/composables/useCalculatorState.ts](packages/website/app/composables/useCalculatorState.ts).
+- Calculator state, URL/session persistence (`STATE_VERSION`), and custom result sections (`stats`, `basicAttack`, `customTotal`, `customValue`) live in [app/composables/useCalculatorState.ts](../packages/website/app/composables/useCalculatorState.ts).
 - State restores in **both** `app/app.vue` (initial route query) and `CalculatorResultsTable.vue` (between-page navigation). Custom total rows must be restored after saved sections have been hydrated.
 - `packages/website/external.ts` exports `KNOWN_GAME_DESCRIPTION_TAGS`, which is consumed by `scripts/updateData.ts` to flag unknown HTML tags in Riot descriptions.
+
+## PWA, service worker, and issue reporting
+
+- Offline/PWA support lives across [modules/pwa.ts](../packages/website/modules/pwa.ts), [shared/pwa.ts](../packages/website/shared/pwa.ts), [app/plugins/sw.client.ts](../packages/website/app/plugins/sw.client.ts), [app/composables/usePwa.ts](../packages/website/app/composables/usePwa.ts), and [app/pages/pwa.vue](../packages/website/app/pages/pwa.vue). Keep `STAT_ICON_NAMES`, `CHALLENGES_GAME_ICON_SET`, and `CHAMPION_GAME_ICON_MAP` in `modules/pwa.ts` in sync with `STAT_ICON` (`packages/data/src/index.ts`), `CalculatorScoreboardItem.vue`, and `championGameIcons` (`packages/core/src/misc.ts`).
+- `nuxt.config.ts` splits top-level game-data JSONs into a dedicated `data-json` chunk so the service worker caches app and game assets independently.
+- `app/components/ReportIssueDialog.vue` submits reports to the `packages/issue-reporter` Rust/WASM Cloudflare Worker (`runtimeConfig.public.reportIssueUrl`).
 
 ## Typechecking & building
 

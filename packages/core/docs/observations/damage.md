@@ -13,8 +13,6 @@ Heal and shield observations (Blocks 9, 10, and M6, including Warwick passive da
 
 ---
 
----
-
 ## Test Results
 
 ### Block 0: Rounding Baseline
