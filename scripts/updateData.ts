@@ -20,7 +20,7 @@ import type { IItemShopStatFilter } from '@lolcalc/data/meta';
 import { ITEM_STAT_META, SHAPESHIFTING_CHAMPION_IDS, formatImagePath } from '@lolcalc/data/meta.ts';
 import type { IChampion, IChampionAbility, IChampionAbilityVariant, IChampionId, IDragonName, IItem, IListedChampion, IRuneShardSlotValue } from '@lolcalc/data/types';
 import type { EffectObjectName, IChampionAbilityKey, IItemCategory } from '@lolcalc/shared';
-import { AbilityType, ITEM_NAME_TO_ID, KEPT_UNPURCHASABLE_ITEMS, TEAR_ITEM_TRANSFORMATIONS, TRANSFORMED_TEAR_ITEM_IDS } from '@lolcalc/shared';
+import { AbilityType, ITEM_NAME_TO_ID, KEPT_UNPURCHASABLE_ITEMS, TEAR_ITEM_TRANSFORMATIONS, TRANSFORMED_TEAR_ITEM_IDS, UPGRADED_SUPPORT_ITEMS } from '@lolcalc/shared';
 import type { IChampionRole, ITexture } from '@lolcalc/shared/types';
 import { KNOWN_GAME_DESCRIPTION_TAGS } from '@lolcalc/website';
 import { xxh3 } from '@node-rs/xxhash';
@@ -29,9 +29,77 @@ import { imageSize } from 'image-size';
 import { stringifyObject } from './index.ts';
 
 /** for champions that look like (data-wise) but aren't shapeshifters */
-const NOT_SHAPESHIFTING_CHAMPION_IDS: IChampionId[] = ['Hwei'];
+const NOT_SHAPESHIFTING_CHAMPION_IDS = new Set<IChampionId>(['Hwei']);
 
-const ABILITY_VARIANT_IMMOBILIZING_SPELL_TAGS: string[] = ['Trait_ImmobilizingCCSpell'];
+const ABILITY_VARIANT_IMMOBILIZING_SPELL_TAGS = new Set<string>(['Trait_ImmobilizingCCSpell']);
+
+const KNOWN_GAME_DESCRIPTION_TAG_SET = new Set<string>(KNOWN_GAME_DESCRIPTION_TAGS);
+const IGNORED_CLEANUP_TYPES = new Set<string>(['GameCalculation', 'Breakpoint', '{e9a3c91d}' /* ranged multiplier */, '{4750ceb6}' /* melee ranged result */]);
+const UPGRADED_SUPPORT_ITEM_SET = new Set<string>(UPGRADED_SUPPORT_ITEMS);
+const KEPT_UNPURCHASABLE_ITEM_SET = new Set<string>(KEPT_UNPURCHASABLE_ITEMS);
+const TRANSFORMED_TEAR_ITEM_ID_SET = new Set<string>(TRANSFORMED_TEAR_ITEM_IDS);
+
+const UNINTERESTING_ITEMS = new Set<string>([
+	'3340', // stealth ward
+	'3363', // farsight alteration
+	'3364', // oracle lens
+	'2003', // health potion
+	'2055', // control ward
+	'2031', // refillable potion
+	'2141', // cappa juice
+	'1101', // scorchclaw pup
+	'1102', // gustwalker hatchling
+	'1103', // mosstomper seedling
+	'1105', // mosstomper seedling
+	'1106', // gustwalker hatchling
+	'1107', // scorchclaw pup
+	'2138', // elixir of iron
+	'2139', // elixir of sorcery
+	'2140', // elixir of wrath
+	'6032', // stat bonus
+	'2421', // shattered armguard
+	'3039', // atma's reckoning
+	'3097', // stormrazor, there are 2 for some reason
+	'2051', // guardian's horn
+	'3112', // guardian's orb
+	'3177', // guardian's blade
+	'3184', // guardian's hammer
+]);
+
+const ITEM_EXTRA_STATS: readonly [statKey: string, dataKey: string][] = [
+	['AbilityHasteMod', 'mAbilityHasteMod'],
+	['FlatCritDamageMod', 'mFlatCritDamageMod'],
+	['FlatMagicPenetrationMod', 'mFlatMagicPenetrationMod'],
+	['PercentArmorPenetrationMod', 'mPercentArmorPenetrationMod'],
+	['PercentBaseHPRegenMod', 'mPercentBaseHPRegenMod'],
+	['PercentBaseMPRegenMod', 'percentBaseMPRegenMod'],
+	['PercentHealingAmountMod', 'mPercentHealingAmountMod'],
+	['PercentMagicPenetrationMod', 'mPercentMagicPenetrationMod'],
+	['PercentOmnivampMod', 'PercentOmnivampMod'],
+	['PercentTenacityMod', 'mPercentTenacityItemMod'],
+	['PhysicalLethality', 'PhysicalLethality'],
+];
+
+const KNOWN_CATEGORYLESS_ITEMS = new Set<string>([
+	ITEM_NAME_TO_ID.swiftmarch,
+	ITEM_NAME_TO_ID.crimsonLucidity,
+	ITEM_NAME_TO_ID.gunmetalGreaves,
+	ITEM_NAME_TO_ID.chainlacedCrushers,
+	ITEM_NAME_TO_ID.armoredAdvance,
+	ITEM_NAME_TO_ID.spellslingersShoes,
+	ITEM_NAME_TO_ID.foreverForward,
+	ITEM_NAME_TO_ID.gluttonousGreaves,
+	ITEM_NAME_TO_ID.immortalPath,
+]);
+
+const CATEGORY_NUMBER_TO_NAME: Record<number, IItemCategory> = {
+	1: 'fighter',
+	2: 'marksman',
+	4: 'assassin',
+	8: 'tank',
+	16: 'mage',
+	32: 'support',
+};
 
 /* taken from llm, might need adjusting. Don't know where it's from. Other cc abilities are detected based on `mSpellTags` */
 const ABILITY_VARIANT_BOT_DATA_EFFECT_TAG_CC_FLAGS: number =
@@ -73,54 +141,38 @@ interface IDebugCategory {
 	tags: [string[], Set<string>];
 }
 
+function createDebugCategory(): IDebugCategory {
+	return {
+		variables: new Map(),
+		stringtableVariables: new Map(),
+		tags: [[], new Set()],
+	};
+}
+
 const debug = {
-	item: {
-		variables: new Map(),
-		stringtableVariables: new Map(),
-		tags: [[], new Set()],
-	} as IDebugCategory,
-	rune: {
-		variables: new Map(),
-		stringtableVariables: new Map(),
-		tags: [[], new Set()],
-	} as IDebugCategory,
-	champion: {
-		variables: new Map(),
-		stringtableVariables: new Map(),
-		tags: [[], new Set()],
-	} as IDebugCategory,
-	effect: {
-		variables: new Map(),
-		stringtableVariables: new Map(),
-		tags: [[], new Set()],
-	} as IDebugCategory,
-	misc: {
-		variables: new Map(),
-		stringtableVariables: new Map(),
-		tags: [[], new Set()],
-	} as IDebugCategory,
+	item: createDebugCategory(),
+	rune: createDebugCategory(),
+	champion: createDebugCategory(),
+	effect: createDebugCategory(),
+	misc: createDebugCategory(),
 };
 
 const textFilePath = path.join(import.meta.dirname, '../packages/data/files/text.json');
-let textData = {
+type TTextFile = typeof import('../packages/data/files/text.json');
+let textData: TTextFile = {
 	version: latestVersion,
-	data: {} as any,
-} as typeof import('../packages/data/files/text.json');
+	data: {} as TTextFile['data'],
+};
 
-try {
-	await fs.access(textFilePath);
-	textData = JSON.parse(await fs.readFile(textFilePath, 'utf8'));
-	textData.data.stringtable ??= {} as any;
+const existingTextData = await readJsonIfExists<TTextFile>(textFilePath);
+if (existingTextData) {
+	textData = existingTextData;
+	textData.data.stringtable ??= {} as TTextFile['data']['stringtable'];
 	textData.version ??= latestVersion;
-} catch {}
+}
 
 const championFilePath = path.join(import.meta.dirname, '../packages/data/files/champion.json');
-let championData: typeof import('../packages/data/files/champion.json') | undefined;
-
-try {
-	await fs.access(championFilePath);
-	championData = JSON.parse(await fs.readFile(championFilePath, 'utf8'));
-} catch {}
+let championData = await readJsonIfExists<typeof import('../packages/data/files/champion.json')>(championFilePath);
 
 const potentialShapeshifters = new Set<string>();
 
@@ -132,6 +184,35 @@ if (!championData || championData?.version !== latestVersion) {
 		fetchCached(`https://ddragon.leagueoflegends.com/cdn/${latestVersion}/data/en_US/champion.json`, 'ddragon/champion.json'),
 		fetchCached(`https://raw.communitydragon.org/${minorVersion}/game/global/champions/champions.bin.json`, 'game/global/champions/champions.bin.json'),
 	]);
+
+	const targetDummyActiveAbilities = Object.fromEntries(
+		(
+			[
+				['q', 'melee', 'melee'],
+				['w', 'ranged', 'range'],
+				['e', 'siege', 'mechcannon'],
+				['r', 'super', 'mechmelee'],
+			] as const
+		).map(([key, minionType, iconType]) => {
+			const upper = key.toUpperCase();
+			return [
+				key,
+				{
+					maxLevel: 1,
+					variants: [
+						{
+							name: `Target Dummy ${upper}`,
+							objectName: `TargetDummy${upper}`,
+							dataKey: `TargetDummy/${upper}`,
+							image: `assets/characters/ha_%s1minion${minionType}/hud/%s2${iconType}_square.png`,
+							tooltip: 'Does nothing',
+							cooldownTime: [1, 1, 1, 1, 1, 1, 1],
+						},
+					],
+				},
+			];
+		}),
+	) as Pick<IChampion['abilities'], 'q' | 'w' | 'e' | 'r'>;
 
 	const TargetDummy: IChampion = {
 		id: 'TargetDummy',
@@ -162,58 +243,7 @@ if (!championData || championData?.version !== latestVersion) {
 			attackspeedratio: 0.658,
 		},
 		abilities: {
-			q: {
-				maxLevel: 1,
-				variants: [
-					{
-						name: 'Target Dummy Q',
-						objectName: 'TargetDummyQ',
-						dataKey: 'TargetDummy/Q',
-						image: 'assets/characters/ha_%s1minionmelee/hud/%s2melee_square.png',
-						tooltip: 'Does nothing',
-						cooldownTime: [1, 1, 1, 1, 1, 1, 1],
-					},
-				],
-			},
-			w: {
-				maxLevel: 1,
-				variants: [
-					{
-						name: 'Target Dummy W',
-						objectName: 'TargetDummyW',
-						dataKey: 'TargetDummy/W',
-						image: 'assets/characters/ha_%s1minionranged/hud/%s2range_square.png',
-						tooltip: 'Does nothing',
-						cooldownTime: [1, 1, 1, 1, 1, 1, 1],
-					},
-				],
-			},
-			e: {
-				maxLevel: 1,
-				variants: [
-					{
-						name: 'Target Dummy E',
-						objectName: 'TargetDummyE',
-						dataKey: 'TargetDummy/E',
-						image: 'assets/characters/ha_%s1minionsiege/hud/%s2mechcannon_square.png',
-						tooltip: 'Does nothing',
-						cooldownTime: [1, 1, 1, 1, 1, 1, 1],
-					},
-				],
-			},
-			r: {
-				maxLevel: 1,
-				variants: [
-					{
-						name: 'Target Dummy R',
-						objectName: 'TargetDummyR',
-						dataKey: 'TargetDummy/R',
-						image: 'assets/characters/ha_%s1minionsuper/hud/%s2mechmelee_square.png',
-						tooltip: 'Does nothing',
-						cooldownTime: [1, 1, 1, 1, 1, 1, 1],
-					},
-				],
-			},
+			...targetDummyActiveAbilities,
 			passive: {
 				maxLevel: 0,
 				variants: [
@@ -311,13 +341,13 @@ if (!championData || championData?.version !== latestVersion) {
 									dedicatedChampionFileData.abilities.q.variants.length > 1 &&
 									dedicatedChampionFileData.abilities.w.variants.length > 1 &&
 									dedicatedChampionFileData.abilities.e.variants.length > 1 &&
-									!NOT_SHAPESHIFTING_CHAMPION_IDS.includes(championId)
+									!NOT_SHAPESHIFTING_CHAMPION_IDS.has(championId)
 								) {
 									potentialShapeshifters.add(championId);
 								}
 
 								if (championId === 'Aphelios') {
-									Object.assign(championFileDataStringtable, adjustApheliosAbilityData(additionalData, characterRootKey, dedicatedChampionFileData.abilities));
+									adjustApheliosAbilityData(additionalData, characterRootKey, dedicatedChampionFileData.abilities);
 								} else {
 									const savedVariantDataKeys = new Set(Object.values(dedicatedChampionFileData.abilities).flatMap((ability) => ability.variants.map((variant) => variant.dataKey)));
 									const mAbilitiesObjectNames: { mAbility: string; mRootSpell: string; ObjectName: string }[] = additionalData[characterRootKey].mAbilities?.map((mAbility: string) => {
@@ -361,13 +391,25 @@ if (!championData || championData?.version !== latestVersion) {
 	);
 	const roleScriptData: Record<'TOP' | 'JUNGLE' | 'MIDDLE' | 'BOTTOM' | 'SUPPORT', Record<string, number>> = JSON.parse(roleScript.match(/JSON\.parse\('([^']+)'/)?.[1] || '{}');
 
-	const allChampions = Object.values(championData!.data);
+	const championByKey = new Map(Object.values(championData!.data).map((champion) => [champion.key, champion]));
 
 	for (const [role, playrates] of Object.entries(roleScriptData)) {
+		const roleKey = role === 'MIDDLE' ? 'mid' : role === 'BOTTOM' ? 'bot' : role.toLowerCase();
 		for (const championKey of Object.keys(playrates)) {
-			const champion = allChampions.find((champion) => champion.key === championKey);
-			(champion!.roles as Record<string, boolean>)[role === 'MIDDLE' ? 'mid' : role === 'BOTTOM' ? 'bot' : role.toLowerCase()] = true;
+			const champion = championByKey.get(championKey);
+			(champion!.roles as Record<string, boolean>)[roleKey] = true;
 		}
+	}
+
+	const unknownShapeshifters = potentialShapeshifters
+		.values()
+		.filter((championId) => !SHAPESHIFTING_CHAMPION_IDS.includes(championId as IChampionId))
+		.toArray();
+	if (potentialShapeshifters.size !== SHAPESHIFTING_CHAMPION_IDS.length || unknownShapeshifters.length) {
+		console.warn('known shapeshifter champions mismatch', {
+			potentialShapeshifters,
+			unknownShapeshifters,
+		});
 	}
 
 	await fs.writeFile(path.join(import.meta.dirname, `../packages/data/files/champion/${TargetDummy.id}.json`), stringifyObject(TargetDummy));
@@ -377,45 +419,13 @@ if (!championData || championData?.version !== latestVersion) {
 }
 
 const itemFilePath = path.join(import.meta.dirname, '../packages/data/files/item.json');
-let itemData: typeof import('../packages/data/files/item.json') | undefined;
-
-try {
-	await fs.access(itemFilePath);
-	itemData = JSON.parse(await fs.readFile(itemFilePath, 'utf8'));
-} catch {}
+let itemData = await readJsonIfExists<typeof import('../packages/data/files/item.json')>(itemFilePath);
 
 if (!itemData || itemData?.version !== latestVersion || !textData.data.items) {
 	console.log('item data not present or outdated, fetching...');
 
 	await loadStringTable();
 	const { version, data } = await fetchCached(`https://ddragon.leagueoflegends.com/cdn/${latestVersion}/data/en_US/item.json`, 'ddragon/item.json');
-
-	const UNINTERESTING_ITEMS = [
-		'3340', // stealth ward
-		'3363', // farsight alteration
-		'3364', // oracle lens
-		'2003', // health potion
-		'2055', // control ward
-		'2031', // refillable potion
-		'2141', // cappa juice
-		'1101', // scorchclaw pup
-		'1102', // gustwalker hatchling
-		'1103', // mosstomper seedling
-		'1105', // mosstomper seedling
-		'1106', // gustwalker hatchling
-		'1107', // scorchclaw pup
-		'2138', // elixir of iron
-		'2139', // elixir of sorcery
-		'2140', // elixir of wrath
-		'6032', // stat bonus
-		'2421', // shattered armguard
-		'3039', // atma's reckoning
-		'3097', // stormrazor, there are 2 for some reason
-		'2051', // guardian's horn
-		'3112', // guardian's orb
-		'3177', // guardian's blade
-		'3184', // guardian's hammer
-	];
 
 	const filteredItems = Object.entries(data).filter(([itemId, itemData]) => {
 		const {
@@ -428,10 +438,10 @@ if (!itemData || itemData?.version !== latestVersion || !textData.data.items) {
 			gold: { purchasable: boolean; inStore?: boolean; hideFromAll?: boolean };
 		};
 
-		return !UNINTERESTING_ITEMS.includes(itemId) && sr && itemId.length <= 4 && gold.inStore !== false && gold.hideFromAll !== false && !requiredChampion && (gold.purchasable || (KEPT_UNPURCHASABLE_ITEMS as string[]).includes(itemId));
+		return !UNINTERESTING_ITEMS.has(itemId) && sr && itemId.length <= 4 && gold.inStore !== false && gold.hideFromAll !== false && !requiredChampion && (gold.purchasable || KEPT_UNPURCHASABLE_ITEM_SET.has(itemId));
 	});
 
-	const filteredItemIds = filteredItems.map(([itemId]) => itemId);
+	const filteredItemIds = new Set(filteredItems.map(([itemId]) => itemId));
 
 	itemData = {
 		version,
@@ -451,8 +461,8 @@ if (!itemData || itemData?.version !== latestVersion || !textData.data.items) {
 					),
 				);
 
-				const into = rawInto?.filter((id: string) => filteredItemIds.includes(id));
-				const from = rawFrom?.filter((id: string) => filteredItemIds.includes(id));
+				const into = rawInto?.filter((id: string) => filteredItemIds.has(id));
+				const from = rawFrom?.filter((id: string) => filteredItemIds.has(id));
 
 				return [
 					itemId,
@@ -485,15 +495,7 @@ if (!itemData || itemData?.version !== latestVersion || !textData.data.items) {
 
 	const moreItemData = await fetchCached(`https://raw.communitydragon.org/${minorVersion}/game/items.cdtb.bin.json`, 'game/items.cdtb.bin.json');
 
-	const SPECIAL_EPICNESS_ITEMS: Record<string, number> = {
-		[ITEM_NAME_TO_ID.celestialOpposition]: 7,
-		[ITEM_NAME_TO_ID.dreamMaker]: 7,
-		[ITEM_NAME_TO_ID.zazZakRealmspike]: 7,
-		[ITEM_NAME_TO_ID.solsticeSleigh]: 7,
-		[ITEM_NAME_TO_ID.bloodsong]: 7,
-	};
-
-	textData.data.items = {} as any;
+	textData.data.items = {} as TTextFile['data']['items'];
 
 	for (const [itemId, item] of Object.entries(itemData.data as unknown as Record<string, IItem>)) {
 		const itemMoreData = moreItemData[`Items/${itemId}`];
@@ -503,13 +505,13 @@ if (!itemData || itemData?.version !== latestVersion || !textData.data.items) {
 			continue;
 		}
 
-		if (SPECIAL_EPICNESS_ITEMS[itemId]) {
-			item.epicness = SPECIAL_EPICNESS_ITEMS[itemId];
+		if (UPGRADED_SUPPORT_ITEM_SET.has(itemId)) {
+			item.epicness = 7;
 		} else if (itemMoreData.epicness) {
 			item.epicness = itemMoreData.epicness;
 		}
 
-		item.dataValues = itemMoreData.mDataValues?.length ? Object.fromEntries(itemMoreData.mDataValues.map(({ mName, mValue }: Record<string, number>) => [mName, mValue !== undefined ? formatNumber(mValue) : undefined])) : undefined;
+		item.dataValues = parseItemDataValues(itemMoreData.mDataValues);
 		item.itemCalculations = cleanupObject(itemMoreData.mItemCalculations);
 		item.stringCalculations = cleanupObject(itemMoreData.StringCalculations);
 		item.gold.sellBackModifier = itemMoreData.sellBackModifier && formatNumber(itemMoreData.sellBackModifier);
@@ -520,9 +522,9 @@ if (!itemData || itemData?.version !== latestVersion || !textData.data.items) {
 			const { mDefaultGameCalculation, mConditionalGameCalculation } = item.itemCalculations.ChampRange;
 
 			if (mDefaultGameCalculation && mConditionalGameCalculation) {
-				(item.itemCalculations as any)[mDefaultGameCalculation] = undefined;
-				(item.itemCalculations as any)[mConditionalGameCalculation] = undefined;
-				(item.itemCalculations as any).ChampRange = undefined;
+				(item.itemCalculations as Record<string, unknown>)[mDefaultGameCalculation] = undefined;
+				(item.itemCalculations as Record<string, unknown>)[mConditionalGameCalculation] = undefined;
+				(item.itemCalculations as Record<string, unknown>).ChampRange = undefined;
 			}
 		}
 
@@ -563,23 +565,9 @@ if (!itemData || itemData?.version !== latestVersion || !textData.data.items) {
 			}
 		}
 
-		const statsToAdd: ([string, string, true] | [string, string])[] = [
-			['AbilityHasteMod', 'mAbilityHasteMod'],
-			['FlatCritDamageMod', 'mFlatCritDamageMod', true],
-			['FlatMagicPenetrationMod', 'mFlatMagicPenetrationMod'],
-			['PercentArmorPenetrationMod', 'mPercentArmorPenetrationMod', true],
-			['PercentBaseHPRegenMod', 'mPercentBaseHPRegenMod'],
-			['PercentBaseMPRegenMod', 'percentBaseMPRegenMod'],
-			['PercentHealingAmountMod', 'mPercentHealingAmountMod', true],
-			['PercentMagicPenetrationMod', 'mPercentMagicPenetrationMod', true],
-			['PercentOmnivampMod', 'PercentOmnivampMod', true],
-			['PercentTenacityMod', 'mPercentTenacityItemMod', true],
-			['PhysicalLethality', 'PhysicalLethality'],
-		];
-
 		const stats = item.stats as Record<string, number>;
 
-		for (const [statKey, key] of statsToAdd) {
+		for (const [statKey, key] of ITEM_EXTRA_STATS) {
 			if (itemMoreData[key]) {
 				stats[statKey] = formatNumber(itemMoreData[key]);
 			}
@@ -587,52 +575,17 @@ if (!itemData || itemData?.version !== latestVersion || !textData.data.items) {
 
 		updateItemShopItemTooltipText(item, itemMoreData.mItemDataClient);
 
-		const SPECIAL_CATEGORY_ITEMS: Record<string, IItemCategory[]> = {
-			[ITEM_NAME_TO_ID.celestialOpposition]: ['support'],
-			[ITEM_NAME_TO_ID.dreamMaker]: ['support'],
-			[ITEM_NAME_TO_ID.zazZakRealmspike]: ['support'],
-			[ITEM_NAME_TO_ID.solsticeSleigh]: ['support'],
-			[ITEM_NAME_TO_ID.bloodsong]: ['support'],
-		};
-
-		if (SPECIAL_CATEGORY_ITEMS[itemId]) {
-			item.categories = SPECIAL_CATEGORY_ITEMS[itemId].reduce(
-				(acc, curr) => ({
-					...acc,
-					[curr]: true,
-				}),
-				{},
-			);
+		if (UPGRADED_SUPPORT_ITEM_SET.has(itemId)) {
+			item.categories = { support: true };
 			continue;
 		}
 
-		const KNOWN_CATEGORYLESS_ITEMS: string[] = [
-			ITEM_NAME_TO_ID.swiftmarch,
-			ITEM_NAME_TO_ID.crimsonLucidity,
-			ITEM_NAME_TO_ID.gunmetalGreaves,
-			ITEM_NAME_TO_ID.chainlacedCrushers,
-			ITEM_NAME_TO_ID.armoredAdvance,
-			ITEM_NAME_TO_ID.spellslingersShoes,
-			ITEM_NAME_TO_ID.foreverForward,
-			ITEM_NAME_TO_ID.gluttonousGreaves,
-			ITEM_NAME_TO_ID.immortalPath,
-		];
-
 		if (!itemMoreData.mItemAttributes) {
-			if (!KNOWN_CATEGORYLESS_ITEMS.includes(itemId)) {
+			if (!KNOWN_CATEGORYLESS_ITEMS.has(itemId)) {
 				console.warn(`haven't found category data for ${item.name} (${itemId})`);
 			}
 			continue;
 		}
-
-		const CATEGORY_NUMBER_TO_NAME: Record<number, IItemCategory> = {
-			1: 'fighter',
-			2: 'marksman',
-			4: 'assassin',
-			8: 'tank',
-			16: 'mage',
-			32: 'support',
-		} as const;
 
 		item.categories = (itemMoreData.mItemAttributes as number[]).reduce(
 			(acc, categoryNumber) => ({
@@ -648,12 +601,12 @@ if (!itemData || itemData?.version !== latestVersion || !textData.data.items) {
 	itemData.data[ITEM_NAME_TO_ID.runicCompass].from = [ITEM_NAME_TO_ID.worldAtlas];
 	itemData.data[ITEM_NAME_TO_ID.runicCompass].into = [ITEM_NAME_TO_ID.bountyOfWorlds];
 	itemData.data[ITEM_NAME_TO_ID.bountyOfWorlds].from = [ITEM_NAME_TO_ID.runicCompass];
-	for (const itemId of [ITEM_NAME_TO_ID.celestialOpposition, ITEM_NAME_TO_ID.dreamMaker, ITEM_NAME_TO_ID.zazZakRealmspike, ITEM_NAME_TO_ID.solsticeSleigh, ITEM_NAME_TO_ID.bloodsong]) {
-		(itemData.data[itemId] as IItem).from = undefined;
+	for (const itemId of UPGRADED_SUPPORT_ITEM_SET) {
+		(itemData.data as unknown as Record<string, IItem>)[itemId]!.from = undefined;
 	}
 
 	for (const [item, transformation] of Object.entries(TEAR_ITEM_TRANSFORMATIONS)) {
-		(itemData.data as typeof ITEMS)[item]![(TRANSFORMED_TEAR_ITEM_IDS as string[]).includes(item) ? 'from' : 'into']! = [transformation];
+		(itemData.data as typeof ITEMS)[item]![TRANSFORMED_TEAR_ITEM_ID_SET.has(item) ? 'from' : 'into']! = [transformation];
 	}
 
 	await fs.writeFile(itemFilePath, stringifyObject(itemData));
@@ -661,12 +614,7 @@ if (!itemData || itemData?.version !== latestVersion || !textData.data.items) {
 }
 
 const runeFilePath = path.join(import.meta.dirname, '../packages/data/files/rune.json');
-let runeData: typeof import('../packages/data/files/rune.json') | undefined;
-
-try {
-	await fs.access(runeFilePath);
-	runeData = JSON.parse(await fs.readFile(runeFilePath, 'utf8'));
-} catch {}
+let runeData = await readJsonIfExists<typeof import('../packages/data/files/rune.json')>(runeFilePath);
 
 if (!runeData || runeData?.version !== latestVersion || !textData.data.runes) {
 	console.log('rune data not present or outdated, fetching...');
@@ -787,12 +735,7 @@ if (!runeData || runeData?.version !== latestVersion || !textData.data.runes) {
 
 const DRAGONS: ([name: IDragonName] | [name: IDragonName, spellDataKey: string])[] = [['Cloud'], ['Mountain'], ['Infernal'], ['Ocean'], ['Chemtech', 'ChemTech'], ['Hextech']];
 const miscFilePath = path.join(import.meta.dirname, '../packages/data/files/misc.json');
-let miscData: typeof import('../packages/data/files/misc.json') | undefined;
-
-try {
-	await fs.access(miscFilePath);
-	miscData = JSON.parse(await fs.readFile(miscFilePath, 'utf8'));
-} catch {}
+let miscData = await readJsonIfExists<typeof import('../packages/data/files/misc.json')>(miscFilePath);
 
 if (!miscData || miscData?.version !== latestVersion || !textData.data.roleQuests || !textData.data.dragons) {
 	console.log('misc data not present or outdated, fetching...');
@@ -819,17 +762,13 @@ if (!miscData || miscData?.version !== latestVersion || !textData.data.roleQuest
 							ObjectName: stackObjectName,
 							mSpell: { DataValues: stackDataValues, mSpellCalculations: stackSpellCalculations },
 						} = stackData;
-						const parsedStackDataValues = stackDataValues?.length
-							? Object.fromEntries(stackDataValues.map(({ name, values }: Record<string, number[]>) => [name, values?.length ? values.map((value) => formatNumber(value)) : undefined]))
-							: undefined;
+						const parsedStackDataValues = parseSpellDataValues(stackDataValues);
 
 						const {
 							ObjectName: soulObjectName,
 							mSpell: { DataValues: soulDataValues, mSpellCalculations: soulSpellCalculations },
 						} = soulData;
-						const parsedSoulDataValues = soulDataValues?.length
-							? Object.fromEntries(soulDataValues.map(({ name, values }: Record<string, number[]>) => [name, values?.length ? values.map((value) => formatNumber(value)) : undefined]))
-							: undefined;
+						const parsedSoulDataValues = parseSpellDataValues(soulDataValues);
 
 						return [
 							name,
@@ -957,7 +896,7 @@ if (!miscData || miscData?.version !== latestVersion || !textData.data.roleQuest
 			};
 
 			const value = {
-				dataValues: itemMoreData.mDataValues?.length ? Object.fromEntries(itemMoreData.mDataValues.map(({ mName, mValue }: Record<string, number>) => [mName, mValue !== undefined ? formatNumber(mValue) : undefined])) : undefined,
+				dataValues: parseItemDataValues(itemMoreData.mDataValues),
 			};
 
 			debugStringVariables(textData.data.roleQuests[role].description, {
@@ -988,12 +927,7 @@ if (!miscData || miscData?.version !== latestVersion || !textData.data.roleQuest
 }
 
 const uiFilePath = path.join(import.meta.dirname, '../packages/data/files/ui.json');
-let uiData: typeof import('../packages/data/files/ui.json') | undefined;
-
-try {
-	await fs.access(uiFilePath);
-	uiData = JSON.parse(await fs.readFile(uiFilePath, 'utf8'));
-} catch {}
+let uiData = await readJsonIfExists<typeof import('../packages/data/files/ui.json')>(uiFilePath);
 
 const uiAutoAtlasData: Record<string, any> = {};
 const autoAtlasImages: Record<
@@ -1194,12 +1128,7 @@ if (!uiData || uiData?.version !== latestVersion) {
 }
 
 const effectFilePath = path.join(import.meta.dirname, '../packages/data/files/effect.json');
-let effectData: typeof import('../packages/data/files/effect.json') | undefined;
-
-try {
-	await fs.access(effectFilePath);
-	effectData = JSON.parse(await fs.readFile(effectFilePath, 'utf8'));
-} catch {}
+let effectData = await readJsonIfExists<typeof import('../packages/data/files/effect.json')>(effectFilePath);
 
 if (!effectData || effectData?.version !== latestVersion || EFFECT_SPECIFICS_OBJECT_ENTRIES.some((entry) => !(entry[0] in effectData!.data))) {
 	console.log('effect data not present or outdated, fetching...');
@@ -1327,9 +1256,7 @@ if (!effectData || effectData?.version !== latestVersion || EFFECT_SPECIFICS_OBJ
 								}
 
 								(effectData as any).image = `assets/spells/icons2d/${formatImagePath(mImgIconName[0])}`;
-								(effectData as any).dataValues = DataValues?.length
-									? Object.fromEntries(DataValues.map(({ name, values }: Record<string, number[]>) => [name, values?.length ? values.map((value) => formatNumber(value)) : undefined]))
-									: undefined;
+								(effectData as any).dataValues = parseSpellDataValues(DataValues);
 								(effectData as any).spellCalculations = cleanupObject(mSpellCalculations);
 								(effectData as any).cooldownTime = cooldownTime && cooldownTime.map((v: number) => formatNumber(v));
 
@@ -1470,17 +1397,6 @@ for (const category in debug) {
 	if (tags[0].length) {
 		console.warn(`[${category}] unknown tags`, tags[1], '\nfound in', tags[0]);
 	}
-}
-
-const unknownShapeshifters = potentialShapeshifters
-	.values()
-	.filter((championId) => !SHAPESHIFTING_CHAMPION_IDS.includes(championId as IChampionId))
-	.toArray();
-if (potentialShapeshifters.size !== SHAPESHIFTING_CHAMPION_IDS.length || unknownShapeshifters.length) {
-	console.warn('known shapeshifter champions mismatch', {
-		potentialShapeshifters,
-		unknownShapeshifters,
-	});
 }
 
 function itemDescriptionText(text: string, extrasStart: string): string[][] | undefined {
@@ -1649,6 +1565,16 @@ function updateItemShopItemTooltipText(item: IItem, mItemDataClient: any) {
 			key: `${item.id} ${item.name} text`,
 		});
 
+	function cleanAndDebugItemText(rawText: string | undefined, debugKey: string): string | undefined {
+		const cleaned = cleanupItemText(rawText);
+		cleaned &&
+			debugStringVariables(cleaned, {
+				...variableDebug,
+				key: `${item.id} ${item.name} ${debugKey}`,
+			});
+		return cleaned;
+	}
+
 	let extended = keyTooltipExtendedRules && getStringtableValue(keyTooltipExtendedRules, 'item tooltip extendedRules', true);
 	if (keyTooltip && keyTooltipExtended) {
 		const tooltipExtended = getStringtableValue(keyTooltipExtended, 'item tooltip tooltipExtended', true);
@@ -1661,28 +1587,9 @@ function updateItemShopItemTooltipText(item: IItem, mItemDataClient: any) {
 			extended = tooltipExtended.slice(bracketIndex! + 2);
 		}
 	}
-	extended = cleanupItemText(extended);
-	extended &&
-		debugStringVariables(extended, {
-			...variableDebug,
-			key: `${item.id} ${item.name} keyTooltipExtendedRules/keyTooltipExtended`,
-		});
-
-	let footerLeft = keyInventoryOnlyText && getStringtableValue(keyInventoryOnlyText, 'item keyInventoryOnlyText');
-	footerLeft = cleanupItemText(footerLeft);
-	footerLeft &&
-		debugStringVariables(footerLeft, {
-			...variableDebug,
-			key: `${item.id} ${item.name} keyInventoryOnlyText`,
-		});
-
-	let keywordDefinitions = keyKeywordDefinitions && getStringtableValue(keyKeywordDefinitions, 'item keyKeywordDefinitions');
-	keywordDefinitions = cleanupItemText(keywordDefinitions);
-	keywordDefinitions &&
-		debugStringVariables(keywordDefinitions, {
-			...variableDebug,
-			key: `${item.id} ${item.name} keyKeywordDefinitions`,
-		});
+	extended = cleanAndDebugItemText(extended, 'keyTooltipExtendedRules/keyTooltipExtended');
+	const footerLeft = cleanAndDebugItemText(keyInventoryOnlyText && getStringtableValue(keyInventoryOnlyText, 'item keyInventoryOnlyText'), 'keyInventoryOnlyText');
+	const keywordDefinitions = cleanAndDebugItemText(keyKeywordDefinitions && getStringtableValue(keyKeywordDefinitions, 'item keyKeywordDefinitions'), 'keyKeywordDefinitions');
 
 	if (subtitleLeft || subtitleRight || tooltipShop?.length || tooltipInventory?.length || extended || footerLeft || keywordDefinitions) {
 		(textData.data.items as any)[item.id] = {
@@ -1770,10 +1677,10 @@ async function loadStringTable() {
 
 async function loadRcpFeLolCollectionsCss() {
 	if (!rcpFeLolCollectionsCss) {
-		await fetchCached(`https://raw.communitydragon.org/${minorVersion}/plugins/rcp-fe-lol-collections/global/default/rcp-fe-lol-collections.css`, 'plugins/rcp-fe-lol-collections/global/default/rcp-fe-lol-collections.css', 'text').then(
-			(text) => {
-				rcpFeLolCollectionsCss = text;
-			},
+		rcpFeLolCollectionsCss = await fetchCached(
+			`https://raw.communitydragon.org/${minorVersion}/plugins/rcp-fe-lol-collections/global/default/rcp-fe-lol-collections.css`,
+			'plugins/rcp-fe-lol-collections/global/default/rcp-fe-lol-collections.css',
+			'text',
 		);
 	}
 }
@@ -1825,14 +1732,8 @@ function debugStringVariables(value: string, variableDebug: IStringtableVariable
 	}
 
 	for (const [stringtableKey, value] of stringtableVariables.entries()) {
-		((stringtableVariableSaveUnder ?? textData.data).stringtable as any)[stringtableKey] = transformResolved ? transformAbilityText(value) : value;
+		((stringtableVariableSaveUnder ?? textData.data).stringtable as Record<string, unknown>)[stringtableKey] = transformResolved ? transformAbilityText(value) : value;
 	}
-	// TODO try hashed stringtable variables, cant figure out what the hashing algorithm is atm (below uses `xxh3.Xxh3.withSeed(0n)`)
-	// in passives only Zilean and Kalista have their tooltips hashed using xxh3 but the hashes my version outputs are 1 letter different from what's in the stringtable
-	// for Kalista `74fdc9540b` instead of `34fdc9540b`
-	// for Zilean `7ce6b5f53c` instead of `3ce6b5f53c`
-	// so when implementing trying hash variable either make some workaround with checking if 9 match or find the cause of the problem
-	// same for Hecarim in extended variables has `spell_listtype_hecarimw: resist amount`, which hashes to `ad503eb14e` but in stringtable there's `2d503eb14e`
 	if (unknownStringtableVariables.size) {
 		let anyUnknownResolved = false;
 		const entries = unknownStringtableVariables.entries();
@@ -1849,22 +1750,21 @@ function debugStringVariables(value: string, variableDebug: IStringtableVariable
 						console.warn(`[debugStringVariables ${variableDebug.key}] unknown stringtable variable had multiple entries and their resolved values don't match`, { variableName, resolvedNames, resolvedValue, stringtableValue });
 					}
 					resolvedValue = [hash, stringtableValue, resolvedName];
-					anyUnknownResolved ||= true;
 				}
 			}
 			if (resolvedValue) {
 				/* save on global stringtable for reuse in `updateData` (replaceStringtableVariables gets variables from this) */
 				stringtable[resolvedValue[2]] = resolvedValue[1];
 				/* save under target stringtable for use in rest of the code */
-				((stringtableVariableSaveUnder ?? textData.data).stringtable as any)[resolvedValue[2]] = resolvedValue[1];
-				((stringtableVariableSaveUnder ?? textData.data).stringtable as any).__resolvedHashes ??= {};
-				((stringtableVariableSaveUnder ?? textData.data).stringtable as any).__resolvedHashes[resolvedValue[0]] = variableName;
+				const targetStringtable = (stringtableVariableSaveUnder ?? textData.data).stringtable as Record<string, unknown>;
+				targetStringtable[resolvedValue[2]] = resolvedValue[1];
+				targetStringtable.__resolvedHashes ??= {};
+				(targetStringtable.__resolvedHashes as Record<string, string>)[resolvedValue[0]] = variableName;
 				unknownStringtableVariables.delete(variableName);
-				anyUnknownResolved ||= true;
 			}
 		}
 		if (anyUnknownResolved) {
-			return debugStringVariables(value, variableDebug);
+			return debugStringVariables(value, variableDebug, transformResolved);
 		}
 		debug[category].stringtableVariables.set(key, unknownStringtableVariables);
 	}
@@ -1876,101 +1776,100 @@ function debugStringVariables(value: string, variableDebug: IStringtableVariable
 		const ogConsoleWarn = console.warn;
 		console.warn = (...args: unknown[]) => collectedWarns.push(args);
 
-		const { variableType, variableSourceKeys } = variables;
-		/* duplicated because if original is modified then recursive calls (at the end of this if block) when any unknown variables are resolved won't work */
-		const variableValueParameters = { ...variables.variableValueParameters, accessedVariables: new Map<string, Set<string>>() };
-		const variableSource =
-			variableType === 'item'
-				? (variableValueParameters as IGameVariableValueParameters['item']).item
-				: variableType === 'championAbility'
-					? (variableValueParameters as IGameVariableValueParameters['championAbility']).abilityVariant
-					: (variableValueParameters as IGameVariableValueParameters['rune']).rune;
+		try {
+			const { variableType, variableSourceKeys } = variables;
+			/* duplicated because if original is modified then recursive calls (at the end of this if block) when any unknown variables are resolved won't work */
+			const variableValueParameters = { ...variables.variableValueParameters, accessedVariables: new Map<string, Set<string>>() };
+			const variableSource =
+				variableType === 'item'
+					? (variableValueParameters as IGameVariableValueParameters['item']).item
+					: variableType === 'championAbility'
+						? (variableValueParameters as IGameVariableValueParameters['championAbility']).abilityVariant
+						: (variableValueParameters as IGameVariableValueParameters['rune']).rune;
 
-		if (variableValueParameters.dynamicVariables?.default) {
-			(variableValueParameters.dynamicVariables as IDynamicVariables) = {
-				values: variableValueParameters.dynamicVariables.default,
-			};
-		}
-
-		const { unknownVariables } = replaceGameVariables(stringtableReplaced, variableType as any, variableValueParameters as any);
-
-		let unknownChanged = false;
-
-		outer: for (let i = unknownVariables.length - 1; i >= 0; i--) {
-			const variableName = unknownVariables[i]![1] || unknownVariables[i]![0];
-			const isHash = variableName.startsWith('{');
-			const subaccessedVariables = variableValueParameters.accessedVariables?.get(variableName);
-			if (subaccessedVariables?.values().some((variable) => !unknownVariables.some((unknownV) => unknownV[0] === variable))) {
-				unknownChanged = true;
-				unknownVariables.splice(i, 1);
-
-				for (const subVar of subaccessedVariables!) {
-					const subIndex = unknownVariables.findIndex((unknownV) => unknownV[0] === subVar);
-					if (subIndex !== -1) {
-						unknownVariables.splice(subIndex, 1);
-					}
-				}
-
-				continue;
+			if (variableValueParameters.dynamicVariables?.default) {
+				(variableValueParameters.dynamicVariables as IDynamicVariables) = {
+					values: variableValueParameters.dynamicVariables.default,
+				};
 			}
-			const hash = isHash ? undefined : hashFnv1a(variableName);
-			for (const sourceKey of variableSourceKeys.concat('dataValues') as (keyof typeof variableSource)[]) {
-				let rename: [from: string, to: string] | undefined;
 
-				if (isHash) {
-					const hashedSourceKeys: [string, string][] = Object.keys(variableSource[sourceKey] ?? {})
-						.filter((key) => !key.startsWith('{'))
-						.map((key) => [key, hashFnv1a(key)]);
-					const matchingKey = hashedSourceKeys.find((key) => key[1] === variableName);
-					if (matchingKey) {
-						unknownChanged ||= objectReplaceAllEncounteredValues(variableSource, variableSourceKeys, variableName, matchingKey[0]);
-						if (unknownChanged) {
-							unknownVariables.splice(i, 1);
-							(variableSource as any).__renamedVariables ??= {};
-							(variableSource as any).__renamedVariables[variableName] = matchingKey[0];
-							continue outer;
-						}
-					}
-				} else if (hash && variableSource[sourceKey]?.[hash]) {
-					rename = [hash, variableName];
-				} else {
-					const lowercaseKeys = Object.keys(variableSource[sourceKey] || {});
-					for (const key of lowercaseKeys) {
-						if (variableName !== key && variableName.toLowerCase() === key.toLowerCase()) {
-							rename = [key, variableName];
-						}
-					}
-				}
+			const { unknownVariables } = replaceGameVariables(stringtableReplaced, variableType as any, variableValueParameters as any);
 
-				if (rename) {
-					const [from, to] = rename;
-					variableSource[sourceKey][to] = variableSource[sourceKey][from];
-					(variableSource as any).__renamedVariables ??= {};
-					(variableSource as any).__renamedVariables[from] = to;
-					(variableSource[sourceKey] as any)[from] = undefined;
-					objectReplaceAllEncounteredValues(variableSource, variableSourceKeys, from, to);
-					unknownVariables.splice(i, 1);
+			let unknownChanged = false;
+
+			outer: for (let i = unknownVariables.length - 1; i >= 0; i--) {
+				const variableName = unknownVariables[i]![1] || unknownVariables[i]![0];
+				const isHash = variableName.startsWith('{');
+				const subaccessedVariables = variableValueParameters.accessedVariables?.get(variableName);
+				if (subaccessedVariables?.values().some((variable) => !unknownVariables.some((unknownV) => unknownV[0] === variable))) {
 					unknownChanged = true;
-					continue outer;
+					unknownVariables.splice(i, 1);
+
+					for (const subVar of subaccessedVariables!) {
+						const subIndex = unknownVariables.findIndex((unknownV) => unknownV[0] === subVar);
+						if (subIndex !== -1) {
+							unknownVariables.splice(subIndex, 1);
+						}
+					}
+
+					continue;
+				}
+				const hash = isHash ? undefined : hashFnv1a(variableName);
+				for (const sourceKey of variableSourceKeys.concat('dataValues') as (keyof typeof variableSource)[]) {
+					let rename: [from: string, to: string] | undefined;
+
+					if (isHash) {
+						const matchingKey = Object.keys(variableSource[sourceKey] ?? {}).find((k) => !k.startsWith('{') && hashFnv1a(k) === variableName);
+						if (matchingKey) {
+							unknownChanged ||= objectReplaceAllEncounteredValues(variableSource, variableSourceKeys, variableName, matchingKey);
+							if (unknownChanged) {
+								unknownVariables.splice(i, 1);
+								(variableSource as any).__renamedVariables ??= {};
+								(variableSource as any).__renamedVariables[variableName] = matchingKey;
+								continue outer;
+							}
+						}
+					} else if (hash && variableSource[sourceKey]?.[hash]) {
+						rename = [hash, variableName];
+					} else {
+						const lowercaseKeys = Object.keys(variableSource[sourceKey] || {});
+						for (const key of lowercaseKeys) {
+							if (variableName !== key && variableName.toLowerCase() === key.toLowerCase()) {
+								rename = [key, variableName];
+							}
+						}
+					}
+
+					if (rename) {
+						const [from, to] = rename;
+						variableSource[sourceKey][to] = variableSource[sourceKey][from];
+						(variableSource as any).__renamedVariables ??= {};
+						(variableSource as any).__renamedVariables[from] = to;
+						(variableSource[sourceKey] as any)[from] = undefined;
+						objectReplaceAllEncounteredValues(variableSource, variableSourceKeys, from, to);
+						unknownVariables.splice(i, 1);
+						unknownChanged = true;
+						continue outer;
+					}
 				}
 			}
-		}
 
-		if (unknownVariables.length) {
-			debug[category].variables.set(
-				key,
-				unknownVariables.map((v) => v[0]),
-			);
-		} else {
-			debug[category].variables.delete(key);
-		}
+			if (unknownVariables.length) {
+				debug[category].variables.set(
+					key,
+					unknownVariables.map((v) => v[0]),
+				);
+			} else {
+				debug[category].variables.delete(key);
+			}
 
-		/* possibly shouldn't do that, it's expected to happen when some unknown variables were resolved using their hashes. Rerun debug then to see if the newly resolved variables are actually known or also unknown but at least without a hash */
-		if (unknownChanged) {
-			debugStringVariables(value, variableDebug);
+			/* possibly shouldn't do that, it's expected to happen when some unknown variables were resolved using their hashes. Rerun debug then to see if the newly resolved variables are actually known or also unknown but at least without a hash */
+			if (unknownChanged) {
+				debugStringVariables(value, variableDebug, transformResolved);
+			}
+		} finally {
+			console.warn = ogConsoleWarn;
 		}
-
-		console.warn = ogConsoleWarn;
 		if (debug[category].variables.size !== preUnknownSize) {
 			for (const args of collectedWarns) {
 				console.warn(...args);
@@ -2013,13 +1912,26 @@ function championAbilityData(
 	const { mCharacterPassiveSpell, spells, SpellLevelUpInfoList: spellLevelUpInfo, characterToolData } = championData[characterRootKey];
 	const abilityDataKey = abilityInfo[1] === 4 ? mCharacterPassiveSpell : spells[abilityInfo[1]];
 
-	let championDataEntries: [string, any][] | undefined;
+	let objectNameToKey: Map<string, string> | undefined;
+	function getObjectNameToKey(): Map<string, string> {
+		if (!objectNameToKey) {
+			objectNameToKey = new Map();
+			for (const [key, value] of Object.entries(championData)) {
+				const objectName = (value as { ObjectName?: string } | null)?.ObjectName;
+				if (objectName && !objectNameToKey.has(objectName)) {
+					objectNameToKey.set(objectName, key);
+				}
+			}
+		}
+		return objectNameToKey;
+	}
+
 	const variantKeys = [abilityDataKey];
 	if (abilityInfo[1] !== 4 && characterToolData?.alternateForms?.length) {
-		championDataEntries = Object.entries(championData);
+		const byObjectName = getObjectNameToKey();
 		for (const form of characterToolData.alternateForms) {
 			if (form.spells) {
-				const maybeKey = championDataEntries.find(([, value]: any[]) => value.ObjectName === form.spells[abilityInfo[1]])?.[0];
+				const maybeKey = byObjectName.get(form.spells[abilityInfo[1]]);
 				if (maybeKey) {
 					variantKeys.push(maybeKey);
 				} else {
@@ -2031,13 +1943,11 @@ function championAbilityData(
 
 	const specific = (CHAMPION_SPECIFICS as IHypotheticalChampionSpecifics)[championId]?.[abilityInfo[0]];
 	const knownOmittedVariantObjectNames = specific?.omittedVariantObjectNames;
-	if (specific) {
-		if (specific.additionalVariantsObjectNames) {
-			championDataEntries ??= Object.entries(championData);
-			for (const additionalObjectName of specific?.additionalVariantsObjectNames) {
-				const entry = championDataEntries.find(([, value]) => value.ObjectName === additionalObjectName);
-				entry && variantKeys.push(entry[0]);
-			}
+	if (specific?.additionalVariantsObjectNames) {
+		const byObjectName = getObjectNameToKey();
+		for (const additionalObjectName of specific.additionalVariantsObjectNames) {
+			const maybeKey = byObjectName.get(additionalObjectName);
+			maybeKey && variantKeys.push(maybeKey);
 		}
 	}
 
@@ -2059,9 +1969,20 @@ function championAbilityData(
 	return { maxLevel, variants, knownOmittedVariantObjectNames };
 }
 
-function adjustApheliosAbilityData(championData: any, characterRootKey: string, abilities: IChampion['abilities']) {
+function sortApheliosWeaponVariants<T extends { image: string | string[] }>(variants: T[], startOffset: number, endOffset: number): void {
+	const indexMap = CHAMPION_SPECIFICS.Aphelios.WEAPON_NAME_TO_VARIANT_INDEX as Record<string, number>;
+	variants.sort((a, b) => {
+		const imgA = a.image as string;
+		const imgB = b.image as string;
+		const weaponA = imgA.slice(imgA.lastIndexOf('/') + startOffset, endOffset);
+		const weaponB = imgB.slice(imgB.lastIndexOf('/') + startOffset, endOffset);
+		return (indexMap[weaponA] ?? Infinity) - (indexMap[weaponB] ?? Infinity);
+	});
+}
+
+function adjustApheliosAbilityData(championData: any, characterRootKey: string, abilities: IChampion['abilities']): void {
 	const { mAbilities } = championData[characterRootKey];
-	const handledAbilities = Object.values(abilities).flatMap((ability) => ability.variants.map((variant) => variant.dataKey));
+	const handledAbilities = new Set(Object.values(abilities).flatMap((ability) => ability.variants.map((variant) => variant.dataKey)));
 
 	abilities.w.variants = [];
 	abilities.e.variants = [];
@@ -2075,7 +1996,7 @@ function adjustApheliosAbilityData(championData: any, characterRootKey: string, 
 			continue;
 		}
 
-		if (handledAbilities.includes(abilityData.mRootSpell)) {
+		if (handledAbilities.has(abilityData.mRootSpell)) {
 			continue;
 		}
 
@@ -2121,15 +2042,7 @@ function adjustApheliosAbilityData(championData: any, characterRootKey: string, 
 				}
 			}
 
-			variants.sort((a, b) => {
-				const weaponA = a.image.slice(a.image.lastIndexOf('/') + 1, -6);
-				const weaponB = b.image.slice(b.image.lastIndexOf('/') + 1, -6);
-
-				const indexA = (CHAMPION_SPECIFICS.Aphelios.WEAPON_NAME_TO_VARIANT_INDEX as Record<string, number>)[weaponA as string] ?? Infinity;
-				const indexB = (CHAMPION_SPECIFICS.Aphelios.WEAPON_NAME_TO_VARIANT_INDEX as Record<string, number>)[weaponB as string] ?? Infinity;
-
-				return indexA - indexB;
-			});
+			sortApheliosWeaponVariants(variants, 1, -6);
 
 			for (const variant of variants) {
 				variant.name = mLocKeys.keyName;
@@ -2139,7 +2052,7 @@ function adjustApheliosAbilityData(championData: any, characterRootKey: string, 
 			}
 
 			abilities.e.variants = variants as unknown as IChampionAbility['variants'];
-			(abilities.e as any).dataKey = abilityData.mRootSpell;
+			(abilities.e as { dataKey?: string }).dataKey = abilityData.mRootSpell;
 
 			continue;
 		}
@@ -2148,15 +2061,7 @@ function adjustApheliosAbilityData(championData: any, characterRootKey: string, 
 	}
 
 	[, abilities.q.variants] = championAbilityVariants('Aphelios', championData, ['q', 0], qVariantKeys);
-	abilities.q.variants.sort((a, b) => {
-		const weaponA = a.image.slice(a.image.lastIndexOf('/') + 3, -4);
-		const weaponB = b.image.slice(b.image.lastIndexOf('/') + 3, -4);
-
-		const indexA = (CHAMPION_SPECIFICS.Aphelios.WEAPON_NAME_TO_VARIANT_INDEX as Record<string, number>)[weaponA as string] ?? Infinity;
-		const indexB = (CHAMPION_SPECIFICS.Aphelios.WEAPON_NAME_TO_VARIANT_INDEX as Record<string, number>)[weaponB as string] ?? Infinity;
-
-		return indexA - indexB;
-	});
+	sortApheliosWeaponVariants(abilities.q.variants, 3, -4);
 }
 
 function championAbilityVariants(championId: IChampionId, championData: any, [abilityKey]: [IChampionAbilityKey, number], variantDataKeys: string[]): [maxLevel: number | undefined, IChampionAbility['variants']] {
@@ -2284,7 +2189,7 @@ function championAbilityVariant(
 					};
 				})
 			: undefined,
-		dataValues: DataValues?.length ? Object.fromEntries(DataValues.map(({ name, values }: Record<string, number[]>) => [name, values?.length ? values.map((value) => formatNumber(value)) : undefined])) : undefined,
+		dataValues: parseSpellDataValues(DataValues),
 		spellCalculations: cleanupObject(mSpellCalculations),
 		effectAmount: cleanupObject(mEffectAmount, true),
 		ammoRechargeTime: variantData.mSpell?.mAmmoRechargeTime,
@@ -2335,7 +2240,7 @@ function isImmobilizingAbilityVariant(abilityKey: IChampionAbilityKey, dataValue
 		return false;
 	}
 
-	if (mSpellTags?.some((tag) => ABILITY_VARIANT_IMMOBILIZING_SPELL_TAGS.includes(tag))) {
+	if (mSpellTags?.some((tag) => ABILITY_VARIANT_IMMOBILIZING_SPELL_TAGS.has(tag))) {
 		return true;
 	}
 
@@ -2410,53 +2315,25 @@ function setChampionAbilityVariantsText(champion: IChampion) {
 				stringtableVariableSaveUnder: champion,
 			} satisfies Omit<IStringtableVariableDebug, 'key'>;
 
+			function resolveVariantField(raw: string | undefined, label: string, transformResolved?: boolean, preplace?: (text: string) => string): string | undefined {
+				if (!raw) {
+					return raw;
+				}
+				let resolved = getStringtableValue(raw, { ...variableDebug, key: `${debugPrefix} ${label}` }, false, transformResolved);
+				if (resolved && preplace) {
+					resolved = preplace(resolved);
+				}
+				return resolved ? transformAbilityText(resolved) : resolved;
+			}
+
 			const variantTooltipStringtableKey = variant.tooltip;
 			const lowercaseVariantTooltipStringtableKey = variantTooltipStringtableKey?.toLowerCase();
+			const preplace = (CHAMPION_SPECIFICS as IHypotheticalChampionSpecifics)[champion.id]?.[abilityKey]?.preplaceTooltipText;
 
-			variant.name =
-				variant.name &&
-				getStringtableValue(variant.name, {
-					...variableDebug,
-					key: `${debugPrefix} ${variant.objectName} name`,
-				})!;
-			variant.name = transformAbilityText(variant.name);
-			variant.tooltip =
-				variant.tooltip &&
-				getStringtableValue(
-					variant.tooltip,
-					{
-						...variableDebug,
-						key: `${debugPrefix} ${variant.objectName} tooltip`,
-					},
-					false,
-					true,
-				);
-			if (variant.tooltip) {
-				const preplace = (CHAMPION_SPECIFICS as IHypotheticalChampionSpecifics)[champion.id]?.[abilityKey]?.preplaceTooltipText;
-				if (preplace) {
-					variant.tooltip = preplace(variant.tooltip);
-				}
-				variant.tooltip &&= transformAbilityText(variant.tooltip);
-			}
-			variant.tooltipExtended =
-				variant.tooltipExtended &&
-				getStringtableValue(
-					variant.tooltipExtended,
-					{
-						...variableDebug,
-						key: `${debugPrefix} ${variant.objectName} tooltip extended`,
-					},
-					false,
-					true,
-				);
-			variant.tooltipExtended &&= transformAbilityText(variant.tooltipExtended);
-			variant.tooltipExtendedBelowLine =
-				variant.tooltipExtendedBelowLine &&
-				getStringtableValue(variant.tooltipExtendedBelowLine, {
-					...variableDebug,
-					key: `${debugPrefix} ${variant.dataKey} tooltip extended below line`,
-				});
-			variant.tooltipExtendedBelowLine &&= transformAbilityText(variant.tooltipExtendedBelowLine);
+			variant.name = resolveVariantField(variant.name, `${variant.objectName} name`)!;
+			variant.tooltip = resolveVariantField(variant.tooltip, `${variant.objectName} tooltip`, true, preplace);
+			variant.tooltipExtended = resolveVariantField(variant.tooltipExtended, `${variant.objectName} tooltip extended`, true);
+			variant.tooltipExtendedBelowLine = resolveVariantField(variant.tooltipExtendedBelowLine, `${variant.dataKey} tooltip extended below line`);
 
 			for (const levelVar of variant.abilityLevelVars || []) {
 				if (levelVar.nameOverride) {
@@ -2508,33 +2385,63 @@ function extractEffectDescription(description: string) {
 
 function getUnknownTags(text: string): Set<string> {
 	const tags = text.replaceAll('<br>', '').matchAll(/<\s*([a-z][\w-]*)\b[^>]*>/gi);
-	return new Set(Array.from(tags, (m) => m[1]!.toLocaleLowerCase()).filter((tag) => !KNOWN_GAME_DESCRIPTION_TAGS.includes(tag)));
+	return new Set(Array.from(tags, (m) => m[1]!.toLocaleLowerCase()).filter((tag) => !KNOWN_GAME_DESCRIPTION_TAG_SET.has(tag)));
+}
+
+function parseSpellDataValues(dataValues?: { name: string; values?: number[] }[]): Record<string, number[] | undefined> | undefined {
+	if (!dataValues?.length) {
+		return undefined;
+	}
+	return Object.fromEntries(dataValues.map(({ name, values }) => [name, values?.length ? values.map(formatNumber) : undefined]));
+}
+
+function parseItemDataValues(dataValues?: { mName: string; mValue?: number }[]): Record<string, number> | undefined {
+	if (!dataValues?.length) {
+		return undefined;
+	}
+	return Object.fromEntries(dataValues.map(({ mName, mValue }) => [mName, mValue !== undefined ? formatNumber(mValue) : undefined])) as Record<string, number>;
+}
+
+async function readJsonIfExists<T>(filePath: string): Promise<T | undefined> {
+	try {
+		return JSON.parse(await fs.readFile(filePath, 'utf8')) as T;
+	} catch {
+		return undefined;
+	}
 }
 
 function formatNumber(n: number): number {
 	return Number(n.toPrecision(7));
 }
 
-function cleanupObject(obj?: object, removeType = false): any {
-	const type = typeof obj;
-	if (!obj || type !== 'object') {
-		return type === 'number' ? formatNumber(obj as unknown as number) : obj;
+function cleanupObject(obj?: unknown, removeType = false): any {
+	if (obj === null || typeof obj !== 'object') {
+		return typeof obj === 'number' ? formatNumber(obj) : obj;
+	}
+	if (Array.isArray(obj)) {
+		return obj.map((v) => cleanupObject(v, removeType));
 	}
 
-	let entries = Object.entries(obj).filter(([, value]) => !isEmptyObject(value));
-	if (removeType) {
-		entries = entries.filter(([key]) => key !== '__type');
-	} else {
-		entries = entries.filter(([key, value]) => key !== '__type' || !['GameCalculation', 'Breakpoint', '{e9a3c91d}' /* ranged multiplier */, '{4750ceb6}' /* melee ranged result */].includes(value));
+	const entries: [string, unknown][] = [];
+	for (const [key, value] of Object.entries(obj)) {
+		if (isEmptyObject(value)) {
+			continue;
+		}
+		if (key === '__type' && (removeType || IGNORED_CLEANUP_TYPES.has(value as string))) {
+			continue;
+		}
+		entries.push([key, value]);
 	}
 
 	if (entries.length === 1 && entries[0]![0] === 'value') {
-		return entries[0]![1].map((v: unknown) => (typeof v === 'number' ? formatNumber(v) : v));
+		return (entries[0]![1] as unknown[]).map((v) => (typeof v === 'number' ? formatNumber(v) : v));
 	}
 
-	return Object.fromEntries(
-		entries.map(([key, value]) => [key, typeof value === 'object' ? (Array.isArray(value) ? value.map((v) => cleanupObject(v, removeType)) : cleanupObject(value, removeType)) : typeof value === 'number' ? formatNumber(value) : value]),
-	);
+	const out: Record<string, unknown> = {};
+	for (const [key, value] of entries) {
+		out[key] = cleanupObject(value, removeType);
+	}
+	return out;
 }
 
 function isEmptyObject(obj: unknown): boolean {
@@ -2562,9 +2469,8 @@ async function fetchCached(url: string, filename: string, responseMethod: 'text'
 	const cacheFilePath = path.join(import.meta.dirname, `.cache/${minorVersion}/${filename}`);
 	let data;
 	try {
-		await fs.access(cacheFilePath);
-		data = await fs.readFile(cacheFilePath);
-		data = responseMethod === 'text' ? data.toString('utf8') : responseMethod === 'json' ? JSON.parse(data.toString('utf8')) : data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+		const raw = await fs.readFile(cacheFilePath);
+		data = responseMethod === 'text' ? raw.toString('utf8') : responseMethod === 'json' ? JSON.parse(raw.toString('utf8')) : raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
 	} catch {}
 	if (!data || (typeof data === 'object' && !Object.keys(data).length)) {
 		data = await fetch(url)
