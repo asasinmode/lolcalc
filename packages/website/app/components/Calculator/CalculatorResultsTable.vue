@@ -21,7 +21,7 @@ import { roundNumber } from '@lolcalc/shared/utils';
 /* `toValue` and `ResultSectionId` imported manually, despite Nuxt autoimporting them, because when app is built they seem to not be available in the template. Started happening on vue@3.6-rc.13 and nuxt@4.6.0 */
 import { toValue } from 'vue';
 import type { UnwrapRef, WatchHandle } from 'vue';
-import { ResultSectionId, RUNAAN_SECTION_ID, customSectionFromId } from '~/composables/useCalculatorState';
+import { GUINSOO_SECTION_ID, ResultSectionId, RUNAAN_SECTION_ID, customSectionFromId } from '~/composables/useCalculatorState';
 import { gameImageAttrs } from '~/utils/image';
 import { tutorialEvent } from '~/utils/tutorial';
 import type { IChampionAbilityHoverTooltipProps, ICustomTotalSectionRow, IDamageResultTableColumn, IDamageResultTableSection, IDamageResultTableSectionRow, IDamageResultTableSectionCustomValueRow } from '~/utils/types';
@@ -614,11 +614,33 @@ const runaanItemVariableCellValue: IDamageResultTableSection['getCellValue'] = (
 	return gameVariablesCellValue(row.id, computedItem.variables);
 };
 
+const guinsooItemVariableCellValue: IDamageResultTableSection['getCellValue'] = (_section, row, source, _target) => {
+	const slotIndex = source?.items.value.findIndex((item) => item?.id === ITEM_NAME_TO_ID.guinsoo) ?? -1;
+	const computedItem = slotIndex >= 0 ? source!.computed.items.value[slotIndex] : undefined;
+	if (!computedItem) {
+		return;
+	}
+	if (row.id === 'ThirdAttackOnHit' && customSections.basicAttack.selectValue !== 'normal') {
+		const mode = customSections.basicAttack.selectValue as 'crit' | 'average';
+		const value = ITEM_SPECIFICS[ITEM_NAME_TO_ID.guinsoo].calculatePhantomHitVars(source!)[mode];
+		const meta = computedItem.variables.get(row.id)?.meta;
+		if (Number.isNaN(value)) {
+			return { value: '?', numberValue: value, isUnknown: true, meta };
+		}
+		const rounded = roundNumber(value, 2);
+		return { value: `${rounded}`, numberValue: rounded, isUnknown: false, meta };
+	}
+	return gameVariablesCellValue(row.id, computedItem.variables);
+};
+
 function onSectionSelectChange(section: IDamageResultTableSection) {
 	addComputedSection(section.id);
 	if (section.id === ResultSectionId.BasicAttack) {
 		if (resultSections.some((s) => s.id === RUNAAN_SECTION_ID)) {
 			addComputedSection(RUNAAN_SECTION_ID);
+		}
+		if (resultSections.some((s) => s.id === GUINSOO_SECTION_ID)) {
+			addComputedSection(GUINSOO_SECTION_ID);
 		}
 		debouncedSaveState();
 	}
@@ -803,7 +825,7 @@ async function hydrateResultSection(section: IDamageResultTableSection) {
 		image = [imgUrl(`img/item/${item.image}`, true), 64];
 		rows = await getAbilitySectionRows(precomputedDescription);
 		hoverTooltipData = { precomputedDescription };
-		section.getCellValue = abilityId.id === ITEM_NAME_TO_ID.runaan ? runaanItemVariableCellValue : itemVariableCellValue;
+		section.getCellValue = abilityId.id === ITEM_NAME_TO_ID.runaan ? runaanItemVariableCellValue : abilityId.id === ITEM_NAME_TO_ID.guinsoo ? guinsooItemVariableCellValue : itemVariableCellValue;
 	} else if (abilityId.type === AbilityType.dragon) {
 		if (!INTERESTING_SOULS_DRAGONS.includes(abilityId.id)) {
 			removeBeingAddedSection(section);
@@ -926,7 +948,10 @@ function removeResultsSection(index: number, force = false) {
 		}
 		computedResults.delete(section!.id);
 		dirtySections.delete(section!.id);
-		if ((section!.id === ResultSectionId.BasicAttack || section!.id === RUNAAN_SECTION_ID) && !resultSections.some((s) => s.id === ResultSectionId.BasicAttack || s.id === RUNAAN_SECTION_ID)) {
+		if (
+			(section!.id === ResultSectionId.BasicAttack || section!.id === RUNAAN_SECTION_ID || section!.id === GUINSOO_SECTION_ID) &&
+			!resultSections.some((s) => s.id === ResultSectionId.BasicAttack || s.id === RUNAAN_SECTION_ID || s.id === GUINSOO_SECTION_ID)
+		) {
 			customSections.basicAttack.selectValue = 'normal';
 		}
 	}

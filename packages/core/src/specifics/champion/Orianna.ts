@@ -118,6 +118,7 @@ export default {
 					if (!Number.isNaN(resists)) {
 						championPassiveStats.armor = resists;
 						championPassiveStats.magicResist = resists;
+						/* bug/unexpected check docs/bugs.md; E resists excluded from Mountain Dragon */
 						/* 26.22 were not calculated in dragon resists */
 						pipeline.ignoredMountainArmor += resists;
 						pipeline.ignoredMountainMR += resists;

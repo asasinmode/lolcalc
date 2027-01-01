@@ -23,6 +23,7 @@ export const ResultSectionId = {
 } as const;
 export type ResultSectionId = (typeof ResultSectionId)[keyof typeof ResultSectionId];
 export const RUNAAN_SECTION_ID = GameAbilityId.stringify(GameAbilityId.build(AbilityType.item, ITEM_NAME_TO_ID.runaan));
+export const GUINSOO_SECTION_ID = GameAbilityId.stringify(GameAbilityId.build(AbilityType.item, ITEM_NAME_TO_ID.guinsoo));
 const STATE_SESSION_STORAGE_KEY = 'lolcalc-calculator-state';
 const STATE_LAST_QUERY_SESSION_KEY = 'lolcalc-calculator-last-query';
 const STATE_LOCAL_STORAGE_KEY = 'lolcalc-calculator-state';
@@ -494,7 +495,7 @@ export function useManageCalculatorState(state = useCalculatorState()) {
 				}
 			}
 
-			if (savedSectionIds.includes(ResultSectionId.BasicAttack) || savedSectionIds.includes(RUNAAN_SECTION_ID)) {
+			if (savedSectionIds.includes(ResultSectionId.BasicAttack) || savedSectionIds.includes(RUNAAN_SECTION_ID) || savedSectionIds.includes(GUINSOO_SECTION_ID)) {
 				const basicAttackSelectIndex = customSections.basicAttack.selectOptions?.findIndex(([value]: [string, string]) => value === customSections.basicAttack.selectValue) ?? 0;
 				if (basicAttackSelectIndex > 0) {
 					const str = `&baSct=${basicAttackSelectIndex}`;
@@ -681,7 +682,7 @@ export function useManageCalculatorState(state = useCalculatorState()) {
 		}
 
 		const savedBasicAttackSelect = params.get('baSct');
-		if (savedBasicAttackSelect !== null && resultSections.some((section) => section.id === ResultSectionId.BasicAttack || section.id === RUNAAN_SECTION_ID)) {
+		if (savedBasicAttackSelect !== null && resultSections.some((section) => section.id === ResultSectionId.BasicAttack || section.id === RUNAAN_SECTION_ID || section.id === GUINSOO_SECTION_ID)) {
 			const index = Number.parseInt(savedBasicAttackSelect);
 			const option = customSections.basicAttack.selectOptions?.[index];
 			if (option) {

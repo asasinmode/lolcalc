@@ -2989,7 +2989,9 @@ export interface IBasicAttackOnHitEntry {
 	everyNAttacks?: number;
 	/** when true, this on-hit effect only applies to the primary attack target and not Runaan's Hurricane bolts (e.g. Lulu Pix, Kraken Slayer) */
 	primaryTargetOnly?: boolean;
-	/** when true, critical strike damage reduction (Randuin's Omen) also reduces this on-hit damage when the triggering basic attack critically strikes (e.g. Senna passive `20% AD`) */
+	/** when true, this entry is an on-attack effect rather than a true on-hit effect and does not trigger on Guinsoo's Rageblade Phantom Hit (e.g. Lulu Pix) */
+	noPhantomHit?: boolean;
+	/** when true, critical strike damage reduction (Randuin's Omen) also reduces this on-hit damage when the triggering basic attack critically strikes (e.g. Guinsoo's Wrath, Muramana, Senna passive `20% AD`) */
 	affectedByCritDamageReduction?: boolean;
 }
 
@@ -3003,10 +3005,14 @@ export interface IBasicAttackVarsHook<Id extends IChampionId | undefined = any> 
 			/** optional sequence of attack hits to evaluate independently and average (e.g. Yone alternating 1st physical blade and 2nd mixed blade) */
 			attacks?: IBasicAttackHit[];
 			onHit: IBasicAttackOnHitEntry[];
+			/** when set, every Nth basic attack triggers a Guinsoo's Rageblade Phantom Hit, repeating qualifying on-hit effects and advancing periodic on-hit counters */
+			phantomHitEveryNAttacks?: number;
 			/** when set, non-crit basic attacks are forced to crit for `critDamageMultiplier * normalForcedCritMultiplier` (e.g. Fiendhunter Bolts `0.80`) */
 			normalForcedCritMultiplier?: number;
+			/** optional forced-crit multiplier override for non-crit Phantom Hit attacks when an item behaves differently on Phantom Hit (e.g. Fiendhunter Bolts `1.0` vs `0.80`) */
+			phantomHitNormalForcedCritMultiplier?: number;
 			/** bonus direct true damage added on natural critical strikes (e.g. Fiendhunter Bolts `15%` of normal crit damage), evaluated through the standard true-damage pipeline */
-			critBonusTrueDamage: { value: number; modifyMeta?: IVariableModifyMeta }[];
+			critBonusTrueDamage: { value: number; modifyMeta?: IVariableModifyMeta; skippedOnPhantomHit?: boolean }[];
 		},
 		damageTarget?: DamageSource,
 	): void;

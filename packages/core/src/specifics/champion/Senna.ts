@@ -71,6 +71,7 @@ export default {
 				BonusOnHitDamageOnCrit: {
 					isCustom: true,
 					type: VariableType.physical,
+					/* bug/unexpected check docs/bugs.md; reduced by Randuin */
 					/* does not crit, but Randuin's Omen still cuts it on crits (including Sundered Sky); see `packages/core/docs/special_mechanics.md#senna` */
 					modifyMeta: {
 						source: 'abilityOnHit',
@@ -94,6 +95,7 @@ export default {
 				type: VariableType.physical,
 				value: bonusOnHit,
 				modifyMeta: { source: 'abilityOnHit' },
+				/* bug/unexpected check docs/bugs.md; reduced by Randuin */
 				affectedByCritDamageReduction: true,
 			});
 		}
@@ -106,6 +108,7 @@ export default {
 					/* base crit damage uses `CritDamageMod` (`0.80`), while bonus crit damage (IE) scales at `0.75` (`182.5%`); see `packages/core/docs/special_mechanics.md#senna`.
 					 * suspected bug - if it's fixed, make sure to update the https://wiki.leagueoflegends.com/en-us/Senna */
 					pipeline.critMultiplierMod = critDamageMod;
+					/* bug/unexpected check docs/bugs.md; IE scales at 0.75x */
 					pipeline.bonusCritMultiplierMod = 0.75;
 				}
 

@@ -267,6 +267,7 @@ export default {
 					return;
 				}
 
+				/* bug/unexpected check docs/bugs.md; excluded stats in R HP scaling */
 				/* the actual values used in belveth's true form hp scaling - stats from some sources are ignored */
 				const ultUsedBonusAD = bonusStats.attackDamage - totalMultipliersStats.attackDamage /* infernal, mid quest & swiftmarch excluded */ - (runeShardStats.attackDamage ?? 0); /* adaptive force shards excluded */
 				const ultUsedTotalAP =
@@ -295,6 +296,7 @@ export default {
 						const currentHealthP = Math.min(1, self.currentHealth.value / totalHP);
 						const retributionPercent = maxRetribution * Math.min(1, (1 - currentHealthP) / missingHealthThreshold);
 						const tyrUltAD = devourHP * pipeline.bloodmailTyrannyBonusHpToAd;
+						/* bug/unexpected check docs/bugs.md; Bloodmail +25 AD offset */
 						const retributionAD = (ultUsedBonusAD + tyrUltAD + 25) * retributionPercent;
 						const nextDevourHP = baseDevourHP + hpADScaling * (tyrUltAD + retributionAD);
 						if (Math.abs(nextDevourHP - devourHP) < 1e-9) {

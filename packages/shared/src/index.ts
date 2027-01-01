@@ -415,9 +415,13 @@ export interface IBasicAttackVars {
 	onHit: IBasicAttackResultVar & {
 		/** total on-hit damage that also applies to Runaan's Hurricane bolts (excludes primary-target-only effects such as Lulu Pix and Kraken Slayer, and includes Amumu's Curse true damage from bolt-applicable magic on-hit) */
 		boltTotal: number;
-		/** same as `boltTotal`, evaluated with critical-strike damage reduction applied to on-hit entries that inherit it (e.g. Senna passive `20% AD` vs Randuin's Omen) */
+		/** same as `boltTotal`, evaluated with critical-strike damage reduction applied to on-hit entries that inherit it (e.g. Guinsoo's Wrath, Muramana, Senna passive `20% AD` vs Randuin's Omen) */
 		boltCritTotal: number;
-		/** per-attack average damage of periodic on-hit procs (`everyNAttacks > 1`, e.g. Kraken Slayer `damage / 3`); already included in `dps`, excluded from `total` */
+		/** total damage of a single Guinsoo's Rageblade Phantom Hit proc on a normal attack (excludes on-attack effects such as Lulu Pix and periodic procs such as Kraken Slayer, and includes Amumu's Curse true damage from Phantom-Hit-applicable magic on-hit) */
+		phantomHitTotal: number;
+		/** same as `phantomHitTotal`, evaluated with critical-strike damage reduction applied to on-hit entries that inherit it (e.g. Guinsoo's Wrath, Muramana, Senna passive `20% AD` vs Randuin's Omen) */
+		phantomHitCritTotal: number;
+		/** per-attack average damage of periodic on-hit procs (`everyNAttacks > 1`, e.g. Kraken Slayer `damage / 3`, plus Guinsoo's Rageblade Phantom Hit at max stacks); already included in `dps`, excluded from `total` */
 		periodicTotal: number;
 	};
 }

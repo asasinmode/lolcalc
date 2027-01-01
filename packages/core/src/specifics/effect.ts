@@ -1298,6 +1298,7 @@ export const EFFECT_SPECIFICS = {
 			if (ivern) {
 				const onHitDamage = ivern.w.calculateOnHitDamage(effect.champion.value as IChampion, self.champion.value?.id === 'Ivern', effect.source.value);
 				if (!Number.isNaN(onHitDamage)) {
+					// TODO verify external W Phantom Hit doubling and ownership in multiplayer (remaining_tests.md Block M9)
 					onHit.push({ type: VariableType.magic, value: onHitDamage, modifyMeta: { source: 'abilityOnHit' }, source: effect.source.value });
 				}
 			}
@@ -1387,7 +1388,7 @@ export const EFFECT_SPECIFICS = {
 			if (lulu) {
 				const [onHitDamage, ticks] = lulu.e.calculateOnHitDamage(effect.champion.value as IChampion, effect.source.value);
 				if (!Number.isNaN(onHitDamage)) {
-					onHit.push({ type: VariableType.magic, value: onHitDamage, modifyMeta: { source: 'abilityOnHit', ticks }, source: effect.source.value, primaryTargetOnly: true });
+					onHit.push({ type: VariableType.magic, value: onHitDamage, modifyMeta: { source: 'abilityOnHit', ticks }, source: effect.source.value, primaryTargetOnly: true, noPhantomHit: true });
 				}
 			}
 		},

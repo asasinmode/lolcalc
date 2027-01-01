@@ -67,6 +67,19 @@ const allyLevelData = {
 	},
 };
 
+/* doesn't seem to be in a var; "every third Attack" in tooltip as of 26.24 */
+const GUINSOO_PHANTOM_HIT_CADENCE = 3;
+
+function calculateGuinsooPhantomHitVars(self: DamageSource): Record<'normal' | 'crit' | 'average', number> {
+	const { phantomHitTotal: normal, phantomHitCritTotal: crit } = self.basicAttackVars.value.onHit;
+	const { critChance } = self.stats.value.total;
+	return {
+		normal,
+		crit,
+		average: normal * (1 - critChance) + crit * critChance,
+	};
+}
+
 function calculateRunaanBoltVars(self: DamageSource, target?: DamageSource): Record<'normal' | 'crit' | 'average', { total: number; dps: number }> {
 	const rawBolt = itemVariableValue('BoltDamage', {
 		item: ITEMS_BY_NAME.runaan,
@@ -867,7 +880,8 @@ export const ITEM_SPECIFICS = {
 			});
 
 			if (typeof onHitDamage.value === 'number') {
-				onHit.push({ type: VariableType.physical, value: onHitDamage.value });
+				/* bug/unexpected check docs/bugs.md; reduced by Randuin */
+				onHit.push({ type: VariableType.physical, value: onHitDamage.value, affectedByCritDamageReduction: true });
 			} else {
 				console.warn('[ITEM_SPECIFICS muramana] failed to calculate OnHitDamage', onHitDamage);
 			}
@@ -1258,9 +1272,13 @@ export const ITEM_SPECIFICS = {
 		basicAttackVars(self, vars) {
 			if ((self.internalItemData.value as IInternalItemDataOf<'fiendhunterBolts'>).oBarrage) {
 				vars.normalForcedCritMultiplier = (vars.normalForcedCritMultiplier ?? 1) * ITEMS_BY_NAME.fiendhunterBolts?.dataValues.CritModifier;
+				/* bug/unexpected check docs/bugs.md; Phantom Hit forced crit mult */
+				vars.phantomHitNormalForcedCritMultiplier = vars.phantomHitNormalForcedCritMultiplier ?? 1;
 				vars.critBonusTrueDamage.push({
 					value: self.stats.value.total.attackDamage * self.stats.value.total.critDamageMultiplier * ITEMS_BY_NAME.fiendhunterBolts?.dataValues.BonusTrueDamage,
 					modifyMeta: { source: 'item' },
+					/* bug/unexpected check docs/bugs.md; Phantom Hit skips bonus true damage */
+					skippedOnPhantomHit: true,
 				});
 			}
 		},
@@ -1593,12 +1611,40 @@ export const ITEM_SPECIFICS = {
 	},
 	[ITEM_NAME_TO_ID.guinsoo]: {
 		...stackItemData('seething', ITEMS_BY_NAME.guinsoo?.dataValues.MaxStacks, 'Seething Strikes stacks'),
+		calculatePhantomHitVars: calculateGuinsooPhantomHitVars,
 		variables: defineVariables({
+			known: {
+				ThirdAttackOnHit: [],
+			},
+			calculate(self) {
+				return {
+					ThirdAttackOnHit: calculateGuinsooPhantomHitVars(self).normal,
+				};
+			},
 			meta: {
 				OnHitDamage: VariableType.magic,
+				ThirdAttackOnHit: {
+					isCustom: true,
+					additionalInfo: `Total <b>Seething Strike</b> damage on this column's target. Uses the <b>basic attack section's</b> setting (normal/critical/average).`,
+				},
 			},
 			uninteresting: ['AttackSpeedPerStack', 'BuffDuration', 'MaxStacks'],
 		}),
+		basicAttackVars(self, vars) {
+			const onHitDamage = itemVariableValue('OnHitDamage' satisfies DetectItemVariables<(typeof ITEMS_BY_NAME)['guinsoo']>, {
+				item: ITEMS_BY_NAME.guinsoo,
+				damageSource: self,
+			});
+			if (typeof onHitDamage.value === 'number') {
+				/* bug/unexpected check docs/bugs.md; reduced by Randuin */
+				vars.onHit.push({ type: VariableType.magic, value: onHitDamage.value, affectedByCritDamageReduction: true });
+			} else {
+				console.warn('[ITEM_SPECIFICS guinsoo] failed to calculate OnHitDamage', onHitDamage);
+			}
+			if ((self.internalItemData.value as IInternalItemDataOf<'guinsoo'>).seething >= ITEMS_BY_NAME.guinsoo?.dataValues.MaxStacks) {
+				vars.phantomHitEveryNAttacks = GUINSOO_PHANTOM_HIT_CADENCE;
+			}
+		},
 		calculateHooks: {
 			preItemTotal: {
 				handler(self, { itemPassivesStats }) {

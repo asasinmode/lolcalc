@@ -121,6 +121,7 @@ export default {
 				BackstabAttackDamage: {
 					type: VariableType.physical,
 					isCustom: true,
+					/* bug/unexpected check docs/bugs.md; Q backstab crit ignores Randuin */
 					/* non-natural Q backstab crits intentionally omit `isNativeCrit` because they ignore Randuin's Omen; see `packages/core/docs/special_mechanics.md#shaco`. */
 					modifyMeta: {
 						source: 'basicAttack',

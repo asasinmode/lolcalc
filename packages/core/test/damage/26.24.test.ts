@@ -2355,3 +2355,492 @@ test('dmg mults block 17 | Jhin (Passive -25% crit & 4th shot, R, and Q)', async
 		assertAbilityDamage(shojin4, 'q', 'MaxDamage', { floor: 799, round: 799 }, '17-23 Q Shojin 4 3 kills');
 	});
 });
+
+test("Guinsoo's Rageblade (Blocks 18-22)", async (t) => {
+	const nonAdaptiveShards = {
+		offensive: 'attackspeed',
+		flex: 'movementspeed',
+		defensive: 'tenacity',
+	} as const;
+	const varusBase: IOverrides<'Varus'> = {
+		level: 18,
+		abilityLevels: { q: 1, w: 0, e: 0, r: 0 },
+		runes: { shards: nonAdaptiveShards },
+	};
+	const varusW5Base: IOverrides<'Varus'> = {
+		...varusBase,
+		abilityLevels: { q: 1, w: 5, e: 0, r: 0 },
+	};
+	const dummy5k: IOverrides<'TargetDummy'> = {
+		currentHealth: 5000,
+		internalData: { hp: 5000 } as IOverrides<'TargetDummy'>['internalData'],
+	};
+	const randuinDummy: IOverrides<'TargetDummy'> = {
+		items: [ITEMS_BY_NAME.randuinsOmen],
+	};
+	const seething0 = () => ({ seething: 0 }) satisfies IInternalItemDataOf<'guinsoo'>;
+	const seething4 = () => ({ seething: 4 }) satisfies IInternalItemDataOf<'guinsoo'>;
+
+	function itemVar(damageSource: DamageSource, itemId: string, variable: string): number {
+		return damageSource.computed.items.value.find((item) => item?.item.id === itemId)?.variables.get(variable)?.value as number;
+	}
+
+	function abilityVar(damageSource: DamageSource, key: 'passive' | 'q' | 'w' | 'e' | 'r', variable: string): number {
+		return damageSource.computed.abilities.value[key][0]?.variables.get(variable)?.value as number;
+	}
+
+	function phantomVars(damageSource: DamageSource) {
+		return ITEM_SPECIFICS[ITEM_NAME_TO_ID.guinsoo].calculatePhantomHitVars(damageSource);
+	}
+
+	await t.test('18A | Wrath baseline, cadence, and DPS scaling (18-0, 18-1)', async () => {
+		const { damageSource } = await setupDamagePair(fixture, 'Varus', { ...varusBase, items: [ITEMS_BY_NAME.guinsoo], internalItemData: seething0() }, 'TargetDummy', dummy5k);
+
+		assertBasicAttackDamage(damageSource, { floor: { physical: 146, magic: 30 }, round: { total: 177 } }, '18-0 normal at 0 stacks');
+		assertItemDamage(damageSource, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { floor: 30, round: 30 }, '18-0 phantom var at 0 stacks');
+		const dps0 = damageSource.basicAttackVars.value.normal.dps;
+		assert.ok(Math.abs(dps0 - damageSource.basicAttackVars.value.normal.total * damageSource.stats.value.total.attackSpeed) < 1e-9, '18-0 no phantom hit in DPS at 0 stacks');
+
+		(damageSource.internalItemData.value as IInternalItemDataOf<'guinsoo'>).seething = 4;
+		assertBasicAttackDamage(damageSource, { floor: { physical: 146, magic: 30 }, round: { total: 177 } }, '18-1 normal at 4 stacks');
+		assertRoundedHit(phantomVars(damageSource).normal, { floor: 30, round: 30 }, damageSource, '18-1 phantom hit');
+		assertRoundedHit(damageSource.basicAttackVars.value.normal.total + phantomVars(damageSource).normal, { floor: 206 }, damageSource, '18-1 phantom total');
+		const dps4 = damageSource.basicAttackVars.value.normal.dps;
+		assert.ok(Math.abs(dps4 - (damageSource.basicAttackVars.value.normal.total + phantomVars(damageSource).normal / 3) * damageSource.stats.value.total.attackSpeed) < 1e-9, '18-0 phantom hit in DPS at 4 stacks');
+	});
+
+	await t.test('18B | Multipliers, Shadowflame, and Randuin crit cut (18-2 to 18-6)', async () => {
+		const { damageSource: horizon } = await setupDamagePair(
+			fixture,
+			'Varus',
+			{ ...varusBase, items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.horizonFocus], internalItemData: { ...seething4(), hypershot: 1 } satisfies IInternalItemDataOf<'guinsoo' | 'horizonFocus'> },
+			'TargetDummy',
+		);
+		assertBasicAttackDamage(horizon, { floor: { physical: 161, magic: 33, total: 194 }, round: { total: 194 } }, '18-2 Horizon normal');
+		assertItemDamage(horizon, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { floor: 33, round: 33 }, '18-2 Horizon phantom');
+		assertRoundedHit(horizon.basicAttackVars.value.normal.total + phantomVars(horizon).normal, { floor: 227 }, horizon, '18-2 Horizon total');
+
+		const { damageSource: shojin } = await setupDamagePair(
+			fixture,
+			'Varus',
+			{ ...varusBase, items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.shojin], internalItemData: { ...seething4(), fWill: 4 } satisfies IInternalItemDataOf<'guinsoo' | 'shojin'> },
+			'TargetDummy',
+		);
+		assertBasicAttackDamage(shojin, { floor: { physical: 191, magic: 30, total: 221 }, round: { total: 222 } }, '18-3 Shojin normal');
+		assertItemDamage(shojin, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { floor: 30, round: 30 }, '18-3 Shojin phantom');
+		assertRoundedHit(shojin.basicAttackVars.value.normal.total + phantomVars(shojin).normal, { floor: 251 }, shojin, '18-3 Shojin total');
+
+		const { damageSource: sf } = await setupDamagePair(fixture, 'Varus', { ...varusBase, items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.shadowflame], internalItemData: seething4() }, 'TargetDummy', {
+			currentHealth: 293,
+		});
+		assertBasicAttackDamage(sf, { floor: { physical: 146 }, round: { magic: 36, total: 183 } }, '18-4 Shadowflame normal');
+		assertItemDamage(sf, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { round: 36 }, '18-4 Shadowflame phantom');
+
+		const { damageSource: sfIeRanduin } = await setupDamagePair(fixture, 'Varus', { ...varusBase, items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.shadowflame, ITEMS_BY_NAME.infinityEdge], internalItemData: seething4() }, 'TargetDummy', {
+			...randuinDummy,
+			currentHealth: 430,
+		});
+		assertBasicAttackDamage(sfIeRanduin, { floor: { physical: 126 }, round: { magic: 35, total: 162 } }, '18-5 Shadowflame + IE vs Randuin non-crit');
+		assertItemDamage(sfIeRanduin, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { round: 35 }, '18-5 Shadowflame + IE vs Randuin phantom');
+
+		const { damageSource: critRanduin } = await setupDamagePair(
+			fixture,
+			'Varus',
+			{
+				...varusBase,
+				items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.infinityEdge, ITEMS_BY_NAME.cloakOfAgility, ITEMS_BY_NAME.cloakOfAgility, ITEMS_BY_NAME.cloakOfAgility, ITEMS_BY_NAME.cloakOfAgility],
+				internalItemData: seething4(),
+			},
+			'TargetDummy',
+			randuinDummy,
+		);
+		assertBasicAttackDamage(critRanduin, { floor: { physical: 204, magic: 21, total: 225 } }, '18-6 AA crit vs Randuin', 'crit');
+		assertRoundedHit(phantomVars(critRanduin).crit, { floor: 21, round: 21 }, critRanduin, '18-6 phantom crit vs Randuin');
+		assertRoundedHit(critRanduin.basicAttackVars.value.crit.total + phantomVars(critRanduin).crit, { floor: 246 }, critRanduin, '18-6 crit phantom total');
+	});
+
+	await t.test("18C | Item on-hits (Wit's End, Nashor's, Recurve, Muramana, Terminus) (18-7 to 18-11)", async () => {
+		const { damageSource: wits } = await setupDamagePair(fixture, 'Varus', { ...varusBase, items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.witsEnd], internalItemData: seething4() }, 'TargetDummy');
+		assertBasicAttackDamage(wits, { floor: { physical: 146, magic: 75, total: 221 }, round: { total: 222 } }, "18-7 Wit's End normal");
+		assertItemDamage(wits, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { floor: 75, round: 75 }, "18-7 Wit's End phantom");
+		assertRoundedHit(wits.basicAttackVars.value.normal.total + phantomVars(wits).normal, { floor: 296 }, wits, "18-7 Wit's End total");
+
+		const { damageSource: nashor } = await setupDamagePair(fixture, 'Varus', { ...varusBase, items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.nashorsTooth], internalItemData: seething4() }, 'TargetDummy');
+		assertBasicAttackDamage(nashor, { floor: { physical: 146, magic: 61, total: 208 }, round: { total: 208 } }, "18-8 Nashor's normal");
+		assertItemDamage(nashor, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { floor: 61, round: 62 }, "18-8 Nashor's phantom");
+		assertRoundedHit(nashor.basicAttackVars.value.normal.total + phantomVars(nashor).normal, { floor: 269 }, nashor, "18-8 Nashor's total");
+
+		const { damageSource: recurve } = await setupDamagePair(fixture, 'Varus', { ...varusBase, items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.recurveBow], internalItemData: seething4() }, 'TargetDummy');
+		assertBasicAttackDamage(recurve, { floor: { physical: 161, magic: 30, total: 191 }, round: { total: 192 } }, '18-9 Recurve normal');
+		assertItemDamage(recurve, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { floor: 45, round: 45 }, '18-9 Recurve phantom');
+		assertRoundedHit(recurve.basicAttackVars.value.normal.total + phantomVars(recurve).normal, { floor: 236 }, recurve, '18-9 Recurve total');
+
+		const { damageSource: mura } = await setupDamagePair(fixture, 'Varus', { ...varusBase, items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.muramana], internalItemData: seething4() }, 'TargetDummy');
+		assertBasicAttackDamage(mura, { floor: { physical: 245, magic: 30, total: 275 }, round: { total: 276 } }, '18-10 Muramana normal');
+		assertItemDamage(mura, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { floor: 54, round: 54 }, '18-10 Muramana phantom');
+		assertRoundedHit(mura.basicAttackVars.value.normal.total + phantomVars(mura).normal, { floor: 329 }, mura, '18-10 Muramana total');
+
+		const { damageSource: terminus } = await setupDamagePair(
+			fixture,
+			'Varus',
+			{ ...varusBase, items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.terminus], internalItemData: { seething: 4, jxtpD: 0, jxtpL: 0 } satisfies IInternalItemDataOf<'guinsoo' | 'terminus'> },
+			'TargetDummy',
+			{ currentHealth: 5000, internalData: { hp: 5000, armor: 100, magicResist: 100 } as IOverrides<'TargetDummy'>['internalData'] },
+		);
+		assertBasicAttackDamage(terminus, { floor: { physical: 88, magic: 34 }, round: { total: 123 } }, '18-11.1 Terminus 0 dark');
+		(terminus.internalItemData.value as IInternalItemDataOf<'terminus'>).jxtpD = 1;
+		assertBasicAttackDamage(terminus, { floor: { physical: 93, magic: 36 }, round: { total: 129 } }, '18-11.3 Terminus 1 dark');
+		(terminus.internalItemData.value as IInternalItemDataOf<'terminus'>).jxtpD = 2;
+		assertBasicAttackDamage(terminus, { floor: { physical: 98, magic: 38 }, round: { total: 137 } }, '18-11.5 Terminus 2 dark');
+		(terminus.internalItemData.value as IInternalItemDataOf<'terminus'>).jxtpD = 3;
+		assertBasicAttackDamage(terminus, { floor: { magic: 40 }, round: { total: 145 } }, '18-11.8 Terminus 3 dark');
+		assertItemDamage(terminus, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { floor: 40, round: 41 }, '18-11.7 Terminus 3 dark phantom');
+	});
+
+	await t.test('18D | BotRK sequential HP reads (18-12 to 18-14)', async () => {
+		const { damageSource: botrk, damageTarget: botrkTarget } = await setupDamagePair(fixture, 'Varus', { ...varusBase, items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.botrk], internalItemData: seething4() }, 'TargetDummy', dummy5k);
+		assertBasicAttackDamage(botrk, { floor: { physical: 486, magic: 30 }, round: { total: 517 } }, '18-12 BotRK regular at 5000 HP');
+		const ph1 = phantomVars(botrk).normal;
+		assertRoundedHit(ph1, { floor: 330, round: 330 }, botrk, '18-13 BotRK phantom at 5000 HP');
+		botrkTarget.currentHealth.value = 5000 - ph1;
+		assertBasicAttackDamage(botrk, { floor: { physical: 467, magic: 30 }, round: { total: 497 } }, '18-13 BotRK arrow after phantom');
+		assert.strictEqual(Math.ceil(botrkTarget.currentHealth.value - botrk.basicAttackVars.value.normal.total), 4173, '18-13 remaining HP');
+
+		const { damageSource: botrkMagic, damageTarget: botrkMagicTarget } = await setupDamagePair(
+			fixture,
+			'Varus',
+			{ ...varusBase, items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.botrk, ITEMS_BY_NAME.witsEnd, ITEMS_BY_NAME.nashorsTooth], internalItemData: seething4() },
+			'TargetDummy',
+			dummy5k,
+		);
+		const ph2 = phantomVars(botrkMagic).normal;
+		assertRoundedHit(ph2, { round: 407 }, botrkMagic, "18-14 BotRK + Wit's + Nashor's phantom at 5000 HP");
+		botrkMagicTarget.currentHealth.value = 5000 - ph2;
+		assert.strictEqual(Math.ceil(botrkMagicTarget.currentHealth.value), 4594, '18-14 mid HP after phantom');
+		assertBasicAttackDamage(botrkMagic, { floor: { physical: 462, magic: 106 }, round: { total: 569 } }, '18-14 arrow after phantom');
+		assert.strictEqual(Math.ceil(botrkMagicTarget.currentHealth.value - botrkMagic.basicAttackVars.value.normal.total), 4025, '18-14 final HP');
+	});
+
+	await t.test('18E | Kraken Slayer 4/9 periodic rate and hit sequence (18-15, 18-16)', async () => {
+		const { damageSource, damageTarget } = await setupDamagePair(fixture, 'Varus', { ...varusBase, items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.krakenSlayer], internalItemData: seething4() }, 'TargetDummy', dummy5k);
+
+		const krakenDmg = () => itemVar(damageSource, ITEM_NAME_TO_ID.krakenSlayer, 'Damage');
+		const phDmg = phantomVars(damageSource).normal;
+		const expectedPeriodic = phDmg / 3 + krakenDmg() * (4 / 9);
+		assert.ok(Math.abs(damageSource.basicAttackVars.value.onHit.periodicTotal - expectedPeriodic) < 1e-9, '18-15 periodicTotal includes Phantom Hit 1/3 and Kraken 4/9');
+		assert.ok(Math.abs(damageSource.basicAttackVars.value.normal.dps - (damageSource.basicAttackVars.value.normal.total + expectedPeriodic) * damageSource.stats.value.total.attackSpeed) < 1e-9, '18-15 normal DPS');
+
+		const hits15: { phys: number; ph?: boolean; k?: 'phantom' | 'arrow'; midHp?: number; hpAfter: number }[] = [
+			{ phys: 191, hpAfter: 4779 },
+			{ phys: 191, hpAfter: 4557 },
+			{ phys: 362, k: 'arrow', hpAfter: 4164 },
+			{ phys: 191, hpAfter: 3943 },
+			{ phys: 191, hpAfter: 3721 },
+			{ phys: 382, k: 'arrow', hpAfter: 3308 },
+			{ phys: 191, ph: true, hpAfter: 3057 },
+			{ phys: 398, k: 'arrow', hpAfter: 2628 },
+			{ phys: 191, hpAfter: 2406 },
+			{ phys: 191, ph: true, k: 'phantom', midHp: 2154, hpAfter: 1932 },
+			{ phys: 191, hpAfter: 1710 },
+			{ phys: 191, hpAfter: 1489 },
+			{ phys: 436, ph: true, k: 'arrow', midHp: 1459, hpAfter: 992 },
+		];
+		for (let i = 0; i < hits15.length; i++) {
+			const hit = hits15[i]!;
+			if (hit.ph) {
+				const phExtra = hit.k === 'phantom' ? krakenDmg() : 0;
+				if (hit.k === 'phantom') {
+					assert.strictEqual(Math.floor(phExtra), 222, '18-15.10 phantom Kraken phys');
+				}
+				damageTarget.currentHealth.value -= phDmg + phExtra;
+				if (hit.midHp !== undefined) {
+					assert.strictEqual(Math.ceil(damageTarget.currentHealth.value), hit.midHp, `18-15.${i + 1} mid HP`);
+				}
+			}
+			const arrExtra = hit.k === 'arrow' ? krakenDmg() : 0;
+			assert.strictEqual(Math.floor(damageSource.basicAttackVars.value.normal.physical + arrExtra), hit.phys, `18-15.${i + 1} arrow phys`);
+			damageTarget.currentHealth.value -= damageSource.basicAttackVars.value.normal.total + arrExtra;
+			assert.strictEqual(Math.ceil(damageTarget.currentHealth.value), hit.hpAfter, `18-15.${i + 1} HP after`);
+		}
+
+		damageTarget.currentHealth.value = 5000;
+		damageTarget.currentHealth.value -= phDmg;
+		const k0 = krakenDmg();
+		assert.strictEqual(Math.floor(damageSource.basicAttackVars.value.normal.physical + k0), 352, '18-16.0 aligned arrow Kraken phys');
+		damageTarget.currentHealth.value -= damageSource.basicAttackVars.value.normal.total + k0;
+		assert.strictEqual(Math.ceil(damageTarget.currentHealth.value), 4588, '18-16.0 HP after');
+		damageTarget.currentHealth.value -= damageSource.basicAttackVars.value.normal.total;
+		assert.strictEqual(Math.ceil(damageTarget.currentHealth.value), 4366, '18-16.+1 HP after');
+		const k2 = krakenDmg();
+		assert.strictEqual(Math.floor(damageSource.basicAttackVars.value.normal.physical + k2), 367, '18-16.+2 arrow Kraken phys');
+		damageTarget.currentHealth.value -= damageSource.basicAttackVars.value.normal.total + k2;
+		assert.strictEqual(Math.ceil(damageTarget.currentHealth.value), 3969, '18-16.+2 HP after');
+		damageTarget.currentHealth.value -= phDmg + damageSource.basicAttackVars.value.normal.total;
+		assert.strictEqual(Math.ceil(damageTarget.currentHealth.value), 3717, '18-16.+3 HP after');
+	});
+
+	await t.test("18F | Runaan's Hurricane primary-only Phantom Hit (18-17)", async () => {
+		const { damageSource: d1 } = await setupDamagePair(fixture, 'Varus', { ...varusBase, items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.runaan, ITEMS_BY_NAME.witsEnd], internalItemData: seething4() }, 'TargetDummy');
+		assertBasicAttackDamage(d1, { floor: { physical: 146, magic: 75, total: 221 }, round: { total: 222 } }, '18-17 D1');
+		assertItemDamage(d1, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { floor: 75, round: 75 }, '18-17 D1 phantom');
+		assertRoundedHit(d1.basicAttackVars.value.normal.total + phantomVars(d1).normal, { floor: 296 }, d1, '18-17 D1 phantom total');
+		assertItemDamage(d1, ITEM_NAME_TO_ID.runaan, 'TotalBoltDamage', { floor: 163, round: 163 }, '18-17 D2 bolt unaffected by phantom hit');
+		assert.strictEqual(itemVar(d1, ITEM_NAME_TO_ID.runaan, 'BoltDPS'), itemVar(d1, ITEM_NAME_TO_ID.runaan, 'TotalBoltDamage') * d1.stats.value.total.attackSpeed, '18-17 D2 BoltDPS excludes phantom hit');
+
+		const { damageSource: d3 } = await setupDamagePair(fixture, 'Varus', { ...varusBase, items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.runaan, ITEMS_BY_NAME.witsEnd], internalItemData: seething4() }, 'TargetDummy', {
+			currentHealth: 5000,
+			internalData: { hp: 5000, armor: 100, magicResist: 100 } as IOverrides<'TargetDummy'>['internalData'],
+		});
+		assertItemDamage(d3, ITEM_NAME_TO_ID.runaan, 'TotalBoltDamage', { floor: 81, round: 82 }, '18-17 D3 100 res bolt');
+	});
+
+	await t.test('18G | Fizz bot flat pre-resist reduction per proc (18-21, 18-22)', async () => {
+		const { damageSource: vsFizz1 } = await setupDamagePair(fixture, 'Varus', { ...varusBase, items: [ITEMS_BY_NAME.guinsoo], internalItemData: seething4() }, 'Fizz', {
+			level: 1,
+			items: [ITEMS_BY_NAME.darkSeal],
+		});
+		assertBasicAttackDamage(vsFizz1, { floor: { physical: 113, magic: 19 } }, '18-21 Fizz lvl 1 normal');
+		assertItemDamage(vsFizz1, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { floor: 19 }, '18-21 Fizz lvl 1 phantom');
+
+		const { damageSource: vsFizz4 } = await setupDamagePair(fixture, 'Varus', { ...varusBase, items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.witsEnd, ITEMS_BY_NAME.recurveBow], internalItemData: seething4() }, 'Fizz', {
+			level: 4,
+			items: [ITEMS_BY_NAME.darkSeal],
+		});
+		assertBasicAttackDamage(vsFizz4, { floor: { physical: 112, magic: 48 } }, '18-22 Fizz lvl 4 normal');
+		assertBasicAttackDamage(vsFizz4, { floor: { physical: 7, magic: 48 } }, '18-22 Fizz lvl 4 on-hit', 'onHit');
+	});
+
+	await t.test('18H | Varus W5 on-hit and Shojin (18-23, 18-24)', async () => {
+		const { damageSource: w5 } = await setupDamagePair(fixture, 'Varus', { ...varusW5Base, items: [ITEMS_BY_NAME.guinsoo], internalItemData: seething4() }, 'TargetDummy');
+		assertBasicAttackDamage(w5, { floor: { physical: 146, magic: 73, total: 219 }, round: { total: 220 } }, '18-23 Varus W5 normal');
+		assertItemDamage(w5, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { floor: 73, round: 73 }, '18-23 Varus W5 phantom');
+		assertRoundedHit(w5.basicAttackVars.value.normal.total + phantomVars(w5).normal, { floor: 292 }, w5, '18-23 Varus W5 total');
+
+		const { damageSource: w5Shojin } = await setupDamagePair(
+			fixture,
+			'Varus',
+			{ ...varusW5Base, items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.shojin], internalItemData: { ...seething4(), fWill: 4 } satisfies IInternalItemDataOf<'guinsoo' | 'shojin'> },
+			'TargetDummy',
+		);
+		assertBasicAttackDamage(w5Shojin, { floor: { physical: 191, magic: 88, total: 280 }, round: { total: 280 } }, '18-24 Varus W5 + Shojin normal');
+		assertItemDamage(w5Shojin, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { floor: 88, round: 88 }, '18-24 Varus W5 + Shojin phantom');
+		assertRoundedHit(w5Shojin.basicAttackVars.value.normal.total + phantomVars(w5Shojin).normal, { floor: 368 }, w5Shojin, '18-24 Varus W5 + Shojin total');
+	});
+
+	await t.test('18I & 18J | Hexoptics, Randuin on-hit cuts, Fiendhunter bug, and 6-item Varus (18-25 to 18-35)', async () => {
+		const { damageSource: hex } = await setupDamagePair(
+			fixture,
+			'Varus',
+			{
+				...varusBase,
+				items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.hexoptics, ITEMS_BY_NAME.recurveBow],
+				internalItemData: { ...seething4(), magnification: 500, arcaneAim: 0 } satisfies IInternalItemDataOf<'guinsoo' | 'hexoptics'>,
+			},
+			'TargetDummy',
+		);
+		assertBasicAttackDamage(hex, { floor: { physical: 236, magic: 30 }, round: { total: 267 } }, '18-25 Hexoptics + Recurve normal');
+		assertItemDamage(hex, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { floor: 45, round: 45 }, '18-25 Hexoptics + Recurve phantom');
+		assertRoundedHit(hex.basicAttackVars.value.normal.total + phantomVars(hex).normal, { floor: 311 }, hex, '18-25 Hexoptics + Recurve total');
+
+		const { damageSource: noGuinsooCrit } = await setupDamagePair(
+			fixture,
+			'Varus',
+			{ ...varusBase, items: [ITEMS_BY_NAME.witsEnd, ITEMS_BY_NAME.muramana, ITEMS_BY_NAME.infinityEdge, ITEMS_BY_NAME.cloakOfAgility, ITEMS_BY_NAME.cloakOfAgility, ITEMS_BY_NAME.cloakOfAgility] },
+			'TargetDummy',
+			randuinDummy,
+		);
+		assertBasicAttackDamage(noGuinsooCrit, { floor: { physical: 255, magic: 45, total: 300 } }, "18-26 Wit's + Muramana crit vs Randuin", 'crit');
+
+		const { damageSource: guinsooWitsCrit } = await setupDamagePair(
+			fixture,
+			'Varus',
+			{
+				...varusBase,
+				items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.witsEnd, ITEMS_BY_NAME.infinityEdge, ITEMS_BY_NAME.cloakOfAgility, ITEMS_BY_NAME.cloakOfAgility, ITEMS_BY_NAME.cloakOfAgility],
+				internalItemData: seething4(),
+			},
+			'TargetDummy',
+			randuinDummy,
+		);
+		assertBasicAttackDamage(guinsooWitsCrit, { floor: { physical: 204, magic: 66, total: 270 } }, "18-27 Guinsoo + Wit's crit vs Randuin", 'crit');
+		assertRoundedHit(phantomVars(guinsooWitsCrit).crit, { floor: 66, round: 66 }, guinsooWitsCrit, "18-27 Guinsoo + Wit's phantom crit");
+		assertRoundedHit(guinsooWitsCrit.basicAttackVars.value.crit.total + phantomVars(guinsooWitsCrit).crit, { floor: 336 }, guinsooWitsCrit, '18-27 crit phantom total');
+
+		const { damageSource: sfCritRanduin } = await setupDamagePair(
+			fixture,
+			'Varus',
+			{
+				...varusBase,
+				items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.shadowflame, ITEMS_BY_NAME.infinityEdge, ITEMS_BY_NAME.cloakOfAgility, ITEMS_BY_NAME.cloakOfAgility, ITEMS_BY_NAME.cloakOfAgility],
+				internalItemData: seething4(),
+			},
+			'TargetDummy',
+			{ ...randuinDummy, currentHealth: 400 },
+		);
+		assertBasicAttackDamage(sfCritRanduin, { floor: { physical: 204 }, round: { magic: 25 } }, '18-28 Shadowflame + IE crit vs Randuin', 'crit');
+		assertRoundedHit(phantomVars(sfCritRanduin).crit, { round: 25 }, sfCritRanduin, '18-28 phantom crit');
+
+		const { damageSource: fhNonCrit } = await setupDamagePair(
+			fixture,
+			'Varus',
+			{ ...varusBase, items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.fiendhunterBolts], internalItemData: { ...seething4(), oBarrage: 1 } satisfies IInternalItemDataOf<'guinsoo' | 'fiendhunterBolts'> },
+			'TargetDummy',
+		);
+		const fhNormalTotal = fhNonCrit.basicAttackVars.value.normal.total;
+		const fhCritTotal = fhNonCrit.basicAttackVars.value.crit.total;
+		assert.ok(Math.abs(fhNonCrit.basicAttackVars.value.normal.dps - ((2 * fhNormalTotal + 353.6) / 3) * fhNonCrit.stats.value.total.attackSpeed) < 1e-9, '18-29 Fiendhunter normal DPS');
+		assert.ok(Math.abs(fhNonCrit.basicAttackVars.value.crit.dps - ((2 * fhCritTotal + 353.6) / 3) * fhNonCrit.stats.value.total.attackSpeed) < 1e-9, '18-29b Fiendhunter crit DPS');
+
+		const sixItems = [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.infinityEdge, ITEMS_BY_NAME.witsEnd, ITEMS_BY_NAME.nashorsTooth, ITEMS_BY_NAME.botrk, ITEMS_BY_NAME.muramana];
+		const { damageSource: sixRanduin, damageTarget: sixRanduinTarget } = await setupDamagePair(fixture, 'Varus', { ...varusW5Base, items: sixItems, internalItemData: seething4() }, 'TargetDummy', randuinDummy);
+		assertBasicAttackDamage(sixRanduin, { floor: { physical: 252, magic: 211, total: 463 }, round: { total: 464 } }, '18-32 6-item non-crit vs Randuin');
+		const phNonCrit6 = phantomVars(sixRanduin).normal;
+		assertRoundedHit(phNonCrit6, { round: 272 }, sixRanduin, '18-32 6-item non-crit phantom');
+		sixRanduinTarget.currentHealth.value = 1350 - phNonCrit6;
+		assertBasicAttackDamage(sixRanduin, { floor: { physical: 243, magic: 211 }, round: { total: 455 } }, '18-32 6-item arrow after phantom');
+		assert.strictEqual(Math.floor(phNonCrit6 + sixRanduin.basicAttackVars.value.normal.total), 726, '18-32 total HP lost');
+
+		sixRanduinTarget.currentHealth.value = 1350;
+		assertBasicAttackDamage(sixRanduin, { floor: { magic: 202, total: 568 }, round: { physical: 366 } }, '18-33 6-item crit vs Randuin', 'crit');
+		const phCrit6 = phantomVars(sixRanduin).crit;
+		assertRoundedHit(phCrit6, { floor: 258 }, sixRanduin, '18-33 6-item crit phantom');
+		sixRanduinTarget.currentHealth.value = 1350 - phCrit6;
+		assertBasicAttackDamage(sixRanduin, { floor: { magic: 202 }, round: { physical: 357 } }, '18-33 6-item crit arrow after phantom', 'crit');
+		assert.strictEqual(Math.floor(phCrit6 + sixRanduin.basicAttackVars.value.crit.total), 817, '18-33 total HP lost');
+
+		const { damageSource: fhRanduin } = await setupDamagePair(
+			fixture,
+			'Varus',
+			{
+				...varusW5Base,
+				items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.fiendhunterBolts, ITEMS_BY_NAME.phantomDancer, ITEMS_BY_NAME.navoriFlickerblade, ITEMS_BY_NAME.runaan],
+				internalItemData: { ...seething4(), oBarrage: 1 } satisfies IInternalItemDataOf<'guinsoo' | 'fiendhunterBolts'>,
+			},
+			'TargetDummy',
+			randuinDummy,
+		);
+		assertBasicAttackDamage(fhRanduin, { floor: { physical: 117, magic: 64, true: 44, total: 225 } }, '18-34 Fiendhunter 100% crit vs Randuin', 'crit');
+		assertRoundedHit(phantomVars(fhRanduin).crit, { floor: 64, round: 64 }, fhRanduin, '18-34 phantom crit');
+		const fh34Crit = fhRanduin.basicAttackVars.value.crit;
+		assert.ok(Math.abs(fh34Crit.dps - ((2 * fh34Crit.total + (fh34Crit.total - fh34Crit.true + phantomVars(fhRanduin).crit)) / 3) * fhRanduin.stats.value.total.attackSpeed) < 1e-9, '18-34 crit DPS');
+
+		const { damageSource: fhIeRanduin } = await setupDamagePair(
+			fixture,
+			'Varus',
+			{
+				...varusW5Base,
+				items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.fiendhunterBolts, ITEMS_BY_NAME.infinityEdge, ITEMS_BY_NAME.phantomDancer, ITEMS_BY_NAME.navoriFlickerblade],
+				internalItemData: { ...seething4(), oBarrage: 1 } satisfies IInternalItemDataOf<'guinsoo' | 'fiendhunterBolts'>,
+			},
+			'TargetDummy',
+			randuinDummy,
+		);
+		assertBasicAttackDamage(fhIeRanduin, { floor: { physical: 204, magic: 79, true: 76, total: 359 } }, '18-35 Fiendhunter + IE 100% crit vs Randuin', 'crit');
+		assertRoundedHit(phantomVars(fhIeRanduin).crit, { floor: 79, round: 79 }, fhIeRanduin, '18-35 phantom crit');
+		const fh35Crit = fhIeRanduin.basicAttackVars.value.crit;
+		assert.ok(Math.abs(fh35Crit.dps - ((2 * fh35Crit.total + (fh35Crit.total - fh35Crit.true + phantomVars(fhIeRanduin).crit)) / 3) * fhIeRanduin.stats.value.total.attackSpeed) < 1e-9, '18-35 crit DPS');
+	});
+
+	await t.test('Block 19 | Warwick passive, R 4th on-hit, and melee BotRK (19-0 to 19-8)', async () => {
+		const belts5 = [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.giantsBelt, ITEMS_BY_NAME.giantsBelt, ITEMS_BY_NAME.giantsBelt, ITEMS_BY_NAME.giantsBelt, ITEMS_BY_NAME.giantsBelt];
+		const wwBase: IOverrides<'Warwick'> = {
+			level: 18,
+			abilityLevels: { q: 1, w: 1, e: 1, r: 3 },
+			runes: { shards: nonAdaptiveShards },
+		};
+		const { damageSource: ww0 } = await setupDamagePair(fixture, 'Warwick', { ...wwBase, items: belts5, internalItemData: seething0() }, 'TargetDummy', dummy5k);
+		assertBasicAttackDamage(ww0, { floor: { physical: 137, magic: 92 }, round: { total: 230 } }, '19-0 WW normal');
+		assertItemDamage(ww0, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { floor: 92, round: 93 }, '19-0 WW phantom');
+		assert.strictEqual(Math.ceil(5000 - (abilityVar(ww0, 'r', 'DamageCumulative') + abilityVar(ww0, 'r', 'TotalOnHitDamage'))), 4148, '19-2 WW R 0 stacks');
+
+		(ww0.internalItemData.value as IInternalItemDataOf<'guinsoo'>).seething = 4;
+		assert.strictEqual(Math.ceil(5000 - (abilityVar(ww0, 'r', 'DamageCumulative') + abilityVar(ww0, 'r', 'TotalOnHitDamage'))), 4055, '19-3/19-4 WW R 4 stacks');
+
+		const belts4Botrk = [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.botrk, ITEMS_BY_NAME.giantsBelt, ITEMS_BY_NAME.giantsBelt, ITEMS_BY_NAME.giantsBelt, ITEMS_BY_NAME.giantsBelt];
+		const { damageSource: wwBotrk, damageTarget: wwBotrkTarget } = await setupDamagePair(fixture, 'Warwick', { ...wwBase, items: belts4Botrk, internalItemData: seething4() }, 'TargetDummy', dummy5k);
+		assertBasicAttackDamage(wwBotrk, { floor: { physical: 627, magic: 98 }, round: { total: 726 } }, '19-8 melee BotRK main hit');
+		wwBotrkTarget.currentHealth.value = 5000 - wwBotrk.basicAttackVars.value.normal.total;
+		assert.strictEqual(Math.ceil(wwBotrkTarget.currentHealth.value), 4274, '19-8 HP after main hit');
+		assertItemDamage(wwBotrk, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { floor: 483, round: 483 }, '19-8 melee BotRK phantom hit');
+		assert.strictEqual(Math.ceil(wwBotrkTarget.currentHealth.value - phantomVars(wwBotrk).normal), 3791, '19-8 final HP');
+	});
+
+	await t.test('Block 20 | Lulu Pix excluded from Phantom Hit (20-0)', async () => {
+		const { damageSource: lulu } = await setupDamagePair(fixture, 'Lulu', { level: 18, runes: { shards: nonAdaptiveShards }, internalData: { applyE: 1 }, items: [ITEMS_BY_NAME.guinsoo], internalItemData: seething4() }, 'TargetDummy');
+		assertBasicAttackDamage(lulu, { floor: { physical: 121, total: 272 } }, '20-0 Lulu normal');
+		assertItemDamage(lulu, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { floor: 30, round: 30 }, '20-0 Lulu phantom excludes Pix');
+		assertRoundedHit(lulu.basicAttackVars.value.normal.total + phantomVars(lulu).normal, { floor: 302 }, lulu, '20-0 Lulu phantom total');
+	});
+
+	await t.test('Block 21 | Senna passive doubling, Mist rip, and Randuin crit cut (21-0, 21-1)', async () => {
+		const { damageSource: senna, damageTarget: sennaTarget } = await setupDamagePair(
+			fixture,
+			'Senna',
+			{ level: 18, runes: { shards: nonAdaptiveShards }, internalData: { passiveStacks: 0, passiveStealTargetMS: 0 }, items: [ITEMS_BY_NAME.guinsoo], internalItemData: seething4() },
+			'TargetDummy',
+		);
+		assertBasicAttackDamage(senna, { floor: { physical: 96, magic: 30, total: 126 }, round: { total: 126 } }, '21-0a 0 souls normal');
+		sennaTarget.currentHealth.value = 1000 - senna.basicAttackVars.value.normal.total;
+		const siphon0 = (1000 - senna.basicAttackVars.value.normal.total) * 0.1;
+		assertRoundedHit(phantomVars(senna).normal + siphon0, { floor: 133, round: 133 }, senna, '21-0b 0 souls phantom + siphon');
+		assertRoundedHit(senna.basicAttackVars.value.normal.total + phantomVars(senna).normal + siphon0, { floor: 259 }, senna, '21-0b total');
+
+		senna.internalData.value.passiveStacks = 1;
+		sennaTarget.currentHealth.value = 1000;
+		assertBasicAttackDamage(senna, { floor: { physical: 96, magic: 30, total: 126 }, round: { total: 127 } }, '21-0c 1 soul normal');
+		senna.internalData.value.passiveStacks = 2;
+		assertBasicAttackDamage(senna, { floor: { physical: 97, magic: 30, total: 127 }, round: { total: 128 } }, '21-0e 2 souls normal');
+
+		const { damageSource: sennaRanduin, damageTarget: sennaRanduinTarget } = await setupDamagePair(
+			fixture,
+			'Senna',
+			{
+				level: 18,
+				runes: { shards: nonAdaptiveShards },
+				internalData: { passiveStacks: 2, passiveStealTargetMS: 0 },
+				items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.infinityEdge, ITEMS_BY_NAME.cloakOfAgility, ITEMS_BY_NAME.cloakOfAgility, ITEMS_BY_NAME.cloakOfAgility, ITEMS_BY_NAME.cloakOfAgility],
+				internalItemData: seething4(),
+			},
+			'TargetDummy',
+			randuinDummy,
+		);
+		assertBasicAttackDamage(sennaRanduin, { floor: { magic: 21, total: 147 }, round: { physical: 127 } }, '21-1a 2 souls crit vs Randuin', 'crit');
+		const rem2 = 1350 - sennaRanduin.basicAttackVars.value.crit.total;
+		const siphon2 = (rem2 * 0.1) / 1.75;
+		sennaRanduinTarget.currentHealth.value = rem2;
+		assertRoundedHit(phantomVars(sennaRanduin).crit + siphon2, { floor: 102 }, sennaRanduin, '21-1b 2 souls phantom crit + uncut siphon');
+		assertRoundedHit(sennaRanduin.basicAttackVars.value.crit.total + phantomVars(sennaRanduin).crit + siphon2, { floor: 249 }, sennaRanduin, '21-1b total');
+		sennaRanduin.internalData.value.passiveStacks = 3;
+		assertBasicAttackDamage(sennaRanduin, { floor: { magic: 21, total: 148 }, round: { physical: 127 } }, '21-1c 3 souls crit vs Randuin', 'crit');
+		sennaRanduin.internalData.value.passiveStacks = 4;
+		assertBasicAttackDamage(sennaRanduin, { floor: { magic: 21, total: 148 }, round: { physical: 128 } }, '21-1e 4 souls crit vs Randuin', 'crit');
+	});
+
+	await t.test('Block 22 | Corki passive unchanged and Fiendhunter bug on Phantom Hit (22-0, 22-1, 22-1a)', async () => {
+		const { damageSource: corki } = await setupDamagePair(fixture, 'Corki', { level: 18, runes: { shards: nonAdaptiveShards }, items: [ITEMS_BY_NAME.guinsoo], internalItemData: seething4() }, 'TargetDummy');
+		assertBasicAttackDamage(corki, { floor: { physical: 124, magic: 30, true: 24, total: 179 }, round: { total: 179 } }, '22-0 Corki normal');
+		assertItemDamage(corki, ITEM_NAME_TO_ID.guinsoo, 'ThirdAttackOnHit', { floor: 30, round: 30 }, '22-0 Corki phantom');
+		assertRoundedHit(corki.basicAttackVars.value.normal.total + phantomVars(corki).normal, { floor: 209 }, corki, '22-0 Corki total');
+
+		const { damageSource: corkiFh } = await setupDamagePair(
+			fixture,
+			'Corki',
+			{
+				level: 18,
+				runes: { shards: nonAdaptiveShards },
+				items: [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.fiendhunterBolts, ITEMS_BY_NAME.infinityEdge, ITEMS_BY_NAME.phantomDancer, ITEMS_BY_NAME.navoriFlickerblade],
+				internalItemData: { seething: 4, oBarrage: 0 } satisfies IInternalItemDataOf<'guinsoo' | 'fiendhunterBolts'>,
+			},
+			'TargetDummy',
+		);
+		assertBasicAttackDamage(corkiFh, { floor: { magic: 30, total: 580 }, round: { physical: 459, true: 92, total: 581 } }, '22-1 Corki crit no Opening Barrage', 'crit');
+		assertRoundedHit(corkiFh.basicAttackVars.value.crit.total + phantomVars(corkiFh).crit, { floor: 610 }, corkiFh, '22-1 Corki phantom total');
+
+		(corkiFh.internalItemData.value as IInternalItemDataOf<'fiendhunterBolts'>).oBarrage = 1;
+		assertBasicAttackDamage(corkiFh, { floor: { magic: 30, total: 649 }, round: { physical: 459, true: 161, total: 649 } }, '22-1a.0 Corki Opening Barrage crit', 'crit');
+		assert.ok(
+			Math.abs(corkiFh.basicAttackVars.value.crit.dps - ((2 * (458.85 + 30 + 91.77 + 68.8275) + (458.85 + 60 + 91.77)) / 3) * corkiFh.stats.value.total.attackSpeed) < 1e-6,
+			'22-1a Corki crit DPS reflects lost Fiendhunter true damage on Phantom Hit',
+		);
+	});
+});

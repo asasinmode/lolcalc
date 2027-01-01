@@ -41,10 +41,6 @@ Universal target damage amplifiers (tested with Bloodsong) apply `0x` to the bon
 
 Casting R with Fiendhunter Bolts around Fiora's E produces cast-order-dependent behavior: `R -> E -> E1 -> E2` consistently crits E2 for `200%` + `15%` true damage without consuming a stack on E1 (`100%` AD); `E -> E1 -> R -> E2` rolls either `160%` or `200%` + `15%` true damage; `E -> R -> E1 -> E2` hits E1 for `80%` AD and E2 for either `160%` or `200%` + `15%` true damage.
 
-### Ivern W (`Brushmaker`) & Lulu Passive (`Pix`) Killing-Blow Transfer (Patch 26.24, Modeled)
-
-When granted to an ally, raw base damage always scales live from the caster's stats, and the caster owns `100%` of the proc's damage multipliers and magic penetration on non-killing hits. On a killing blow (including hits against a `0 HP` practice dummy), `100%` of damage multipliers and magic penetration transfer to the attacking ally, even when the ally's multipliers are lower than the caster's.
-
 ### Jayce R (`Transform: Mercury Hammer`, Modeled)
 
 The bonus armor and magic resist granted in melee form exclude a portion of bonus AD (including adaptive force shards and part of Overlord's Bloodmail Retribution) compared to what a plain bonus-AD formula predicts.

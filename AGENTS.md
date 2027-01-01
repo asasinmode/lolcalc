@@ -28,15 +28,15 @@ Monorepo for [lolcalc.app](https://lolcalc.app), a League of Legends build-compa
 
 ## Read before touching an area
 
-| Area                                                                       | Read first                                                                                                        |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `DamageSource`, `isResultsCopy`, serialization, CI/release workflows       | [.agents/architecture.md](.agents/architecture.md)                                                                |
-| Champion, item, effect, or dragon specifics                                | [.agents/specifics.md](.agents/specifics.md)                                                                      |
-| `@lolcalc/website` UI, Vapor mode, config elements, styling, typecheck     | [.agents/website.md](.agents/website.md)                                                                          |
-| Tests, patch fixtures, `updateData.ts`, and `scripts/agent/` tools         | [.agents/testing-and-data.md](.agents/testing-and-data.md), [scripts/agent/README.md](scripts/agent/README.md)    |
-| General damage or heal/shield pipelines                                    | [damage.md](packages/core/docs/damage.md), [heal_shield.md](packages/core/docs/heal_shield.md)                    |
-| Verified quirks for a specific champion or bespoke item                    | [special_mechanics.md](packages/core/docs/special_mechanics.md) (search/read only the relevant section on demand) |
-| Designing/analyzing/folding in-game mechanics tests (`remaining_tests.md`) | [.agents/skills/game-mechanics-testing/SKILL.md](.agents/skills/game-mechanics-testing/SKILL.md)                  |
+| Area                                                                       | Read first                                                                                                                                               |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DamageSource`, `isResultsCopy`, serialization, CI/release workflows       | [.agents/architecture.md](.agents/architecture.md)                                                                                                       |
+| Champion, item, effect, or dragon specifics                                | [.agents/specifics.md](.agents/specifics.md)                                                                                                             |
+| `@lolcalc/website` UI, Vapor mode, config elements, styling, typecheck     | [.agents/website.md](.agents/website.md)                                                                                                                 |
+| Tests, patch fixtures, `updateData.ts`, and `scripts/agent/` tools         | [.agents/testing-and-data.md](.agents/testing-and-data.md), [scripts/agent/README.md](scripts/agent/README.md)                                           |
+| General damage or heal/shield pipelines                                    | [damage.md](packages/core/docs/damage.md), [heal_shield.md](packages/core/docs/heal_shield.md)                                                           |
+| Verified quirks for a specific champion or bespoke item                    | [special_mechanics.md](packages/core/docs/special_mechanics.md) (search/read only the relevant section on demand), [bugs.md](packages/core/docs/bugs.md) |
+| Designing/analyzing/folding in-game mechanics tests (`remaining_tests.md`) | [.agents/skills/game-mechanics-testing/SKILL.md](.agents/skills/game-mechanics-testing/SKILL.md)                                                         |
 
 ## Verifying
 

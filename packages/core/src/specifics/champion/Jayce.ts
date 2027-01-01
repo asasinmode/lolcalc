@@ -158,6 +158,7 @@ export default {
 			) {
 				const { q, w, e } = self.abilityVariantsIndexes.value;
 				if (!(q & w & e)) {
+					/* bug/unexpected check docs/bugs.md; excluded bonus AD in melee resists */
 					/* i really dislike the whole `baseAdRatio` business going on and getting the bloodmail value for it but the jayce resists seem really weird and i can't come up with anything better, the `bonusAD` below was mostly guessed at by an llm until tests passed */
 					const usedBloodmailRetribution = totalPreMultipliersStats.attackDamage * (pipeline.bloodmailRetributionPercentage ?? 0);
 					const usedTotalAD = totalPreMultipliersStats.attackDamage + (dragonStats.attackDamage ?? 0) + usedBloodmailRetribution;

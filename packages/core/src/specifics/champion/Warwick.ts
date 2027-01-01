@@ -134,7 +134,7 @@ export default {
 				},
 				TotalOnHitDamage: {
 					isCustom: true,
-					additionalInfo: `3x the <b>basic attack</b> section's <b>total on-hit</b> plus a single ${linkedFormattedItemImage('krakenSlayer')} proc if present. Similarly to the <var>DamageHeal</var>, in-game the number will be slightly different if any effects that depend on <i>target</i> <scalehealth>health</scalehealth> (like ${linkedFormattedItemImage('botrk')})`,
+					additionalInfo: `3x the <b>basic attack</b> section's <b>total on-hit</b> plus ${linkedFormattedItemImage('krakenSlayer')} proc and ${linkedFormattedItemImage('guinsoo')} passives if present. Similarly to the <var>DamageHeal</var>, in-game the number will be slightly different if any effects that depend on <i>target</i> <scalehealth>health</scalehealth> (like ${linkedFormattedItemImage('botrk')})`,
 				},
 			},
 			uninteresting: ['RDuration'],

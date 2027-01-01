@@ -222,12 +222,11 @@ export function sourceDamageIOVars(self: DamageSource, target: DamageSource | un
 }
 
 export interface IBasicAttackVarsOptions {
-	/** when `true`, externally granted on-hit effects (e.g. Lulu Pix, Ivern W) use the attacking ally's (`self`) damage multipliers and penetration instead of the effect caster's (`entry.source`), matching in-game killing-blow credit redirection. Defaults to `false` (caster-owned, matching all non-killing hits). */
+	/** Currently for tests only. When `true`, externally granted on-hit effects (e.g. Lulu Pix, Ivern W) use the attacking ally's (`self`) damage multipliers and penetration instead of the effect caster's (`entry.source`), matching in-game killing-blow credit redirection. */
 	killingBlow?: boolean;
 }
 
 // item on hit
-//   guinsoo
 //   check tiamat items damage
 // champions
 //   sion passive, ashe passive, akshan passive, braum passive, graves passive, irelia passive, jinx Q, locke passive, orianna passive, rell passive, tahm kench passive, volibear passive, ekko W, elise passive
@@ -290,10 +289,17 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 	let selfOnHitPreResistMagic = 0;
 	let externalAmumuCurseTrueDamage = 0;
 	const normalForcedMult = hookVars.normalForcedCritMultiplier;
+	const phantomEveryN = hookVars.phantomHitEveryNAttacks;
 	let boltOnHitTotal = 0;
 	let boltCritOnHitTotal = 0;
 	let boltSelfOnHitPreResistMagic = 0;
 	let boltExternalAmumuCurseTrueDamage = 0;
+	let phantomRawTotal = 0;
+	let phantomNonCritOnHitTotal = 0;
+	let phantomNormalOnHitTotal = 0;
+	let phantomCritOnHitTotal = 0;
+	let phantomSelfOnHitPreResistMagic = 0;
+	let phantomExternalAmumuCurseTrueDamage = 0;
 	let periodicRawPerAttack = 0;
 	let periodicOnHitPerAttack = 0;
 	let periodicNormalOnHitPerAttack = 0;
@@ -308,6 +314,8 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 		dps: 0,
 		boltTotal: 0,
 		boltCritTotal: 0,
+		phantomHitTotal: 0,
+		phantomHitCritTotal: 0,
 		periodicTotal: 0,
 	};
 
@@ -325,11 +333,17 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 				if (!entry.primaryTargetOnly) {
 					boltSelfOnHitPreResistMagic += preResist;
 				}
+				if (!entry.noPhantomHit) {
+					phantomSelfOnHitPreResistMagic += preResist;
+				}
 			} else if (preResist > 0) {
 				const externalCurse = calculateAmumuCurse(preResist, entrySource);
 				externalAmumuCurseTrueDamage += externalCurse;
 				if (!entry.primaryTargetOnly) {
 					boltExternalAmumuCurseTrueDamage += externalCurse;
+				}
+				if (!entry.noPhantomHit) {
+					phantomExternalAmumuCurseTrueDamage += externalCurse;
 				}
 			}
 		} else {
@@ -338,10 +352,11 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 		const critEntryDamage = entry.affectedByCritDamageReduction ? calculateModifiedDamage(entry.value, entry.type, entrySource, target, { ...modifyMeta, isNativeCrit: true }) : entryDamage;
 		const normalEntryDamage = normalForcedMult !== undefined ? critEntryDamage : entryDamage;
 		if (everyN && everyN > 1) {
-			periodicRawPerAttack += entry.value / everyN;
-			periodicOnHitPerAttack += entryDamage / everyN;
-			periodicNormalOnHitPerAttack += normalEntryDamage / everyN;
-			periodicCritOnHitPerAttack += critEntryDamage / everyN;
+			const phantomPeriodicMult = phantomEveryN && phantomEveryN > 0 && !entry.noPhantomHit ? 1 + 1 / phantomEveryN : 1;
+			periodicRawPerAttack += (entry.value / everyN) * phantomPeriodicMult;
+			periodicOnHitPerAttack += (entryDamage / everyN) * phantomPeriodicMult;
+			periodicNormalOnHitPerAttack += (normalEntryDamage / everyN) * phantomPeriodicMult;
+			periodicCritOnHitPerAttack += (critEntryDamage / everyN) * phantomPeriodicMult;
 		} else {
 			raw[entry.type] += entry.value;
 			onHit[entry.type] += entryDamage;
@@ -351,6 +366,12 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 				boltOnHitTotal += entryDamage;
 				boltCritOnHitTotal += critEntryDamage;
 			}
+			if (!entry.noPhantomHit) {
+				phantomRawTotal += entry.value;
+				phantomNonCritOnHitTotal += entryDamage;
+				phantomNormalOnHitTotal += normalEntryDamage;
+				phantomCritOnHitTotal += critEntryDamage;
+			}
 		}
 	}
 
@@ -358,14 +379,15 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 		raw.true += rawAttackPhysical * attackBonusTrueRatio;
 	}
 
-	finalizeHit(raw, periodicRawPerAttack);
-
 	const normalModifyMeta: IVariableModifyMeta = normalForcedMult !== undefined ? { source: 'basicAttack', isNativeCrit: true } : { source: 'basicAttack' };
 	const critModifyMeta: IVariableModifyMeta = { source: 'basicAttack', isNativeCrit: true };
 	const needStage2Out = attackBonusTrueRatio > 0;
 	const needMagicOut = amumuCurseRatio > 0;
 	const stage2Opts = needStage2Out ? sharedOutOpts : undefined;
 	const magicOpts = needMagicOut ? sharedOutOpts : undefined;
+	const evalPhantomNormalForced = phantomEveryN !== undefined && phantomEveryN > 0 && hookVars.phantomHitNormalForcedCritMultiplier !== undefined && hookVars.phantomHitNormalForcedCritMultiplier !== normalForcedMult;
+	const phantomNormalForcedMult = evalPhantomNormalForced ? hookVars.phantomHitNormalForcedCritMultiplier : undefined;
+	const phantomNormalModifyMeta: IVariableModifyMeta = { source: 'basicAttack', isNativeCrit: true };
 	let attackNormalPhysical = 0;
 	let attackCritPhysical = 0;
 	let attackNormalMagic = 0;
@@ -375,6 +397,10 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 	let attackCritBonusTrue = 0;
 	let attackNormalPreResistMagic = 0;
 	let attackCritPreResistMagic = 0;
+	let phantomAttackNormalPhysical = 0;
+	let phantomAttackNormalMagic = 0;
+	let phantomAttackNormalBonusTrue = 0;
+	let phantomAttackNormalPreResistMagic = 0;
 
 	for (const hit of attackHits) {
 		const normalPhysicalRaw = normalForcedMult !== undefined ? hit.physical * totalStats.critDamageMultiplier * normalForcedMult : hit.physical;
@@ -403,6 +429,25 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 		if (needMagicOut) {
 			attackCritPreResistMagic += sharedOut.preResistDamage ?? 0;
 		}
+		if (phantomNormalForcedMult !== undefined) {
+			/* bug/unexpected check docs/bugs.md; Fiendhunter non-crit mult on Phantom Hit */
+			const phantomPhysicalRaw = hit.physical * totalStats.critDamageMultiplier * phantomNormalForcedMult;
+			const phantomMagicRaw = hit.magic * totalStats.critDamageMultiplier * phantomNormalForcedMult;
+			if (needStage2Out) {
+				sharedOut.stage2Damage = undefined;
+			}
+			phantomAttackNormalPhysical += calculateModifiedDamage(phantomPhysicalRaw, VariableType.physical, self, target, phantomNormalModifyMeta, stage2Opts);
+			if (needStage2Out) {
+				phantomAttackNormalBonusTrue += (sharedOut.stage2Damage ?? 0) * attackBonusTrueRatio;
+			}
+			if (needMagicOut) {
+				sharedOut.preResistDamage = undefined;
+			}
+			phantomAttackNormalMagic += calculateModifiedDamage(phantomMagicRaw, VariableType.magic, self, target, phantomNormalModifyMeta, magicOpts);
+			if (needMagicOut) {
+				phantomAttackNormalPreResistMagic += sharedOut.preResistDamage ?? 0;
+			}
+		}
 		attackTrue += calculateModifiedDamage(hit.true, VariableType.true, self, target, { source: 'basicAttack' });
 	}
 
@@ -415,10 +460,20 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 	attackCritBonusTrue /= hitCount;
 	attackNormalPreResistMagic /= hitCount;
 	attackCritPreResistMagic /= hitCount;
+	phantomAttackNormalPhysical /= hitCount;
+	phantomAttackNormalMagic /= hitCount;
+	phantomAttackNormalBonusTrue /= hitCount;
+	phantomAttackNormalPreResistMagic /= hitCount;
 
 	let extraCritTrue = 0;
+	let skippedExtraCritTrue = 0;
 	for (const entry of hookVars.critBonusTrueDamage) {
-		extraCritTrue += calculateModifiedDamage(entry.value, VariableType.true, self, target, { source: 'item', ...entry.modifyMeta });
+		const dmg = calculateModifiedDamage(entry.value, VariableType.true, self, target, { source: 'item', ...entry.modifyMeta });
+		extraCritTrue += dmg;
+		/* bug/unexpected check docs/bugs.md; Fiendhunter bonus true damage skipped on Phantom Hit */
+		if (entry.skippedOnPhantomHit) {
+			skippedExtraCritTrue += dmg;
+		}
 	}
 
 	/* should be turned into hooks like `basicAttackHooks.value.postResists` if more things need to be put in different spots of this function */
@@ -429,8 +484,24 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 	const normalAmumuCurse = selfNormalAmumuCurse + externalAmumuCurseTrueDamage;
 	const critAmumuCurse = selfCritAmumuCurse + externalAmumuCurseTrueDamage;
 	const boltSelfAmumuCurseTrueDamage = boltSelfOnHitPreResistMagic === selfNormalPreResistMagic ? selfNormalAmumuCurse : calculateAmumuCurse(boltSelfOnHitPreResistMagic, self);
+	const phantomSelfAmumuCurseTrueDamage = phantomSelfOnHitPreResistMagic === selfNormalPreResistMagic ? selfNormalAmumuCurse : calculateAmumuCurse(phantomSelfOnHitPreResistMagic, self);
+	const phantomAmumuCurse = phantomSelfAmumuCurseTrueDamage + phantomExternalAmumuCurseTrueDamage;
+	const phantomHitNonCritTotal = phantomNonCritOnHitTotal + phantomAmumuCurse;
+	const phantomHitNormalTotal = phantomNormalOnHitTotal + phantomAmumuCurse;
+	const phantomHitCritTotal = phantomCritOnHitTotal + phantomAmumuCurse;
 	onHit.boltTotal = boltOnHitTotal + boltSelfAmumuCurseTrueDamage + boltExternalAmumuCurseTrueDamage;
 	onHit.boltCritTotal = boltCritOnHitTotal + boltSelfAmumuCurseTrueDamage + boltExternalAmumuCurseTrueDamage;
+	onHit.phantomHitTotal = phantomHitNormalTotal;
+	onHit.phantomHitCritTotal = phantomHitCritTotal;
+
+	if (phantomEveryN && phantomEveryN > 0) {
+		periodicRawPerAttack += phantomRawTotal / phantomEveryN;
+		periodicOnHitPerAttack += phantomHitNonCritTotal / phantomEveryN;
+		periodicNormalOnHitPerAttack += phantomHitNormalTotal / phantomEveryN;
+		periodicCritOnHitPerAttack += phantomHitCritTotal / phantomEveryN;
+	}
+
+	finalizeHit(raw, periodicRawPerAttack);
 
 	const normal: IBasicAttackVars['normal'] = {
 		physical: attackNormalPhysical + normalOnHit.physical,
@@ -456,10 +527,17 @@ export function sourceDamageBasicAttackVars(self: DamageSource, options?: IBasic
 		dps: 0,
 	};
 
-	const periodicAverageOnHitPerAttack = periodicNormalOnHitPerAttack * (1 - totalStats.critChance) + periodicCritOnHitPerAttack * totalStats.critChance;
-	finalizeHit(normal, periodicNormalOnHitPerAttack);
-	finalizeHit(crit, periodicCritOnHitPerAttack);
-	finalizeHit(average, periodicAverageOnHitPerAttack);
+	let normalDpsExtra = periodicNormalOnHitPerAttack;
+	if (phantomEveryN && phantomEveryN > 0 && phantomNormalForcedMult !== undefined) {
+		const phantomCurseDelta = calculateAmumuCurse(phantomAttackNormalPreResistMagic + selfOnHitPreResistMagic, self) - selfNormalAmumuCurse;
+		const phantomNormalAttackDelta = phantomAttackNormalPhysical - attackNormalPhysical + (phantomAttackNormalMagic - attackNormalMagic) + (phantomAttackNormalBonusTrue - attackNormalBonusTrue) + phantomCurseDelta;
+		normalDpsExtra += phantomNormalAttackDelta / phantomEveryN;
+	}
+	const critDpsExtra = periodicCritOnHitPerAttack - (phantomEveryN && phantomEveryN > 0 ? skippedExtraCritTrue / phantomEveryN : 0);
+	const averageDpsExtra = normalDpsExtra * (1 - totalStats.critChance) + critDpsExtra * totalStats.critChance;
+	finalizeHit(normal, normalDpsExtra);
+	finalizeHit(crit, critDpsExtra);
+	finalizeHit(average, averageDpsExtra);
 	onHit.periodicTotal = periodicOnHitPerAttack;
 	finalizeHit(onHit, periodicOnHitPerAttack);
 
@@ -475,6 +553,7 @@ export const IMPLEMENTED_BASIC_ATTACK_THINGS: IGameAbilityId[] = [
 	GameAbilityId.build(AbilityType.item, ITEM_NAME_TO_ID.terminus),
 	GameAbilityId.build(AbilityType.item, ITEM_NAME_TO_ID.ardentCenser),
 	GameAbilityId.build(AbilityType.item, ITEM_NAME_TO_ID.recurveBow),
+	GameAbilityId.build(AbilityType.item, ITEM_NAME_TO_ID.guinsoo),
 	GameAbilityId.build(AbilityType.item, ITEM_NAME_TO_ID.fiendhunterBolts),
 	GameAbilityId.build(AbilityType.champion, 'Ivern', 'w', 0),
 	GameAbilityId.build(AbilityType.champion, 'Lulu', 'passive', 0),
