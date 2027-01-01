@@ -2758,6 +2758,24 @@ test("Guinsoo's Rageblade (Blocks 18-22)", async (t) => {
 
 		const belts4Botrk = [ITEMS_BY_NAME.guinsoo, ITEMS_BY_NAME.botrk, ITEMS_BY_NAME.giantsBelt, ITEMS_BY_NAME.giantsBelt, ITEMS_BY_NAME.giantsBelt, ITEMS_BY_NAME.giantsBelt];
 		const { damageSource: wwBotrk, damageTarget: wwBotrkTarget } = await setupDamagePair(fixture, 'Warwick', { ...wwBase, items: belts4Botrk, internalItemData: seething4() }, 'TargetDummy', dummy5k);
+
+		/* 19-7: Warwick R ticks (2/9, 1/9, 2/9, 1/9, 2/9, 1/9) interleaved with 3 R on-hits + 1 Phantom Hit (after first 2/9 tick) */
+		const rDmg = abilityVar(wwBotrk, 'r', 'DamageCumulative');
+		const expectedBotrkHits = [450, 387, 337, 279];
+		let botrkIdx = 0;
+		for (const step of ['onHit', 2 / 9, 'phantom', 1 / 9, 'onHit', 2 / 9, 1 / 9, 'onHit', 2 / 9, 1 / 9] as const) {
+			if (step === 'onHit' || step === 'phantom') {
+				const { physical, total } = wwBotrk.basicAttackVars.value.onHit;
+				assertRoundedHit(physical, { floor: expectedBotrkHits[botrkIdx]! }, wwBotrk, `19-7 WW R BotRK proc ${botrkIdx + 1}`);
+				botrkIdx++;
+				wwBotrkTarget.currentHealth.value -= step === 'phantom' ? phantomVars(wwBotrk).normal : total;
+			} else {
+				wwBotrkTarget.currentHealth.value -= rDmg * step;
+			}
+		}
+		assert.strictEqual(Math.ceil(wwBotrkTarget.currentHealth.value), 2510, '19-7 WW R + BotRK final HP');
+
+		wwBotrkTarget.currentHealth.value = 5000;
 		assertBasicAttackDamage(wwBotrk, { floor: { physical: 627, magic: 98 }, round: { total: 726 } }, '19-8 melee BotRK main hit');
 		wwBotrkTarget.currentHealth.value = 5000 - wwBotrk.basicAttackVars.value.normal.total;
 		assert.strictEqual(Math.ceil(wwBotrkTarget.currentHealth.value), 4274, '19-8 HP after main hit');
