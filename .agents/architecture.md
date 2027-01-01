@@ -41,6 +41,6 @@ Configurations serialize into compact URL query strings via `DamageSource.string
 ## CI and release workflows
 
 - `.github/workflows/ci.yml` (`check / check` via `_check.yml`) is required by the `main` branch ruleset before merging PRs. You **MUST NOT** rename the `check` job in `ci.yml` or `_check.yml`, and **MUST NOT** add `paths` filters to `ci.yml`'s `pull_request` trigger (skipped required checks block PR merges).
-- Website builds are gated to website-affecting paths: `deploy.yml` uses `on.push.paths`, and `_check.yml` checks PR changed files via `matchesWebsite`. If you add a new path consumed by `@lolcalc/website`, you **MUST** update both lists in sync.
+- Website builds are gated to website-affecting paths: `deploy.yml` uses `on.push.paths`, and `_check.yml` checks PR changed files in the `website-changes` step. If you add a new path consumed by `@lolcalc/website`, you **MUST** update both lists in sync.
 - Shared Node/pnpm/install setup lives in `.github/actions/setup/action.yml`.
 - `pnpm release` runs `scripts/release.ts` (lockstep version bump via `bumpp`, `pnpm check:release`, `chore: release v<version>` commit, tag, and push). GitHub Pages currently deploys on website-affecting pushes to `main` via `deploy.yml` (planned direction: deploy on tagged releases via `release.yml`).

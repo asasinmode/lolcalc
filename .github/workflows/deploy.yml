@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-    # Keep in sync with `matchesWebsite` in `.github/workflows/_check.yml`.
+    # Keep in sync with the `website-changes` step in `.github/workflows/_check.yml`.
     paths:
       - 'packages/website/**'
       - '!packages/website/README.md'
