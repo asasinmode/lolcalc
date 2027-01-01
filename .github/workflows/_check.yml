@@ -41,58 +41,28 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPOSITORY: ${{ github.repository }}
         run: |
-          node --input-type=module -e '
-            import { appendFileSync } from "node:fs";
-
-            // Keep in sync with `on.push.paths` in `.github/workflows/deploy.yml`.
-            function matchesWebsite(file) {
-              return (
-                (file.startsWith("packages/website/") && file !== "packages/website/README.md") ||
-                file.startsWith("packages/core/src/") ||
-                file.startsWith("packages/data/") ||
-                file.startsWith("packages/shared/src/") ||
-                /^packages\/[^/]+\/package\.json$/.test(file) ||
-                file === "package.json" ||
-                file === "pnpm-lock.yaml" ||
-                file === "pnpm-workspace.yaml" ||
-                file === "tsconfig.json" ||
-                file === ".github/workflows/ci.yml" ||
-                file === ".github/workflows/_check.yml" ||
-                file.startsWith(".github/actions/setup/")
-              );
-            }
-
-            async function run() {
-              const { GH_TOKEN, PR_NUMBER, REPOSITORY, GITHUB_OUTPUT } = process.env;
-              let affected = false;
-              let page = 1;
-              while (true) {
-                const res = await fetch(`https://api.github.com/repos/${REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100&page=${page}`, {
-                  headers: {
-                    Authorization: `Bearer ${GH_TOKEN}`,
-                    Accept: "application/vnd.github+json",
-                  },
-                });
-                if (!res.ok) {
-                  console.warn(`Failed to fetch PR files (${res.status}); building website to be safe.`);
-                  affected = true;
-                  break;
-                }
-                const files = await res.json();
-                if (files.some((f) => matchesWebsite(f.filename) || (f.previous_filename && matchesWebsite(f.previous_filename)))) {
-                  affected = true;
-                  break;
-                }
-                if (files.length < 100) break;
-                page++;
-              }
-              appendFileSync(GITHUB_OUTPUT, `affected=${affected}\n`);
-            }
-
-            run().catch((err) => {
-              console.warn(err);
-              appendFileSync(process.env.GITHUB_OUTPUT, "affected=true\n");
-            });
-          '
+          if ! files=$(gh api --paginate "/repos/${REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[] | .filename, (.previous_filename // empty)'); then
+            echo "Failed to fetch PR files; building website to be safe." >&2
+            echo "affected=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          affected=false
+          # Keep in sync with `on.push.paths` in `.github/workflows/deploy.yml`.
+          while IFS= read -r file; do
+            case "$file" in
+              packages/website/README.md) ;;
+              packages/website/*|packages/core/src/*|packages/data/*|packages/shared/src/*|package.json|pnpm-lock.yaml|pnpm-workspace.yaml|tsconfig.json|.github/workflows/ci.yml|.github/workflows/_check.yml|.github/actions/setup/*)
+                affected=true
+                break
+                ;;
+              packages/*/package.json)
+                if [[ "$file" != packages/*/*/package.json ]]; then
+                  affected=true
+                  break
+                fi
+                ;;
+            esac
+          done <<< "$files"
+          echo "affected=${affected}" >> "$GITHUB_OUTPUT"
       - if: ${{ inputs.build-website && (github.event_name != 'pull_request' || steps.website-changes.outputs.affected == 'true') }}
         run: pnpm --filter @lolcalc/website build
