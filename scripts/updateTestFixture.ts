@@ -101,10 +101,31 @@ function parseArgs(argv: string[]): IParsedArgs {
 	return result;
 }
 
-function stripVariantDisplayFields(ability: IChampionAbility): IChampionAbility {
+const TOOLTIP_COST_RE = /@(?:Base)?Cost@/i;
+const TOOLTIP_COOLDOWN_RE = /@Cooldown@/i;
+const STRINGTABLE_PLACEHOLDER_RE = /\{\{\s*([^}]+?)\s*\}\}/g;
+
+function getVariantTooltipText(variant: IChampionAbility['variants'][number], stringtable: IChampion['stringtable']): string {
+	return [variant.tooltip, variant.tooltipExtended, variant.tooltipExtendedBelowLine]
+		.filter((text): text is string => Boolean(text))
+		.map((text) => text.replace(STRINGTABLE_PLACEHOLDER_RE, (_, key: string) => stringtable[key.toLowerCase()] ?? ''))
+		.join('\n');
+}
+
+function stripVariantDisplayFields(ability: IChampionAbility, stringtable: IChampion['stringtable']): IChampionAbility {
 	return {
 		...ability,
-		variants: ability.variants.map(({ image: _image, mana: _mana, cooldownTime: _cooldownTime, ...rest }) => rest as IChampionAbility['variants'][number]),
+		variants: ability.variants.map((variant) => {
+			const tooltipText = getVariantTooltipText(variant, stringtable);
+			const { image: _image, ...rest } = variant;
+			if (!TOOLTIP_COST_RE.test(tooltipText)) {
+				delete rest.mana;
+			}
+			if (!TOOLTIP_COOLDOWN_RE.test(tooltipText)) {
+				delete rest.cooldownTime;
+			}
+			return rest as IChampionAbility['variants'][number];
+		}),
 	};
 }
 
@@ -134,7 +155,7 @@ async function applyChampion(fixture: IFixtureShape, raw: string): Promise<void>
 			.map((k) => k.trim())
 			.filter(Boolean)) {
 			if (isAbilityKey(key)) {
-				existingAbilities[key] = stripVariantDisplayFields(champion.abilities[key]);
+				existingAbilities[key] = stripVariantDisplayFields(champion.abilities[key], champion.stringtable);
 			} else if (key in champion) {
 				existing[key] = champion[key as keyof IChampion];
 			} else {

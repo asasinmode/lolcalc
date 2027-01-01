@@ -2418,9 +2418,6 @@ function cleanupObject(obj?: unknown, removeType = false): any {
 	if (obj === null || typeof obj !== 'object') {
 		return typeof obj === 'number' ? formatNumber(obj) : obj;
 	}
-	if (Array.isArray(obj)) {
-		return obj.map((v) => cleanupObject(v, removeType));
-	}
 
 	const entries: [string, unknown][] = [];
 	for (const [key, value] of Object.entries(obj)) {
@@ -2439,7 +2436,7 @@ function cleanupObject(obj?: unknown, removeType = false): any {
 
 	const out: Record<string, unknown> = {};
 	for (const [key, value] of entries) {
-		out[key] = cleanupObject(value, removeType);
+		out[key] = Array.isArray(value) ? value.map((v) => cleanupObject(v, removeType)) : cleanupObject(value, removeType);
 	}
 	return out;
 }

@@ -135,6 +135,10 @@ export function findItemMatches(query: string): IItem[] {
 	if (exactName) {
 		return [exactName];
 	}
+	const nameMatches = Object.values(ITEMS).filter((item) => item.name.toLowerCase().includes(lower));
+	if (nameMatches.length) {
+		return nameMatches;
+	}
 	const words = lower
 		.replaceAll(/[^a-z ]/g, '')
 		.split(' ')
