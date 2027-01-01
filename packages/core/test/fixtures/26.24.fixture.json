@@ -60,9 +60,6 @@
 							"name": "Tantrum",
 							"objectName": "Tantrum",
 							"dataKey": "Characters/Amumu/Spells/TantrumAbility/Tantrum",
-							"image": "assets/characters/amumu/hud/icons2d/amumu_e.png",
-							"mana": [35, 35, 35, 35, 35, 35],
-							"cooldownTime": [10, 9, 8, 7, 6, 5, 4],
 							"tooltip": "<spellPassive>Passive:</spellPassive> Amumu takes @DamageReduction@ reduced physical damage. Additionally, when Amumu is hit by an Attack, this Ability's Cooldown is reduced by @CDROnHit@ seconds.<br><br><spellActive>Active:</spellActive> Amumu throws a tantrum, dealing <magicDamage>@TantrumDamage@ magic damage</magicDamage> to nearby enemies.",
 							"tooltipExtendedBelowLine": "<rules>Damage reduction effect can't reduce the damage below @FlatDamageReductionMax*100@%.</rules>",
 							"abilityLevelVars": [
@@ -162,7 +159,6 @@
 							"name": "Crimson Curse",
 							"objectName": "BriarP",
 							"dataKey": "Characters/Briar/Spells/BriarPAbility/BriarP",
-							"image": "assets/characters/briar/hud/icons2d/briarp.png",
 							"tooltip": "{{Spell_BriarP_Tooltip}}",
 							"tooltipExtended": "{{ Spell_BriarP_Tooltip }}<br><rules>Briar <healing>heals</healing> for @PercentOfBleedHealedOnKill*100@% of the remaining bleed damage when a bleeding enemy dies.</rules>",
 							"dataValues": {
@@ -259,8 +255,6 @@
 							"name": "Chilling Scream",
 							"objectName": "BriarE",
 							"dataKey": "Characters/Briar/Spells/BriarEAbility/BriarE",
-							"image": "assets/characters/briar/hud/icons2d/briare.png",
-							"cooldownTime": [16, 16, 16, 16, 16, 16, 16],
 							"tooltip": "<charge>Begin Charging:</charge> Briar removes <keywordMajor>Blood Frenzy</keywordMajor> and gathers energy, gaining @DRPercent@% damage reduction and restoring <healing>@PercentMaxHPHeal@ Health</healing> over 1 second.<br><br><release>Release:</release> Briar unleashes a scream that deals up to <magicDamage>@Damage@ magic damage</magicDamage> based on time charged, and <status>Slows</status> by @SlowPercent*100@% for @SlowDuration@ seconds. When fully charged, the scream <status>Knocks Back</status> enemies, dealing <magicDamage>@WallHitDamage@ magic damage</magicDamage> to those who hit a wall and <status>Stunning</status> them for @WallStunDuration@ seconds.",
 							"abilityLevelVars": [
 								{
@@ -382,7 +376,6 @@
 							"name": "Hextech Munitions",
 							"objectName": "RapidReload",
 							"dataKey": "Characters/Corki/Spells/RapidReloadAbility/RapidReload",
-							"image": "assets/characters/corki/hud/icons2d/corki_rapidreload.png",
 							"tooltip": "Corki's Attacks and <keywordMajor>Spellblades</keywordMajor> deal <trueDamage>@AttackConversion*100@% bonus true damage</trueDamage>.<br>Attacks: <trueDamage>@BasicAttackTOOLTIP@</trueDamage>.<br>Critical Strikes: <trueDamage>@CriticalStrikeTOOLTIP@</trueDamage>.",
 							"dataValues": {
 								"AttackConversion": [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
@@ -422,9 +415,6 @@
 							"name": "Gatling Gun",
 							"objectName": "GGun",
 							"dataKey": "Characters/Corki/Spells/GGunAbility/GGun",
-							"image": "assets/characters/corki/hud/icons2d/corki_gatlinggun.png",
-							"mana": [50, 55, 60, 65, 70, 70],
-							"cooldownTime": [12, 12, 12, 12, 12, 12, 12],
 							"tooltip": "Corki fires a gatling gun in front of him, dealing <physicalDamage>@TotalDamage@ physical damage</physicalDamage> over @SprayDuration@ seconds and shredding up to <scaleArmor>@ShredMax*-1@ Armor</scaleArmor> and <scaleMR>Magic Resist</scaleMR>.",
 							"tooltipExtendedBelowLine": "<rules>The shred lingers for @ShredDuration@ seconds after being hit.</rules>",
 							"abilityLevelVars": [
@@ -505,7 +495,6 @@
 							"name": "Duelist's Dance",
 							"objectName": "FioraPassive",
 							"dataKey": "Characters/Fiora/Spells/FioraPassiveAbility/FioraPassive",
-							"image": "assets/characters/fiora/hud/icons2d/fiora_p.png",
 							"tooltip": "Fiora identifies <keywordMajor>Vitals</keywordMajor> on enemy champions. Hitting this <keywordMajor>Vital</keywordMajor> with an Attack or Ability deals an additional <trueDamage>@PassiveDamageTotal@ max Health true damage</trueDamage>, grants Fiora <speed>@spell.FioraR:PercentMS*100@% Move Speed</speed> decaying over @MovementSpeedDuration@ seconds, and restores <healing>@PassiveHealAmount@ Health</healing>.<br><br>Fiora reveals a new <keywordMajor>Vital</keywordMajor> after 15 seconds or after striking one.",
 							"dataValues": {
 								"PassiveDamageADRatio": [0.0004, 0.0004, 0.0004, 0.0004, 0.0004, 0.0004, 0.0004],
@@ -559,9 +548,6 @@
 							"name": "Bladework",
 							"objectName": "FioraE",
 							"dataKey": "Characters/Fiora/Spells/FioraEAbility/FioraE",
-							"image": "assets/characters/fiora/hud/icons2d/fiora_e.png",
-							"mana": [40, 40, 40, 40, 40, 40],
-							"cooldownTime": [11, 11, 10, 9, 8, 7, 7],
 							"tooltip": "Fiora gains <attackSpeed>@ASPercent*100@% Attack Speed</attackSpeed> for her next two Attacks. The first Attack <status>Slows</status> by @SlowPercent*-100@% for @SlowDuration@ second. The second Attack always critically strikes for <physicalDamage>@AttackTwopercentTAD*100@% damage</physicalDamage>.",
 							"abilityLevelVars": [
 								{
@@ -596,9 +582,6 @@
 							"name": "Grand Challenge",
 							"objectName": "FioraR",
 							"dataKey": "Characters/Fiora/Spells/FioraRAbility/FioraR",
-							"image": "assets/characters/fiora/hud/icons2d/fiora_r.png",
-							"mana": [100, 100, 100, 0, 0, 0],
-							"cooldownTime": [10, 110, 90, 70, 10, 10, 10],
 							"tooltip": "<spellPassive>Passive:</spellPassive> <spellName>{{Spell_FioraPassive_Name}}</spellName> <speed>Move Speed</speed> bonus is increased to @PercentMS*100@%.<br><br><spellActive>Active:</spellActive> Fiora reveals all four <keywordMajor>Vitals</keywordMajor> on a champion for a max of <trueDamage>@spell.FioraPassive:RDamageTotal@ max Health true damage</trueDamage> and gains <spellName>{{Spell_FioraPassive_Name}}'s</spellName> <speed>Move Speed</speed> bonus while near the target.<br><br>If Fiora strikes all four <keywordMajor>Vitals</keywordMajor> within @MarkDuration@ seconds or if the target dies after she has hit at least one, Fiora restores <healing>@HealPerSecondCalc@ Health per second</healing> to surrounding allied champions for @HealDuration@ seconds.",
 							"abilityLevelVars": [
 								{
@@ -678,8 +661,6 @@
 							"name": "Nimble Fighter",
 							"objectName": "FizzPassive",
 							"dataKey": "Characters/Fizz/Spells/FizzPassiveAbility/FizzPassive",
-							"image": "assets/characters/fizz/hud/icons2d/fizz_p.png",
-							"mana": [40, 40, 40, 40, 40, 40],
 							"tooltip": "{{Spell_FizzPassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_FizzPassive_Tooltip}}<br><br><rules>Ghosted units ignore collision with other units.<br>Damage reduction modified to @MonsterDamageReductionCalc@ against jungle monsters.<br>Damage cannot be reduced by more than @DamageReductionMax*100@%.</rules>",
 							"dataValues": {
@@ -761,9 +742,6 @@
 							"name": "Brushmaker",
 							"objectName": "IvernW",
 							"dataKey": "Characters/Ivern/Spells/IvernWAbility/IvernW",
-							"image": "assets/characters/ivern/hud/icons2d/ivernw.png",
-							"mana": [30, 30, 30, 30, 30, 30],
-							"cooldownTime": [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
 							"tooltip": "<spellPassive>Passive:</spellPassive> While in brush and for @BuffDuration@ seconds after leaving, Ivern's Attacks deal an additional <magicDamage>@TotalDamage@ magic damage</magicDamage>. Nearby allies will gain this effect for @AllyBuffDuration@ seconds and deal <magicDamage>@TotalAllyDamage@ magic damage</magicDamage>.<br><br><spellActive>Active:</spellActive> Ivern grows a patch of Brush, revealing the area for @RevealDuration@ seconds. The Brush persists until Ivern's team loses vision within it, or up to @MaxBrushDuration@ seconds.",
 							"abilityLevelVars": [
 								{
@@ -852,7 +830,6 @@
 							"name": "Whisper",
 							"objectName": "JhinPassive",
 							"dataKey": "Characters/Jhin/Spells/JhinPassiveAbility/JhinPassive",
-							"image": "assets/characters/jhin/hud/icons2d/jhin_p.png",
 							"tooltip": "{{Spell_JhinPassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_JhinPassive_Tooltip}}<br><rules>Attack Damage scales with Critical Strike Chance and bonus Attack Speed.<br>Move Speed scales with bonus Attack Speed.<br>Missing health damage is capped at 800 against monsters.</rules>",
 							"dataValues": {
@@ -946,9 +923,6 @@
 							"name": "Dancing Grenade",
 							"objectName": "JhinQ",
 							"dataKey": "Characters/Jhin/Spells/JhinQAbility/JhinQ",
-							"image": "assets/characters/jhin/hud/icons2d/jhin_q.png",
-							"mana": [40, 45, 50, 55, 60, 65],
-							"cooldownTime": [7.5, 7, 6.5, 6, 5.5, 5, 5],
 							"tooltip": "Jhin launches a cartridge that deals <physicalDamage>@TotalDamage@ physical damage</physicalDamage> before bouncing to a nearby enemy that has not been hit yet.<br><br>The cartridge can hit a maximum of @TooltipMaxTargetsHit@ times. Enemies that die shortly after being hit increase the damage of subsequent hits by @PercentAmpOnKill*100@%.",
 							"abilityLevelVars": [
 								{
@@ -1020,9 +994,6 @@
 							"name": "Deadly Flourish",
 							"objectName": "JhinW",
 							"dataKey": "Characters/Jhin/Spells/JhinWAbility/JhinW",
-							"image": "assets/characters/jhin/hud/icons2d/jhin_w.png",
-							"mana": [50, 55, 60, 65, 70, 75],
-							"cooldownTime": [12, 12, 12, 12, 12, 12, 12],
 							"tooltip": "Jhin fires a long range shot dealing <physicalDamage>@TotalDamage@ physical damage</physicalDamage> to the first champion hit and other enemies along the way.<br><br>If this skill strikes a champion that has been damaged by an allied champion within the last @SpottingDuration@ seconds, it will <status>Root</status> them for @RootDuration@ seconds and grant Jhin <spellName>Whisper</spellName>'s Move Speed.",
 							"tooltipExtendedBelowLine": "<rules>This ability deals @MinionMod*100@% damage to minions.<br>Champions that step on a trap from <spellName>Captive Audience</spellName> can also be rooted.</rules>",
 							"abilityLevelVars": [
@@ -1072,9 +1043,6 @@
 							"name": "Captive Audience",
 							"objectName": "JhinE",
 							"dataKey": "Characters/Jhin/Spells/JhinEAbility/JhinE",
-							"image": "assets/characters/jhin/hud/icons2d/jhin_e.png",
-							"mana": [30, 30, 30, 30, 30, 30],
-							"cooldownTime": [2, 2, 2, 2, 2, 2, 2],
 							"tooltip": "<passive>Passive:</passive> Champions Jhin kills will create and detonate a Lotus Trap at their location.<br><br><active>Active:</active> Jhin places an invisible Lotus Trap for @TrapDuration@ minutes that creates a zone that <status>Slows</status> by @TrapSlowAmount*100@% when stepped on by an enemy. After @TrapDetonationTime@ seconds, the trap detonates, dealing <magicDamage>@TotalDamage@ magic damage</magicDamage>.<br><br>This ability has 2 charges (@AmmoRechargeRateTooltip@ second refresh).",
 							"tooltipExtendedBelowLine": "<rules>Lotus Trap hits deal @ReducedDamagePercent*100@% damage to minions, and enemies recently hit by another Lotus Trap.</rules>",
 							"abilityLevelVars": [
@@ -1156,9 +1124,6 @@
 							"name": "Curtain Call",
 							"objectName": "JhinR",
 							"dataKey": "Characters/Jhin/Spells/JhinRAbility/JhinR",
-							"image": "assets/characters/jhin/hud/icons2d/jhin_r.png",
-							"mana": [100, 100, 100, 100, 100, 100],
-							"cooldownTime": [120, 120, 105, 90, 0, 0, 0],
 							"tooltip": "Jhin sets up and channels, enabling him to fire 4 super shots, each dealing between <physicalDamage>@DamageCalc@</physicalDamage> and <physicalDamage>@MaxIncreaseCalc@ physical damage</physicalDamage> to the first champion hit based on their percentage missing health and <status>Slowing</status> them by @SlowPercent*100@% for @SlowDuration@ seconds. The fourth shot critically strikes for @FourthShotMultiplier*100@% damage.",
 							"abilityLevelVars": [
 								{
@@ -1273,7 +1238,6 @@
 							"name": "Void Stone",
 							"objectName": "VoidStone",
 							"dataKey": "Characters/Kassadin/Spells/VoidStoneAbility/VoidStone",
-							"image": "assets/characters/kassadin/hud/icons2d/kassadin_passive.png",
 							"tooltip": "{{Spell_VoidStone_Tooltip}}",
 							"tooltipExtended": "{{ Spell_VoidStone_Tooltip }}<br><rules>{{Reminder_Ghosted}}</rules>",
 							"dataValues": {
@@ -1317,7 +1281,6 @@
 							"name": "Pix, Faerie Companion",
 							"objectName": "LuluPassive",
 							"dataKey": "Characters/Lulu/Spells/LuluPassiveAbility/LuluPassive",
-							"image": "assets/characters/lulu/hud/icons2d/lulu_pixfaeriecompanion.png",
 							"tooltip": "Lulu is assisted by Pix the faerie. When Lulu Attacks, Pix fires 3 bolts at her target, dealing <magicDamage>@CombinedDamage@ magic damage</magicDamage> to the first enemy hit.",
 							"dataValues": {
 								"NumberOfBolts": [3, 3, 3, 3, 3, 3, 3],
@@ -1356,9 +1319,6 @@
 							"name": "Help, Pix!",
 							"objectName": "LuluE",
 							"dataKey": "Characters/Lulu/Spells/LuluEAbility/LuluE",
-							"image": "assets/characters/lulu/hud/icons2d/lulu_commandpix.png",
-							"mana": [60, 65, 70, 75, 80, 85],
-							"cooldownTime": [10, 10, 9.5, 9, 8.5, 8, 7.5],
 							"tooltip": "When used on an ally, Pix jumps to them and grants <spellName>Pix, Faerie Companion</spellName> for @PixOnAllyDuration@ seconds. If the ally is a champion, Pix also grants <shield>@TotalShield@ Shield</shield> for @ShieldDuration@ seconds.<br><br>When used on an enemy champion, Pix hampers them, dealing <magicDamage>@TotalDamage@ magic damage</magicDamage> and granting <keywordStealth>True Sight</keywordStealth> of them for @PixOnEnemyDuration@ seconds.",
 							"abilityLevelVars": [
 								{
@@ -1454,8 +1414,6 @@
 							"name": "Ebb and Flow",
 							"objectName": "NamiW",
 							"dataKey": "Characters/Nami/Spells/NamiWAbility/NamiW",
-							"image": "assets/characters/nami/hud/icons2d/namiw.png",
-							"mana": [70, 75, 80, 85, 90, 90],
 							"tooltip": "Nami unleashes a stream of water that bounces between allied and enemy champions. Each champion can only be hit once, and it hits up to @MaxTargets@ targets.<li>Restores <healing>@TotalHeal@ Health</healing> to allies and will bounce to a nearby enemy champion. <li>Deals <magicDamage>@TotalDamage@ magic damage</magicDamage> to enemies and will bounce to a nearby allied champion.</li><br>The damage and healing value is modified by @BounceScaling@ each bounce. ",
 							"tooltipExtendedBelowLine": "<rules>Can only bounce to visible enemies.</rules>",
 							"abilityLevelVars": [
@@ -1564,9 +1522,6 @@
 							"name": "Tangle-Barbs",
 							"objectName": "NeekoE",
 							"dataKey": "Characters/Neeko/Spells/NeekoEAbility/NeekoE",
-							"image": "assets/characters/neeko/hud/icons2d/neeko_e.png",
-							"mana": [60, 65, 70, 75, 80, 60],
-							"cooldownTime": [12, 12, 11.5, 11, 10.5, 10, 10],
 							"tooltip": "Neeko slings a tangle that deals <magicDamage>@BaseDamage@ magic damage</magicDamage> and <status>Roots</status> for @MinRootDuration@ seconds.<br><br>The tangle becomes empowered after hitting an enemy, growing larger, moving faster, and <status>Rooting</status> for @MaxRootDuration@ seconds.",
 							"abilityLevelVars": [
 								{
@@ -1648,7 +1603,6 @@
 							"name": "Absolution",
 							"objectName": "SennaPassive",
 							"dataKey": "Characters/Senna/Spells/SennaPassiveAbility/SennaPassive",
-							"image": "assets/characters/senna/hud/icons2d/senna_passive.png",
 							"tooltip": "{{Spell_SennaPassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_SennaPassive_Tooltip}}<br><br><rules>Senna can only siphon <keywordMajor>Mist</keywordMajor> from an individual champion once every <scaleLevel>@DebuffDuration@</scaleLevel> seconds.<br>Souls are less likely to spawn from minions Senna kills. Souls always spawn from large minions Senna doesn't kill, champions, and large jungle monsters. <br>Senna does not gain Attack Damage on level up.</rules>",
 							"dataValues": {
@@ -1797,8 +1751,6 @@
 							"name": "Backstab",
 							"objectName": "ShacoPassive",
 							"dataKey": "Characters/Shaco/Spells/ShacoPassiveAbility/ShacoPassive",
-							"image": "assets/characters/shaco/hud/icons2d/jester_carefulstrikes.png",
-							"cooldownTime": [0, 0, 0, 0, 0, 0, 0],
 							"tooltip": "When striking enemies that are facing away from him:<li>Shaco's Attacks deal an additional <physicalDamage>@BasicAttackDamage@ physical damage</physicalDamage> that can critically strike.<li><spellName>{{Spell_TwoShivPoison_Name}}</spellName> deals an additional <magicDamage>@ShivDamage@ magic damage</magicDamage>, increased to <magicDamage>@ShivDamageExecute@ magic damage</magicDamage> if the target is below 30% Health.</li>",
 							"dataValues": {
 								"PerUnitCD": [3, 3, 3, 3, 3, 3, 3],
@@ -1891,9 +1843,6 @@
 							"name": "Deceive",
 							"objectName": "Deceive",
 							"dataKey": "Characters/Shaco/Spells/DeceiveAbility/Deceive",
-							"image": "assets/characters/shaco/hud/icons2d/jester_maniacalcloak2.png",
-							"mana": [40, 40, 40, 40, 40, 40],
-							"cooldownTime": [13, 13, 12.5, 12, 11.5, 11, 11],
 							"tooltip": "Shaco teleports and becomes <keywordStealth>Invisible</keywordStealth> for @StealthDuration@ seconds. Using <spellName>{{Spell_JackInTheBox_Name}}</spellName> or <spellName>{{Spell_HallucinateFull_Name}}</spellName> does not break <keywordStealth>Invisibility</keywordStealth>.<br><br>Shaco's next Attack while <keywordStealth>Invisible</keywordStealth> deals an additional <physicalDamage>@TotalDamage@ physical damage</physicalDamage>. If striking from behind, this Attack critically strikes for @QCritDamageMod@ damage.",
 							"tooltipExtendedBelowLine": "<rules>The bonus damage on Attack can critically strike.<br>{{Reminder_Invisibility}}</rules>",
 							"abilityLevelVars": [
@@ -2004,7 +1953,6 @@
 							"name": "Living Vengeance",
 							"objectName": "VarusPassive",
 							"dataKey": "Characters/Varus/Spells/VarusPassiveAbility/VarusPassive",
-							"image": "assets/characters/varus/hud/icons2d/varuspassive.png",
 							"tooltip": "When Varus kills an enemy, he gains <attackSpeed>@MinionAS@ Attack Speed</attackSpeed>, <scaleAD>@MinionAD@ Attack Damage</scaleAD>, and <scaleAP>@MinionAP@ Ability Power</scaleAP> for @ASDuration@ seconds.<br><br>Champion takedowns grant <attackSpeed>@ChampionAS@ Attack Speed</attackSpeed> that can bypass the Attack Speed cap, <scaleAD>@ChampionAD@ Attack Damage</scaleAD>, and <scaleAP>@ChampionAP@ Ability Power</scaleAP> instead.",
 							"dataValues": {
 								"PassiveAS": [0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3],
@@ -2128,9 +2076,6 @@
 							"name": "Piercing Arrow",
 							"objectName": "VarusQ",
 							"dataKey": "Characters/Varus/Spells/VarusQAbility/VarusQ",
-							"image": "assets/characters/varus/hud/icons2d/varusq.png",
-							"mana": [50, 55, 60, 65, 70, 75],
-							"cooldownTime": [17, 16, 15, 14, 13, 12, 11],
 							"tooltip": "<attention>Begin Charging:</attention> Varus draws back his next shot, <status>Slowing</status> himself by @MoveSpeedMod*-100@%. After @MaxChannelDuration@ seconds, if not fired, Varus will cancel the Ability and refund @ManaRefund*100@% of its Mana cost.<br><br><attention>Release:</attention> Varus releases the arrow, dealing <physicalDamage>@TotalDamageMin@ physical damage</physicalDamage>, reduced by @FalloffPercent*100@% per enemy hit (minimum @MinDamagePercent*100@%). Damage and <keywordMajor>Blight</keywordMajor> detonation effects are increased by up to @MaxChannelAmp*100@% based on charge time (up to to <physicalDamage>@TotalDamageMax@ physical damage</physicalDamage>.",
 							"abilityLevelVars": [
 								{
@@ -2200,8 +2145,6 @@
 							"name": "Blighted Quiver",
 							"objectName": "VarusW",
 							"dataKey": "Characters/Varus/Spells/VarusWAbility/VarusW",
-							"image": "assets/characters/varus/hud/icons2d/varusw.png",
-							"cooldownTime": [40, 40, 40, 40, 40, 40, 40],
 							"tooltip": "<spellPassive>Passive: </spellPassive>Varus' Attacks deal an additional <magicDamage>@OnHitDamage@ magic damage</magicDamage> and apply a <keywordMajor>Blight</keywordMajor> stack for @DebuffDuration@ seconds (max @MaxStacks@ stacks).<br><br>Varus' other Abilities detonate <keywordMajor>Blight</keywordMajor> stacks dealing <magicDamage>@PercentHPPerStack@ max Health magic damage</magicDamage> per stack (max <magicDamage>@MaxPercentHPPerStack@ max Health damage</magicDamage>). Detonating <keywordMajor>Blight</keywordMajor> on champions and epic monsters also reduces his basic Abilities' Cooldowns by @CDRPerBlightStack*100@% of their Maximum per stack.<br><br><spellActive>Active:</spellActive> Varus' next <spellName>{{Spell_VarusQ_Name}}</spellName> deals an additional <magicDamage>@QEmpowerPercentHP@ missing Health magic damage</magicDamage>, increased up to <magicDamage>@MaxQEmpowerPercentHP@ missing Health damage</magicDamage> based on charge time.",
 							"tooltipExtendedBelowLine": "<rules>Passive damage from <keywordMajor>Blight</keywordMajor> detonations is capped at @MaxMonsterDamage@ damage per stack against jungle monsters.</rules>",
 							"abilityLevelVars": [
@@ -2319,9 +2262,6 @@
 							"name": "Hail of Arrows",
 							"objectName": "VarusE",
 							"dataKey": "Characters/Varus/Spells/VarusEAbility/VarusE",
-							"image": "assets/characters/varus/hud/icons2d/varuse.png",
-							"mana": [90, 90, 90, 90, 90, 90],
-							"cooldownTime": [18, 18, 16, 14, 12, 10, 10],
 							"tooltip": "Varus fires a hail of arrows that deals <physicalDamage>@TotalDamage@ physical damage</physicalDamage> and desecrates the ground for @GroundDuration@ seconds, <status>Slowing</status> enemies by @SlowPercent*-100@% and applying @GrievousAmount*100@% Grievous Wounds.",
 							"tooltipExtendedBelowLine": "<rules>{{Reminder_GrievousWounds}}</rules>",
 							"abilityLevelVars": [
@@ -2377,9 +2317,6 @@
 							"name": "Chain of Corruption",
 							"objectName": "VarusR",
 							"dataKey": "Characters/Varus/Spells/VarusRAbility/VarusR",
-							"image": "assets/characters/varus/hud/icons2d/varusr.png",
-							"mana": [100, 100, 100, 100, 100, 100],
-							"cooldownTime": [100, 100, 80, 60, 60, 60, 60],
 							"tooltip": "Varus flings out a tendril of corruption, <status>Rooting</status> the first champion hit for @RootDuration@ seconds and dealing <magicDamage>@TotalDamage@ magic damage</magicDamage>. <status>Rooted</status> enemies gain @PassiveStacks@ <keywordMajor>Blight</keywordMajor> stacks over the duration.<br><br>The corruption spreads from its target to uninfected enemy champions. If it reaches them, they take the same damage and <status>Root</status>.",
 							"abilityLevelVars": [
 								{
@@ -2461,7 +2398,6 @@
 							"name": "Crimson Pact",
 							"objectName": "VladimirBloodGorged",
 							"dataKey": "Characters/Vladimir/Spells/VladimirBloodGorgedAbility/VladimirBloodGorged",
-							"image": "assets/characters/vladimir/hud/icons2d/vladimirp.png",
 							"tooltip": "{{Spell_VladimirP_Tooltip}}",
 							"tooltipExtended": "{{Spell_VladimirP_Tooltip}}<br><br><rules>These bonuses don't count for each other.</rules>",
 							"dataValues": {
@@ -2580,8 +2516,6 @@
 							"name": "Transfusion",
 							"objectName": "VladimirQ",
 							"dataKey": "Characters/Vladimir/Spells/VladimirQAbility/VladimirQ",
-							"image": "assets/characters/vladimir/hud/icons2d/vladimirq.png",
-							"cooldownTime": [10.1, 9, 7.9, 6.8, 5.7, 4.6, 3.5],
 							"tooltip": "Vladimir drains his target's lifeforce, dealing <magicDamage>@BaseDamageTooltip@ magic damage</magicDamage> and restoring <healing>@BaseHealTooltip@ Health</healing>. After using this Ability twice, Vladimir gains <speed>@MovementSpeedOnQ2@% Move Speed</speed> for 0.5 seconds and empowers the next use of this Ability for @FrenzyDuration@ seconds.<br><br>The empowered version of this Ability deals <magicDamage>@EmpoweredDamageTooltip@ magic damage</magicDamage> instead and restores an additional <healing>@EmpoweredHealTooltip@ plus @EmpoweredHealPercentTooltip@ missing Health</healing>.",
 							"tooltipExtendedBelowLine": "<rules>Empowered healing reduced to 30% against minions.</rules>",
 							"abilityLevelVars": [
@@ -2757,7 +2691,6 @@
 							"name": "Eternal Hunger",
 							"objectName": "WarwickP",
 							"dataKey": "Characters/Warwick/Spells/WarwickPAbility/WarwickP",
-							"image": "assets/characters/warwick/hud/icons2d/warwickp.png",
 							"tooltip": "Warwick's Attacks deal an additional <magicDamage>@OnHitDamage@ magic damage</magicDamage> On-Hit.<br><br>If Warwick is below @HealingThreshold*100@% Health, he also heals for <healing>@HealingRatio*100@% of the damage dealt by <keywordMajor>Eternal Hunger</keywordMajor></healing>. If Warwick is below @EmpoweredHealingThreshold*100@% health, the healing is increased to <healing>@EmpoweredHealingRatio*100@% of the damage dealt</healing>.",
 							"dataValues": {
 								"HealingThreshold": [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
@@ -2829,7 +2762,6 @@
 							"name": "Way of the Wanderer",
 							"objectName": "YasuoPassive",
 							"dataKey": "Characters/Yasuo/Spells/YasuoPassiveAbility/YasuoPassive",
-							"image": "assets/characters/yasuo/hud/icons2d/yasuo_passive.png",
 							"tooltip": "{{Spell_YasuoPassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_YasuoPassive_Tooltip}}<br><br><rules>Intent is calculated after other Critical Strike Chance modifying effects.<br><onlyShowInGame>Current bonus: @f2@% Critical Strike Chance, <physicalDamage>@f3@ Bonus Attack Damage</physicalDamage>.</onlyShowInGame></rules>",
 							"dataValues": {
@@ -2896,8 +2828,6 @@
 							"name": "Steel Tempest",
 							"objectName": "YasuoQ1Wrapper",
 							"dataKey": "Characters/Yasuo/Spells/YasuoQ1WrapperAbility/YasuoQ1Wrapper",
-							"image": "assets/characters/yasuo/hud/icons2d/yasuo_q1.png",
-							"cooldownTime": [4, 4, 4, 4, 4, 4, 4],
 							"tooltip": "Yasuo thrusts, dealing <physicalDamage>@TotalDamage@ physical damage</physicalDamage>. If he hits, he gains a stack for @GatheringStormDuration@ seconds. While he has 2 stacks, his next use of this Ability fires a whirlwind from range, dealing the same damage and <status>Knocking Up</status> for @KnockUpDurationTOOLTIPONLY@ second.<br><br>If used while dashing, this Ability strikes in a circle rather than a stab.",
 							"tooltipExtendedBelowLine": "<rules>This Ability acts like an Attack: it can critically strike for <physicalDamage>@TotalDamageCrit@ physical damage</physicalDamage>, it applies %i:OnHit% <OnHit>On-hit</OnHit> effects and lifesteal to the first enemy struck, is interruptible by crowd control, and its cooldown and cast time are reduced with <attackSpeed>Attack Speed</attackSpeed>.</rules>",
 							"abilityLevelVars": [
@@ -2960,8 +2890,6 @@
 							"name": "Sweeping Blade",
 							"objectName": "YasuoE",
 							"dataKey": "Characters/Yasuo/Spells/YasuoEAbility/YasuoE",
-							"image": "assets/characters/yasuo/hud/icons2d/yasuo_e.png",
-							"cooldownTime": [0.5, 0.5, 0.4, 0.3, 0.2, 0.1, 0.1],
 							"tooltip": "Yasuo dashes through a target, dealing <magicDamage>@TotalDamage@ magic damage</magicDamage>. Each use of this Ability grants <magicDamage>@BonusDamagePerStack@</magicDamage> bonus damage to subsequent uses for @StackDuration@ seconds, stacking up to @MaxStacks@ times.<br><br>This Ability has a @PerTargetCooldown@ second per-target Cooldown.",
 							"abilityLevelVars": [
 								{
@@ -3054,8 +2982,6 @@
 							"name": "Way of the Hunter",
 							"objectName": "YonePassive",
 							"dataKey": "Characters/Yone/Spells/YonePassiveAbility/YonePassive",
-							"image": "assets/characters/yone/hud/icons2d/yonepassive.png",
-							"cooldownTime": [0, 0, 0, 0, 0, 0, 0],
 							"tooltip": "{{Spell_YonePassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_YonePassive_Tooltip}}<br><br><rules>Intent is calculated after other Critical Strike Chance modifying effects.<br><onlyShowInGame>Current bonus: @f2@% Critical Strike Chance, <physicalDamage>@f3@ Bonus Attack Damage</physicalDamage>.</onlyShowInGame></rules>",
 							"dataValues": {
@@ -3087,8 +3013,6 @@
 							"name": "Mortal Steel",
 							"objectName": "YoneQ",
 							"dataKey": "Characters/Yone/Spells/YoneQAbility/YoneQ",
-							"image": "assets/characters/yone/hud/icons2d/yoneq.png",
-							"cooldownTime": [4, 4, 4, 4, 4, 4, 4],
 							"tooltip": "Yone thrusts forward, dealing <physicalDamage>@QDamage@ physical damage</physicalDamage>.<br><br>On hit, grants a stack for @BuffDuration@ seconds. At 2 stacks, this ability causes Yone to dash forward with a wave of wind that <status>Knocks Up</status> for @Q3KnockupDuration@ seconds and deals <physicalDamage>@QDamage@ physical damage</physicalDamage>. ",
 							"tooltipExtendedBelowLine": "<rules>This Ability acts like an Attack: it can critically strike for <physicalDamage>@TotalDamageCrit@ physical damage</physicalDamage>, it applies %i:OnHit% <OnHit>On-hit</OnHit> effects and lifesteal to the first enemy struck, is interruptible by crowd control, and its cooldown and cast time are reduced with <attackSpeed>Attack Speed</attackSpeed>.</rules>",
 							"abilityLevelVars": [
@@ -3157,8 +3081,6 @@
 							"name": "Spirit Cleave",
 							"objectName": "YoneW",
 							"dataKey": "Characters/Yone/Spells/YoneWAbility/YoneW",
-							"image": "assets/characters/yone/hud/icons2d/yonew.png",
-							"cooldownTime": [14, 14, 14, 14, 14, 14, 14],
 							"tooltip": "Yone cleaves forward, dealing <physicalDamage>@BaseDamage*0.5@ + @MaxHealthDamage*50@% max Health physical damage</physicalDamage> and <magicDamage>@BaseDamage*0.5@ + @MaxHealthDamage*50@% max Health magic damage</magicDamage>.<br><br>If Yone hits, he gains <shield>@WShield@ Shield</shield> for @ShieldDuration@ seconds. The amount of <shield>Shield</shield> increases for each champion struck. ",
 							"tooltipExtendedBelowLine": "<rules>Shield increased by @FirstChampShieldMultiplier*100@% for the first champion hit and @SecondChampShieldMultiplier*100@% for all subsequent champions.<br>This abilities cooldown and cast time are reduced by Attack Speed.<br>Minimum <scaleLevel>@MinimumDamageMinions@</scaleLevel> total damage against minions.</rules>",
 							"abilityLevelVars": [
@@ -3278,31 +3200,26 @@
 	},
 	"items": {
 		"1011": {
-			"searchString": "giantsbelt;health",
 			"stats": {
 				"FlatHPPoolMod": 350
 			}
 		},
 		"1018": {
-			"searchString": "cloakofagility;criticalstrike;criticalstrikechance",
 			"stats": {
 				"FlatCritChanceMod": 0.15
 			}
 		},
 		"1027": {
-			"searchString": "sapphirecrystal;blue;mana",
 			"stats": {
 				"FlatMPPoolMod": 300
 			}
 		},
 		"1038": {
-			"searchString": "bfsword;bf;damage;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 40
 			}
 		},
 		"1043": {
-			"searchString": "recurvebow;attackspeed;onhit",
 			"stats": {
 				"PercentAttackSpeedMod": 0.15
 			},
@@ -3322,7 +3239,6 @@
 			}
 		},
 		"1082": {
-			"searchString": "darkseal;health;spelldamage;abilitypower",
 			"stats": {
 				"FlatHPPoolMod": 50,
 				"FlatMagicDamageMod": 15
@@ -3347,7 +3263,6 @@
 			}
 		},
 		"2510": {
-			"searchString": "duskanddawn;spellblade;bonking;health;attackspeed;spelldamage;onhit;abilityhaste;abilitypower",
 			"stats": {
 				"FlatHPPoolMod": 300,
 				"FlatMagicDamageMod": 60,
@@ -3390,7 +3305,6 @@
 			}
 		},
 		"2512": {
-			"searchString": "fiendhunterbolts;criticalstrike;attackspeed;movement;abilityhaste;criticalstrikechance;movespeed",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"PercentAttackSpeedMod": 0.45,
@@ -3407,7 +3321,6 @@
 			}
 		},
 		"2522": {
-			"searchString": "actualizer;spelldamage;mana;abilityhaste;abilitypower",
 			"stats": {
 				"FlatMPPoolMod": 300,
 				"FlatMagicDamageMod": 90,
@@ -3444,7 +3357,6 @@
 			}
 		},
 		"2523": {
-			"searchString": "hexopticsc;snowbow;damage;criticalstrike;criticalstrikechance;attackdamage",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"FlatPhysicalDamageMod": 55
@@ -3458,7 +3370,6 @@
 			}
 		},
 		"3031": {
-			"searchString": "infinityedge;ie;banana;criticalstrike;damage;criticalstrikechance;attackdamage",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"FlatPhysicalDamageMod": 75,
@@ -3466,7 +3377,6 @@
 			}
 		},
 		"3042": {
-			"searchString": "muramana;damage;mana;cooldownreduction;onhit;armorpenetration;attackdamage",
 			"stats": {
 				"FlatMPPoolMod": 1000,
 				"FlatPhysicalDamageMod": 35,
@@ -3515,7 +3425,6 @@
 			}
 		},
 		"3046": {
-			"searchString": "phantomdancer;pd;criticalstrike;attackspeed;movement;criticalstrikechance;movespeed",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"PercentAttackSpeedMod": 0.65,
@@ -3523,7 +3432,6 @@
 			}
 		},
 		"3047": {
-			"searchString": "platedsteelcaps;ninjatabi;armor;boots;movespeed",
 			"stats": {
 				"FlatMovementSpeedMod": 45,
 				"FlatArmorMod": 25
@@ -3534,7 +3442,6 @@
 			"effectAmount": [0.1]
 		},
 		"3057": {
-			"searchString": "sheen;jimmyneutron;onhit;abilityhaste",
 			"stats": {
 				"AbilityHasteMod": 10
 			},
@@ -3556,7 +3463,6 @@
 			}
 		},
 		"3065": {
-			"searchString": "spiritvisage;sv;health;magicresist;healthregen;cooldownreduction;abilityhaste",
 			"stats": {
 				"FlatSpellBlockMod": 50,
 				"FlatHPPoolMod": 400,
@@ -3569,7 +3475,6 @@
 			}
 		},
 		"3078": {
-			"searchString": "trinityforce;triforce;tonsofdamage;spellblade;health;damage;attackspeed;cooldownreduction;onhit;movement;abilityhaste;attackdamage",
 			"stats": {
 				"FlatHPPoolMod": 333,
 				"FlatPhysicalDamageMod": 36,
@@ -3606,7 +3511,6 @@
 			"effectAmount": [25, 60, 2, 1.5, 1.5]
 		},
 		"3082": {
-			"searchString": "wardensmail;armor",
 			"stats": {
 				"FlatArmorMod": 40
 			},
@@ -3617,7 +3521,6 @@
 			}
 		},
 		"3085": {
-			"searchString": "runaanshurricane;criticalstrike;attackspeed;onhit;movement;criticalstrikechance;movespeed",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"PercentAttackSpeedMod": 0.4,
@@ -3653,7 +3556,6 @@
 			"effectAmount": [0, 40, 2, 0, 40, 1]
 		},
 		"3091": {
-			"searchString": "witsend;magicresist;attackspeed;onhit;tenacity",
 			"stats": {
 				"FlatSpellBlockMod": 45,
 				"PercentAttackSpeedMod": 0.5,
@@ -3672,7 +3574,6 @@
 			}
 		},
 		"3100": {
-			"searchString": "lichbane;spellblade;spelldamage;onhit;movement;abilityhaste;abilitypower;movespeed",
 			"stats": {
 				"FlatMagicDamageMod": 100,
 				"PercentMovementSpeedMod": 0.06,
@@ -3704,14 +3605,12 @@
 			}
 		},
 		"3114": {
-			"searchString": "forbiddenidol;manaregen",
 			"stats": {
 				"PercentBaseMPRegenMod": 0.5,
 				"PercentHealingAmountMod": 0.08
 			}
 		},
 		"3115": {
-			"searchString": "nashorstooth;nashors;attackspeed;spelldamage;onhit;abilityhaste;abilitypower",
 			"stats": {
 				"FlatMagicDamageMod": 80,
 				"PercentAttackSpeedMod": 0.5,
@@ -3738,7 +3637,6 @@
 			}
 		},
 		"3124": {
-			"searchString": "guinsoosrageblade;damage;attackspeed;spelldamage;onhit;abilitypower;attackdamage",
 			"stats": {
 				"FlatMagicDamageMod": 30,
 				"FlatPhysicalDamageMod": 30,
@@ -3807,14 +3705,12 @@
 			"effectAmount": [0.08, 2.5, 2.5, 4, 4, 0.1, 0.1, 15, 1, 3, 0, 0, 3]
 		},
 		"3135": {
-			"searchString": "voidstaff;magicpenetration;spelldamage;abilitypower",
 			"stats": {
 				"FlatMagicDamageMod": 95,
 				"PercentMagicPenetrationMod": 0.4
 			}
 		},
 		"3143": {
-			"searchString": "randuinsomen;health;armor;active;slow",
 			"stats": {
 				"FlatHPPoolMod": 350,
 				"FlatArmorMod": 75
@@ -3828,7 +3724,6 @@
 			}
 		},
 		"3146": {
-			"searchString": "hextechgunblade;damage;lifesteal;spelldamage;active;spellvamp;abilitypower;attackdamage",
 			"stats": {
 				"FlatMagicDamageMod": 80,
 				"FlatPhysicalDamageMod": 40,
@@ -3856,7 +3751,6 @@
 			}
 		},
 		"3147": {
-			"searchString": "hauntingguise;health;spelldamage;abilitypower",
 			"stats": {
 				"FlatHPPoolMod": 200,
 				"FlatMagicDamageMod": 30
@@ -3869,7 +3763,6 @@
 			}
 		},
 		"3153": {
-			"searchString": "bladeoftheruinedking;brk;bork;botrk;mist;damage;attackspeed;lifesteal;slow;onhit;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 40,
 				"PercentAttackSpeedMod": 0.25,
@@ -3999,7 +3892,6 @@
 			}
 		},
 		"3161": {
-			"searchString": "spearofshojin;health;damage;abilityhaste;attackdamage",
 			"stats": {
 				"FlatHPPoolMod": 450,
 				"FlatPhysicalDamageMod": 45
@@ -4033,7 +3925,6 @@
 			}
 		},
 		"3168": {
-			"searchString": "immortalpath;lifesteal;spellvamp;boots;movespeed",
 			"stats": {
 				"FlatMovementSpeedMod": 45,
 				"PercentOmnivampMod": 0.04
@@ -4046,7 +3937,6 @@
 			}
 		},
 		"3222": {
-			"searchString": "mikaelsblessing;crucible;michael;mikael;health;manaregen;active;cooldownreduction;tenacity;abilityhaste",
 			"stats": {
 				"FlatHPPoolMod": 250,
 				"AbilityHasteMod": 15,
@@ -4108,7 +3998,6 @@
 			}
 		},
 		"3302": {
-			"searchString": "terminus;bow;sentinel;damage;attackspeed;onhit;magicpenetration;armorpenetration;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 30,
 				"PercentAttackSpeedMod": 0.35
@@ -4176,7 +4065,6 @@
 			}
 		},
 		"3508": {
-			"searchString": "essencereaver;er;spellblade;damage;criticalstrike;manaregen;cooldownreduction;onhit;abilityhaste;criticalstrikechance;attackdamage",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"FlatPhysicalDamageMod": 50,
@@ -4219,7 +4107,6 @@
 			}
 		},
 		"3869": {
-			"searchString": "celestialopposition;health;healthregen;manaregen;vision;goldper",
 			"stats": {
 				"FlatHPPoolMod": 200,
 				"PercentBaseHPRegenMod": 0.75,
@@ -4240,7 +4127,6 @@
 			"effectAmount": [9]
 		},
 		"3877": {
-			"searchString": "bloodsong;spellblade;health;healthregen;manaregen;vision;goldper",
 			"stats": {
 				"FlatHPPoolMod": 200,
 				"PercentBaseHPRegenMod": 0.75,
@@ -4283,7 +4169,6 @@
 			"effectAmount": [9]
 		},
 		"4005": {
-			"searchString": "imperialmandate;bannerofcommand;flag;spelldamage;manaregen;cooldownreduction;abilityhaste;abilitypower",
 			"stats": {
 				"FlatMagicDamageMod": 60,
 				"AbilityHasteMod": 15,
@@ -4296,7 +4181,6 @@
 			}
 		},
 		"4628": {
-			"searchString": "horizonfocus;snipe;lockon;spelldamage;abilityhaste;abilitypower",
 			"stats": {
 				"FlatMagicDamageMod": 75,
 				"AbilityHasteMod": 25
@@ -4313,7 +4197,6 @@
 			}
 		},
 		"4633": {
-			"searchString": "riftmaker;velkoz;health;spelldamage;cooldownreduction;spellvamp;abilitypower",
 			"stats": {
 				"FlatHPPoolMod": 350,
 				"FlatMagicDamageMod": 70,
@@ -4361,7 +4244,6 @@
 			}
 		},
 		"4645": {
-			"searchString": "shadowflame;spelldamage;magicpenetration;abilitypower",
 			"stats": {
 				"FlatMagicDamageMod": 110,
 				"FlatMagicPenetrationMod": 15
@@ -4373,7 +4255,6 @@
 			}
 		},
 		"6610": {
-			"searchString": "sunderedsky;health;damage;cooldownreduction;abilityhaste;attackdamage",
 			"stats": {
 				"FlatHPPoolMod": 400,
 				"FlatPhysicalDamageMod": 40,
@@ -4404,7 +4285,6 @@
 			}
 		},
 		"6672": {
-			"searchString": "krakenslayer;damage;attackspeed;onhit;movement;attackdamage;movespeed",
 			"stats": {
 				"FlatPhysicalDamageMod": 45,
 				"PercentAttackSpeedMod": 0.4,
@@ -4446,7 +4326,6 @@
 			}
 		},
 		"6675": {
-			"searchString": "navoriflickerblade;critshojin;criticalstrike;attackspeed;movement;criticalstrikechance;movespeed",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"PercentAttackSpeedMod": 0.4,
@@ -4458,7 +4337,6 @@
 			"effectAmount": [0.5, 1, 90, 0, 0, 0, 0, 0]
 		},
 		"8020": {
-			"searchString": "abyssalmask;health;magicresist;cooldownreduction;abilityhaste",
 			"stats": {
 				"FlatSpellBlockMod": 45,
 				"FlatHPPoolMod": 350,

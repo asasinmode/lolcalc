@@ -19,7 +19,7 @@ import fs from 'node:fs/promises';
 import nodePath from 'node:path';
 import process from 'node:process';
 import { CHAMPIONS, EFFECTS, ITEMS, MISC, RUNES, useChampion } from '@lolcalc/data';
-import type { IChampion, IRuneShardSlotName } from '@lolcalc/data/types.js';
+import type { IChampion, IChampionAbility, IRuneShard } from '@lolcalc/data/types.js';
 import type { EffectObjectName, IChampionAbilityKey } from '@lolcalc/shared';
 import { ALL_CHAMPION_ABILITY_KEYS, ITEM_NAME_TO_ID } from '@lolcalc/shared';
 import { stringifyObject } from './index.ts';
@@ -101,6 +101,18 @@ function parseArgs(argv: string[]): IParsedArgs {
 	return result;
 }
 
+function stripVariantDisplayFields(ability: IChampionAbility): IChampionAbility {
+	return {
+		...ability,
+		variants: ability.variants.map(({ image: _image, mana: _mana, cooldownTime: _cooldownTime, ...rest }) => rest as IChampionAbility['variants'][number]),
+	};
+}
+
+function stripEffectDisplayFields(effect: Record<string, unknown>): Record<string, unknown> {
+	const { image: _image, cooldownTime: _cooldownTime, tooltip: _tooltip, ...rest } = effect;
+	return rest;
+}
+
 async function applyChampion(fixture: IFixtureShape, raw: string): Promise<void> {
 	const [name, abilityListRaw] = raw.split(':');
 	if (!name || !(name in CHAMPIONS)) {
@@ -122,7 +134,7 @@ async function applyChampion(fixture: IFixtureShape, raw: string): Promise<void>
 			.map((k) => k.trim())
 			.filter(Boolean)) {
 			if (isAbilityKey(key)) {
-				existingAbilities[key] = champion.abilities[key];
+				existingAbilities[key] = stripVariantDisplayFields(champion.abilities[key]);
 			} else if (key in champion) {
 				existing[key] = champion[key as keyof IChampion];
 			} else {
@@ -130,8 +142,7 @@ async function applyChampion(fixture: IFixtureShape, raw: string): Promise<void>
 			}
 		}
 
-		existing.abilities = existingAbilities;
-		existing.abilities = reorderKeys(existing.abilities as any, ALL_CHAMPION_ABILITY_KEYS);
+		existing.abilities = reorderKeys(existingAbilities, ALL_CHAMPION_ABILITY_KEYS);
 	}
 
 	fixture.champions[name] = reorderKeys(existing, Object.keys(champion));
@@ -160,7 +171,6 @@ function applyItem(fixture: IFixtureShape, search: string): void {
 
 	if (item) {
 		fixture.items[item.id] = {
-			searchString: item.searchString,
 			stats: item.stats,
 			dataValues: item.dataValues,
 			stringCalculations: item.stringCalculations,
@@ -185,7 +195,7 @@ function applyEffect(fixture: IFixtureShape, search: string): void {
 
 	if (key) {
 		fixture.effects ??= {};
-		fixture.effects[key] = EFFECTS[key];
+		fixture.effects[key] = stripEffectDisplayFields(EFFECTS[key] as Record<string, unknown>);
 	} else {
 		console.warn(`[applyEffect] no effect found for "${search}", skipping`);
 	}
@@ -195,7 +205,7 @@ function applyDragon(fixture: IFixtureShape, raw: string): void {
 	const [rawDragonName, type] = raw.split(':');
 
 	if (!rawDragonName || !(type === 'soul' || type === 'stack')) {
-		console.warn(`[applyDragon] dragon arg "${raw}" must be of format 'IDragonName-[soul:stack]'`);
+		console.warn(`[applyDragon] dragon arg "${raw}" must be of format '<DragonName>:<stack|soul>'`);
 		return;
 	}
 
@@ -291,14 +301,12 @@ if (fixture.misc) {
 	}
 }
 fixture.runes ??= { shards: {} };
-for (const shardCategory in RUNES.shards) {
+for (const [shardCategory, slotShards] of Object.entries(RUNES.shards) as [string, Record<string, Pick<IRuneShard, 'id' | 'effectAmount'>>][]) {
 	fixture.runes.shards[shardCategory] = {};
-	for (const slotName in RUNES.shards[shardCategory as IRuneShardSlotName]) {
+	for (const [slotName, shard] of Object.entries(slotShards)) {
 		fixture.runes.shards[shardCategory][slotName] = {
-			// @ts-expect-error key types are fine
-			id: RUNES.shards[shardCategory][slotName].id,
-			// @ts-expect-error key types are fine
-			effectAmount: RUNES.shards[shardCategory][slotName].effectAmount,
+			id: shard.id,
+			effectAmount: shard.effectAmount,
 		};
 	}
 }

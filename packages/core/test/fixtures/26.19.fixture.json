@@ -34,8 +34,6 @@
 							"name": "Rebirth",
 							"objectName": "RebirthMarker",
 							"dataKey": "Characters/Anivia/Spells/RebirthMarkerAbility/RebirthMarker",
-							"image": "assets/characters/anivia/hud/icons2d/anivia_p.png",
-							"cooldownTime": [0, 0, 0, 0, 0, 0, 0],
 							"tooltip": "Upon taking fatal damage, Anivia reverts to an egg, healing to full Health and receiving <Level>@BonusResists@</Level> <scaleArmor>Armor</scaleArmor> and <scaleMR>Magic Resist</scaleMR>. If she survives for 6 seconds, she is reborn.",
 							"dataValues": {
 								"Cooldown": [240, 240, 240, 240, 240, 240, 240]
@@ -116,8 +114,6 @@
 							"name": "Mercury Cannon / Mercury Hammer",
 							"objectName": "JayceStanceHtG",
 							"dataKey": "Characters/Jayce/Spells/JayceStanceHtGAbility/JayceStanceHtG",
-							"image": "assets/characters/jayce/hud/icons2d/jaycer_ranged.png",
-							"cooldownTime": [6, 6, 6, 6, 6, 6, 6],
 							"tooltip": "{{Spell_JayceStanceHtG_Tooltip}}",
 							"tooltipExtended": "{{Spell_JayceStanceHtG_Tooltip}}<br><br>{{Spell_JayceStanceGtH_Tooltip}}",
 							"dataValues": {
@@ -211,8 +207,6 @@
 							"name": "Mercury Hammer / Mercury Cannon",
 							"objectName": "JayceStanceGtH",
 							"dataKey": "Characters/Jayce/Spells/JayceStanceHtGAbility/JayceStanceGtH",
-							"image": "assets/characters/jayce/hud/icons2d/jaycer_melee.png",
-							"cooldownTime": [6, 6, 6, 6, 6, 6, 6],
 							"tooltip": "{{Spell_JayceStanceGtH_Tooltip}}",
 							"tooltipExtended": "{{Spell_JayceStanceGtH_Tooltip}}<br><br>{{Spell_JayceStanceHtG_Tooltip}}"
 						}
@@ -253,7 +247,6 @@
 							"name": "Crimson Pact",
 							"objectName": "VladimirBloodGorged",
 							"dataKey": "Characters/Vladimir/Spells/VladimirBloodGorgedAbility/VladimirBloodGorged",
-							"image": "assets/characters/vladimir/hud/icons2d/vladimirp.png",
 							"tooltip": "{{Spell_VladimirP_Tooltip}}",
 							"tooltipExtended": "{{Spell_VladimirP_Tooltip}}<br><br><rules>These bonuses don't count for each other.</rules>",
 							"dataValues": {
@@ -370,7 +363,6 @@
 	},
 	"items": {
 		"2501": {
-			"searchString": "overlordsbloodmail;health;damage;attackdamage",
 			"stats": {
 				"FlatHPPoolMod": 550,
 				"FlatPhysicalDamageMod": 30
@@ -402,7 +394,6 @@
 			}
 		},
 		"2504": {
-			"searchString": "kaenicrookern;health;magicresist;healthregen",
 			"stats": {
 				"FlatSpellBlockMod": 80,
 				"FlatHPPoolMod": 400,
@@ -425,7 +416,6 @@
 			}
 		},
 		"2517": {
-			"searchString": "endlesshunger;bloodsphere;damage;lifesteal;spellvamp;tenacity;abilityhaste;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 65,
 				"PercentOmnivampMod": 0.05,
@@ -479,7 +469,6 @@
 			}
 		},
 		"3009": {
-			"searchString": "bootsofswiftness;swifties;boots;movespeed",
 			"stats": {
 				"FlatMovementSpeedMod": 55
 			},
@@ -489,7 +478,6 @@
 			}
 		},
 		"3072": {
-			"searchString": "bloodthirster;bt;healsword;damage;lifesteal;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 80,
 				"PercentLifeStealMod": 0.15
@@ -516,7 +504,6 @@
 			}
 		},
 		"3075": {
-			"searchString": "thornmail;grievouswounds;health;armor",
 			"stats": {
 				"FlatHPPoolMod": 150,
 				"FlatArmorMod": 75
@@ -546,7 +533,6 @@
 			}
 		},
 		"3084": {
-			"searchString": "heartsteel;quest;steal;boyband;health;healthregen",
 			"stats": {
 				"FlatHPPoolMod": 900,
 				"PercentBaseHPRegenMod": 1
@@ -618,7 +604,6 @@
 			}
 		},
 		"3089": {
-			"searchString": "rabadonsdeathcap;dc;dcap;hat;banksys;wooglets;witchcap;spelldamage;abilitypower",
 			"stats": {
 				"FlatMagicDamageMod": 130
 			},
@@ -627,7 +612,6 @@
 			}
 		},
 		"3170": {
-			"searchString": "swiftmarch;boots;movespeed",
 			"stats": {
 				"FlatMovementSpeedMod": 65
 			},
@@ -658,7 +642,6 @@
 			}
 		},
 		"4633": {
-			"searchString": "riftmaker;velkoz;health;spelldamage;cooldownreduction;spellvamp;abilitypower",
 			"stats": {
 				"FlatHPPoolMod": 350,
 				"FlatMagicDamageMod": 70,
@@ -706,7 +689,6 @@
 			}
 		},
 		"6655": {
-			"searchString": "ludensecho;spelldamage;mana;cooldownreduction;abilityhaste;abilitypower",
 			"stats": {
 				"FlatMPPoolMod": 600,
 				"FlatMagicDamageMod": 100,
@@ -744,7 +726,6 @@
 			}
 		},
 		"6665": {
-			"searchString": "jakshotheprotean;health;magicresist;armor",
 			"stats": {
 				"FlatSpellBlockMod": 45,
 				"FlatHPPoolMod": 350,

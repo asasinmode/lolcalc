@@ -34,9 +34,6 @@
 							"name": "Quickdraw",
 							"objectName": "GravesMove",
 							"dataKey": "Characters/Graves/Spells/GravesMoveAbility/GravesMove",
-							"image": "assets/characters/graves/hud/icons2d/gravese.png",
-							"mana": [40, 40, 40, 40, 40, 40],
-							"cooldownTime": [17, 16, 15, 14, 13, 12, 11],
 							"tooltip": "Graves dashes and reloads one <keywordMajor>Shell</keywordMajor> into his shotgun. He also gains a stack for @BuffDuration@ seconds (max @MaxStacks@ stacks) or two stacks if he dashes towards an enemy champion. Stacks grant him <scaleArmor>@ArmorPerStack@ Armor</scaleArmor> and <scaleMR>@MRGrant@ Magic Resist</scaleMR>. Stacks are refreshed when damaging a non-minion.<br><br>Each bullet hit from Graves' Attacks reduces this Ability's Cooldown by @CooldownPerHit@ seconds.",
 							"extendedVariables": [
 								{
@@ -124,9 +121,6 @@
 							"name": "Thunderclap",
 							"objectName": "Obduracy",
 							"dataKey": "Characters/Malphite/Spells/ObduracyAbility/Obduracy",
-							"image": "assets/characters/malphite/hud/icons2d/malphite_w.png",
-							"mana": [30, 35, 40, 45, 50, 55],
-							"cooldownTime": [10, 10, 9.5, 9, 8.5, 8, 8],
 							"tooltip": "<spellPassive>Passive: </spellPassive>Malphite gains <scaleArmor>@BonusArmorPassive*100@% Armor (%i:scaleArmor%@f1@)</scaleArmor>. This effect is increased to <scaleArmor>@BonusArmorPassive*300@% (%i:scaleArmor%@f2@)</scaleArmor> while <spellName>Granite Shield</spellName> is active.<br><br><spellPassive>Active: </spellPassive>Malphite's next Attack deals an additional <physicalDamage>@TotalBonusDamage@ physical damage</physicalDamage> and creates an aftershock which deals <physicalDamage>@ThunderclapSplash@ physical damage</physicalDamage> %i:OnHit% <OnHit>On-Hit</OnHit> in their direction. His Attacks continue to create aftershocks %i:OnHit% <OnHit>On-Hit</OnHit> for the next @ThunderclapBuffDuration@ seconds.",
 							"tooltipExtendedBelowLine": "<rules>Deals @MonsterDamageMod*100@% damage to jungle monsters.</rules>",
 							"abilityLevelVars": [
@@ -262,7 +256,6 @@
 							"name": "Fury of the North",
 							"objectName": "SejuaniPassive",
 							"dataKey": "Characters/Sejuani/Spells/SejuaniPassiveAbility/SejuaniPassive",
-							"image": "assets/characters/sejuani/hud/icons2d/sejuani_passive.png",
 							"tooltip": "{{Spell_SejuaniPassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_SejuaniPassive_Tooltip}}<br><br><rules>Percent Health damage against epic jungle monsters is capped at @EpicMonsterCap@.<br>Defensive effect persists for @FrostArmorDuration@ seconds after taking damage from champions or large jungle monsters.</rules>",
 							"dataValues": {
@@ -330,19 +323,16 @@
 	},
 	"items": {
 		"1031": {
-			"searchString": "chainvest;armor",
 			"stats": {
 				"FlatArmorMod": 40
 			}
 		},
 		"1033": {
-			"searchString": "nullmagicmantle;magicresist",
 			"stats": {
 				"FlatSpellBlockMod": 20
 			}
 		},
 		"6665": {
-			"searchString": "jakshotheprotean;health;magicresist;armor",
 			"stats": {
 				"FlatSpellBlockMod": 45,
 				"FlatHPPoolMod": 350,

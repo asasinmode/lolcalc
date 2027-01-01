@@ -35,9 +35,6 @@
 							"name": "Despair",
 							"objectName": "AuraofDespair",
 							"dataKey": "Characters/Amumu/Spells/AuraofDespairAbility/AuraofDespair",
-							"image": "assets/characters/amumu/hud/icons2d/amumu_w.png",
-							"mana": [8, 8, 8, 8, 8, 8],
-							"cooldownTime": [1, 1, 1, 1, 1, 1, 1],
 							"tooltip": "<toggle>Toggle:</toggle> Amumu begins crying, dealing <magicDamage>@BaseDamage@ plus @TotalHealthDamage@% max Health magic damage</magicDamage> to nearby enemies every second and refreshing <keywordMajor>Curse</keywordMajor>.",
 							"extendedVariables": [
 								{
@@ -99,7 +96,6 @@
 							"name": "Frost Shot",
 							"objectName": "AshePassive",
 							"dataKey": "Characters/Ashe/Spells/AshePassiveAbility/AshePassive",
-							"image": "assets/characters/ashe/hud/icons2d/ashe_p.png",
 							"tooltip": "{{Spell_AshePassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_AshePassive_Tooltip}}<br><br><rules>The bonus damage scales with Critical Strike Chance and Critical Strike Damage bonus.</rules>",
 							"dataValues": {
@@ -262,7 +258,6 @@
 							"name": "Relentless Assault",
 							"objectName": "JaxPassive",
 							"dataKey": "Characters/Jax/Spells/JaxPassiveAbility/JaxPassive",
-							"image": "assets/characters/jax/hud/icons2d/jaxp.png",
 							"tooltip": "Jax's Attacks grant a stack for 2.5 seconds that gives him <attackSpeed>@AttackSpeedPerStack@ Attack Speed</attackSpeed> (max <attackSpeed>@MaxBonusAttackSpeed@ Attack Speed</attackSpeed>).",
 							"dataValues": {
 								"BuffDuration": [2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5],
@@ -359,7 +354,6 @@
 							"name": "Whisper",
 							"objectName": "JhinPassive",
 							"dataKey": "Characters/Jhin/Spells/JhinPassiveAbility/JhinPassive",
-							"image": "assets/characters/jhin/hud/icons2d/jhin_p.png",
 							"tooltip": "{{Spell_JhinPassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_JhinPassive_Tooltip}}<br><rules>Attack Damage scales with Critical Strike Chance and bonus Attack Speed.<br>Move Speed scales with bonus Attack Speed.<br>Missing health damage is capped at 800 against monsters.</rules>",
 							"dataValues": {
@@ -483,7 +477,6 @@
 							"name": "Dauntless Instinct",
 							"objectName": "KSanteP",
 							"dataKey": "Characters/KSante/Spells/KSantePAbility/KSanteP",
-							"image": "assets/characters/ksante/hud/icons2d/icons_ksante_p.png",
 							"tooltip": "{{Spell_KSanteP_Tooltip}}",
 							"tooltipExtended": "{{Spell_KSanteP_Tooltip}}<br><br><rules>Damage against minions has a minimum cap of 15-100 (based on level).<br>Damage against monsters has a maximum cap of 20-105 (based on level).</rules>",
 							"dataValues": {
@@ -601,8 +594,6 @@
 							"name": "Divine Ascent",
 							"objectName": "KaylePassive",
 							"dataKey": "Characters/Kayle/Spells/KaylePassiveAbility/KaylePassive",
-							"image": "assets/characters/kayle/hud/icons2d/kayle_p.png",
-							"cooldownTime": [0, 0, 0, 0, 0, 0, 0],
 							"tooltip": "{{Spell_KaylePassive_Tooltip}}",
 							"tooltipExtended": "{{ Spell_KaylePassive_Tooltip }}<br><rules>Fire waves apply spell effects and can Critically Strike.</rules>",
 							"dataValues": {
@@ -694,9 +685,6 @@
 							"name": "Defensive Ball Curl",
 							"objectName": "DefensiveBallCurl",
 							"dataKey": "Characters/Rammus/Spells/DefensiveBallCurlAbility/DefensiveBallCurl",
-							"image": "assets/characters/rammus/hud/icons2d/armordillo_shellbash.png",
-							"mana": [40, 40, 40, 40, 40, 40],
-							"cooldownTime": [7, 7, 7, 7, 7, 7, 7],
 							"tooltip": "Rammus enters a defensive formation for @BuffDuration@ seconds, gaining <scaleArmor>@BonusArmorTooltip@ Armor</scaleArmor> and <scaleMR>@BonusMRTooltip@ Magic Resist</scaleMR> and dealing <magicDamage>@ReturnDamageCalc@ magic damage</magicDamage> to enemies that Attack him.<br><br><recast>Recast</recast>: Rammus ends this Ability early.",
 							"extendedVariables": [
 								{
@@ -833,7 +821,6 @@
 							"name": "Spiked Shell",
 							"objectName": "RammusP",
 							"dataKey": "Characters/Rammus/Spells/RammusPAbility/RammusP",
-							"image": "assets/characters/rammus/hud/icons2d/armordillo_scavengearmor.png",
 							"tooltip": "Rammus's gains <scaleAD>@TotalDamage@ Attack Damage</scaleAD>.",
 							"dataValues": {
 								"ArmorRatio": [0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15],
@@ -893,7 +880,6 @@
 							"name": "Break the Mold",
 							"objectName": "RellP",
 							"dataKey": "Characters/Rell/Spells/RellPAbility/RellP",
-							"image": "assets/characters/rell/hud/icons2d/rellp.png",
 							"tooltip": "{{Spell_RellP_Tooltip}}",
 							"tooltipExtended": "{{Spell_RellP_Tooltip}}<br><br><rules>Always steals at least @StealFloor@. Does not steal from minions or Epic jungle monsters.</rules>",
 							"dataValues": {
@@ -968,9 +954,6 @@
 							"name": "Dawning Shadow",
 							"objectName": "SennaR",
 							"dataKey": "Characters/Senna/Spells/SennaRAbility/SennaR",
-							"image": "assets/characters/senna/hud/icons2d/senna_r.png",
-							"mana": [100, 100, 100, 100, 100, 100],
-							"cooldownTime": [140, 140, 120, 100, 100, 100, 100],
 							"tooltip": "Senna fires a beam of light that deals <physicalDamage>@TotalDamage@ physical damage</physicalDamage> to all enemy champions hit. Allied champions hit in a wider area receive <shield>@TotalShield@ Shield</shield> for @ShieldDuration@ seconds.",
 							"tooltipExtendedBelowLine": "<rules>The shield's power scales with the amount of <keywordMajor>Mist</keywordMajor> Senna has collected.</rules>",
 							"extendedVariables": [
@@ -1067,9 +1050,6 @@
 							"name": "Boomerang Blade",
 							"objectName": "SivirQ",
 							"dataKey": "Characters/Sivir/Spells/SivirQAbility/SivirQ",
-							"image": "assets/characters/sivir/hud/icons2d/sivir_q.png",
-							"mana": [55, 60, 65, 70, 75, 70],
-							"cooldownTime": [10, 10, 9.5, 9, 8.5, 8, 8],
 							"tooltip": "Sivir hurls her crossblade like a boomerang, dealing <physicalDamage>@TotalDamage@</physicalDamage> to all enemies it cuts through. Hitting non-champions reduces the damage to subsequent targets, down to a minimum of @FallOffMinimum*100@%.",
 							"tooltipExtendedBelowLine": "<rules>The damage falloff resets upon beginning its return.<br>Damage scales with Critical Strike Chance and Critical Strike Damage at @CritRatio*100@% effectiveness.<br>Cast time scales down with Attack Speed</rules>",
 							"extendedVariables": [

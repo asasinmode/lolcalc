@@ -257,7 +257,6 @@
 		"3003": {
 			"id": "3003",
 			"name": "Archangel's Staff",
-			"searchString": "archangelsstaff;aa;seraphsembrace;tear;spelldamage;mana;abilityhaste;abilitypower",
 			"stats": {
 				"FlatMPPoolMod": 600,
 				"FlatMagicDamageMod": 70,
@@ -267,7 +266,6 @@
 				"total": 2900,
 				"sell": 2030
 			},
-			"image": "3003.png",
 			"from": [
 				"3070",
 				"3802",
@@ -339,7 +337,6 @@
 		"3040": {
 			"id": "3040",
 			"name": "Seraph's Embrace",
-			"searchString": "seraphsembrace;spelldamage;mana;abilityhaste;abilitypower",
 			"stats": {
 				"FlatMPPoolMod": 1000,
 				"FlatMagicDamageMod": 70,
@@ -349,7 +346,6 @@
 				"total": 2900,
 				"sell": 2030
 			},
-			"image": "3040.png",
 			"epicness": 5,
 			"dataValues": {
 				"APFromMana": 0.02,

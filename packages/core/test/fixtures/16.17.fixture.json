@@ -86,9 +86,6 @@
 							"name": "The Hitman and the Seer",
 							"objectName": "ApheliosP",
 							"dataKey": "{267f31a5}",
-							"image": "assets/characters/aphelios/hud/icons2d/apheliosp.png",
-							"mana": [20, 20, 20, 20, 20, 20],
-							"cooldownTime": [2, 2, 2, 2, 2, 2, 2],
 							"tooltip": "Aphelios wields 5 Lunari Weapons made by his sister, Alune. He has access to two at a time: one main-hand and one off-hand. Each weapon has a unique Attack and Ability [@spell.ApheliosCalibrumQ:Hotkey@]. Attacks and Abilities consume a weapon's ammo. When out of ammo, Aphelios discards the weapon and Alune summons the next one. <br><br>Aphelios unlocks his weapon's Ability [@spell.ApheliosCalibrumQ:Hotkey@] at level 2 and his Ultimate at level 6. Instead of powering up his Abilities, Aphelios' rank-ups grant him permanent stats.<br><br><passive>Lunari Weapon Order:</passive><li>{{ Spell_ApheliosP_GunShortDesc_@f1@ }}</li><li>{{ Spell_ApheliosP_GunShortDesc_@f2@ }}</li><font color='#424242'><li>{{ Spell_ApheliosP_GunShortDesc_@f3@ }}</li><li>{{ Spell_ApheliosP_GunShortDesc_@f4@ }}</li><li>{{ Spell_ApheliosP_GunShortDesc_@f5@ }}</li></font>",
 							"tooltipExtended": "Aphelios wields 5 Lunari Weapons made by his sister Alune. He has access to two at a time: one main-hand and one off-hand. Each weapon has a unique Attack and Ability [@spell.ApheliosCalibrumQ:Hotkey@]. Attacks and Abilities consume a weapon's ammo. When out of ammo, Aphelios discards the weapon and Alune summons the next one. <br><br>Aphelios unlocks his weapon's Ability [@spell.ApheliosCalibrumQ:Hotkey@] at level 2 and his Ultimate at level 6. Instead of powering up his Abilities, Aphelios' rank-ups grant him permanent stats:<li>{{ Spell_ApheliosP_Buff_AD }} [@spell.ApheliosCalibrumQ:Hotkey@]: <physicalDamage>@spell.ApheliosP:AttackDamage@ / @AttackDamageMax@</physicalDamage></li><li>{{ Spell_ApheliosP_Buff_AS }} [@spell.ApheliosW:Hotkey@]: <attackSpeed>@spell.ApheliosP:AttackSpeed@ / @AttackSpeedMax@</attackSpeed></li><li>{{ Spell_ApheliosP_Buff_AP }} [@spell.ApheliosE:Hotkey@]: <scaleLethality>@spell.ApheliosP:ArPenBonus@ / @ArPenBonusMax@</scaleLethality></li><br><br><passive>Lunari Weapon Order:</passive><li>{{ Spell_ApheliosP_GunShortDesc_@f1@ }}</li><li>{{ Spell_ApheliosP_GunShortDesc_@f2@ }}</li><font color='#424242'><li>{{ Spell_ApheliosP_GunShortDesc_@f3@ }}</li><li>{{ Spell_ApheliosP_GunShortDesc_@f4@ }}</li><li>{{ Spell_ApheliosP_GunShortDesc_@f5@ }}</li></font>",
 							"dataValues": {
@@ -190,8 +187,6 @@
 							"name": "{{ Spell_ApheliosQ_Name_@f7@ }}",
 							"objectName": "ApheliosCalibrumQ",
 							"dataKey": "{9501e989}",
-							"image": "assets/characters/aphelios/hud/icons2d/q_calibrum.png",
-							"mana": [60, 60, 60, 60, 60, 60],
 							"tooltip": "{{ Spell_ApheliosQ_Tooltip_@f3@ }}",
 							"tooltipExtended": "{{ Spell_ApheliosQ_TooltipExtended_@f3@ }}<br><br><rules>Off-Hand Weapon Reminder - {{ ApheliosGun_LoreName_@f5@ }}: {{ Spell_ApheliosQ_Offhand_Description_@f5@ }} </rules>",
 							"dataValues": {
@@ -349,8 +344,6 @@
 							"name": "{{ Spell_ApheliosQ_Name_@f7@ }}",
 							"objectName": "ApheliosSeverumQ",
 							"dataKey": "{c872c72d}",
-							"image": "assets/characters/aphelios/hud/icons2d/q_severum.png",
-							"mana": [60, 60, 60, 60, 60, 60],
 							"tooltip": "{{ Spell_ApheliosQ_Tooltip_@f3@ }}",
 							"tooltipExtended": "{{ Spell_ApheliosQ_TooltipExtended_@f3@ }}<br><br><rules>Off-Hand Weapon Reminder - {{ ApheliosGun_LoreName_@f5@ }}: {{ Spell_ApheliosQ_Offhand_Description_@f5@ }} </rules>",
 							"dataValues": {
@@ -600,8 +593,6 @@
 							"name": "{{ Spell_ApheliosQ_Name_@f7@ }}",
 							"objectName": "ApheliosGravitumQ",
 							"dataKey": "{b3ce4169}",
-							"image": "assets/characters/aphelios/hud/icons2d/q_gravitum.png",
-							"mana": [60, 60, 60, 60, 60, 60],
 							"tooltip": "{{ Spell_ApheliosQ_Tooltip_@f3@ }}",
 							"tooltipExtended": "{{ Spell_ApheliosQ_TooltipExtended_@f3@ }}<br><br><rules>Off-Hand Weapon Reminder - {{ ApheliosGun_LoreName_@f5@ }}: {{ Spell_ApheliosQ_Offhand_Description_@f5@ }} </rules>",
 							"dataValues": {
@@ -752,9 +743,6 @@
 							"name": "{{ Spell_ApheliosQ_Name_@f7@ }}",
 							"objectName": "ApheliosInfernumQ",
 							"dataKey": "{d29e7023}",
-							"image": "assets/characters/aphelios/hud/icons2d/q_infernum.png",
-							"mana": [60, 60, 60, 60, 60, 60],
-							"cooldownTime": [9, 9, 9, 9, 9, 9, 9],
 							"tooltip": "{{ Spell_ApheliosQ_Tooltip_@f3@ }}",
 							"tooltipExtended": "{{ Spell_ApheliosQ_TooltipExtended_@f3@ }}<br><br><rules>Off-Hand Weapon Reminder - {{ ApheliosGun_LoreName_@f5@ }}: {{ Spell_ApheliosQ_Offhand_Description_@f5@ }} </rules>",
 							"dataValues": {
@@ -922,8 +910,6 @@
 							"name": "{{ Spell_ApheliosQ_Name_@f7@ }}",
 							"objectName": "ApheliosCrescendumQ",
 							"dataKey": "{ad4cfba9}",
-							"image": "assets/characters/aphelios/hud/icons2d/q_crescendum.png",
-							"mana": [60, 60, 60, 60, 60, 60],
 							"tooltip": "{{ Spell_ApheliosQ_Tooltip_@f3@ }}",
 							"tooltipExtended": "{{ Spell_ApheliosQ_TooltipExtended_@f3@ }}<br><br><rules>Off-Hand Weapon Reminder - {{ ApheliosGun_LoreName_@f5@ }}: {{ Spell_ApheliosQ_Offhand_Description_@f5@ }} </rules>",
 							"dataValues": {
@@ -1137,7 +1123,6 @@
 							"name": "Hemorrhage",
 							"objectName": "DariusHemoMarker",
 							"dataKey": "Characters/Darius/Spells/DariusHemoMarkerAbility/DariusHemoMarker",
-							"image": "assets/characters/darius/hud/icons2d/darius_icon_hemorrhage.png",
 							"tooltip": "{{Spell_DariusHemoMarker_Tooltip}}",
 							"tooltipExtended": "{{Spell_DariusHemoMarker_Tooltip}}<br><br><rules><keywordMajor>Hemorrhage</keywordMajor> deals @MonsterMod*100@% damage to jungle monsters.</rules>",
 							"dataValues": {
@@ -1220,7 +1205,6 @@
 							"name": "Warpath",
 							"objectName": "HecarimPassive",
 							"dataKey": "Characters/Hecarim/Spells/HecarimPassiveAbility/HecarimPassive",
-							"image": "assets/characters/hecarim/hud/icons2d/hecarim_passive.png",
 							"tooltip": "{{Spell_HecarimPassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_HecarimPassive_Tooltip}}<br><br><rules>Attack Damage scales with bonus Move speed.</rules>",
 							"spellCalculations": {
@@ -1302,7 +1286,6 @@
 							"name": "Whisper",
 							"objectName": "JhinPassive",
 							"dataKey": "Characters/Jhin/Spells/JhinPassiveAbility/JhinPassive",
-							"image": "assets/characters/jhin/hud/icons2d/jhin_p.png",
 							"tooltip": "{{Spell_JhinPassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_JhinPassive_Tooltip}}<br><rules>Attack Damage scales with Critical Strike Chance and bonus Attack Speed.<br>Move Speed scales with bonus Attack Speed.<br>Missing health damage is capped at 800 against monsters.</rules>",
 							"dataValues": {
@@ -1450,8 +1433,6 @@
 							"name": "Gift of the Drowned Ones",
 							"objectName": "PykePassive",
 							"dataKey": "Characters/Pyke/Spells/PykePassiveAbility/PykePassive",
-							"image": "assets/characters/pyke/hud/icons2d/pykepassive.png",
-							"cooldownTime": [0, 0, 0, 0, 0, 0, 0],
 							"tooltip": "{{Spell_PykePassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_PykePassive_Tooltip}}<br><br>Bonus Attack Damage: <statTracking>@f1@ Attack Damage</statTracking>",
 							"dataValues": {
@@ -1551,7 +1532,6 @@
 							"name": "Spiked Shell",
 							"objectName": "RammusP",
 							"dataKey": "Characters/Rammus/Spells/RammusPAbility/RammusP",
-							"image": "assets/characters/rammus/hud/icons2d/armordillo_scavengearmor.png",
 							"tooltip": "Rammus gains <scaleAD>@TotalDamage@ Attack Damage</scaleAD>.",
 							"dataValues": {
 								"ArmorRatio": [0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15],
@@ -1584,9 +1564,6 @@
 							"name": "Defensive Ball Curl",
 							"objectName": "DefensiveBallCurl",
 							"dataKey": "Characters/Rammus/Spells/DefensiveBallCurlAbility/DefensiveBallCurl",
-							"image": "assets/characters/rammus/hud/icons2d/armordillo_shellbash.png",
-							"mana": [40, 40, 40, 40, 40, 40],
-							"cooldownTime": [7, 7, 7, 7, 7, 7, 7],
 							"tooltip": "Rammus enters a defensive formation for @BuffDuration@ seconds, gaining <scaleArmor>@BonusArmorTooltip@ Armor</scaleArmor> and <scaleMR>@BonusMRTooltip@ Magic Resist</scaleMR> and dealing <magicDamage>@ReturnDamageCalc@ magic damage</magicDamage> to enemies that Attack him.<br><br><recast>Recast</recast>: Rammus ends this Ability early.",
 							"extendedVariables": [
 								{
@@ -1751,7 +1728,6 @@
 							"name": "Unseen Predator",
 							"objectName": "RengarPassive",
 							"dataKey": "Characters/Rengar/Spells/RengarPassiveAbility/RengarPassive",
-							"image": "assets/characters/rengar/hud/icons2d/rengar_p.png",
 							"tooltip": "{{Spell_RengarPassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_RengarPassive_Tooltip}}<br><rules>Rengar loses all <keywordMajor>Ferocity</keywordMajor> after being out of combat for @InCombatTimer@ seconds.<br>Rengar gains extra <physicalDamage>Attack Damage</physicalDamage> for killing Kha'Zix.</rules>",
 							"dataValues": {
@@ -1830,7 +1806,6 @@
 							"name": "Absolution",
 							"objectName": "SennaPassive",
 							"dataKey": "Characters/Senna/Spells/SennaPassiveAbility/SennaPassive",
-							"image": "assets/characters/senna/hud/icons2d/senna_passive.png",
 							"tooltip": "{{Spell_SennaPassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_SennaPassive_Tooltip}}<br><br><rules>Senna can only siphon <keywordMajor>Mist</keywordMajor> from an individual champion once every <scaleLevel>@DebuffDuration@</scaleLevel> seconds.<br>Souls are less likely to spawn from minions Senna kills. Souls always spawn from large minions Senna doesn't kill, champions, and large jungle monsters. <br>Senna does not gain Attack Damage on level up.</rules>",
 							"dataValues": {
@@ -1979,7 +1954,6 @@
 							"name": "Living Vengeance",
 							"objectName": "VarusPassive",
 							"dataKey": "Characters/Varus/Spells/VarusPassiveAbility/VarusPassive",
-							"image": "assets/characters/varus/hud/icons2d/varuspassive.png",
 							"tooltip": "When Varus kills an enemy, he gains <attackSpeed>@MinionAS@ Attack Speed</attackSpeed>, <scaleAD>@MinionAD@ Attack Damage</scaleAD>, and <scaleAP>@MinionAP@ Ability Power</scaleAP> for @ASDuration@ seconds.<br><br>Champion takedowns grant <attackSpeed>@ChampionAS@ Attack Speed</attackSpeed> that can bypass the Attack Speed cap, <scaleAD>@ChampionAD@ Attack Damage</scaleAD>, and <scaleAP>@ChampionAP@ Ability Power</scaleAP> instead.",
 							"dataValues": {
 								"PassiveAS": [0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3],
@@ -2130,7 +2104,6 @@
 							"name": "Phenomenal Evil Power",
 							"objectName": "VeigarPassive",
 							"dataKey": "Characters/Veigar/Spells/VeigarPassiveAbility/VeigarPassive",
-							"image": "assets/characters/veigar/hud/icons2d/veigar_entropy.png",
 							"tooltip": "{{Spell_VeigarPassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_VeigarPassive_Tooltip}}<br><br>Veigar's evil is currently granting him <statTracking>@f1@ Ability Power</statTracking>",
 							"dataValues": {
@@ -2189,7 +2162,6 @@
 							"name": "Way of the Wanderer",
 							"objectName": "YasuoPassive",
 							"dataKey": "Characters/Yasuo/Spells/YasuoPassiveAbility/YasuoPassive",
-							"image": "assets/characters/yasuo/hud/icons2d/yasuo_passive.png",
 							"tooltip": "{{Spell_YasuoPassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_YasuoPassive_Tooltip}}<br><br><rules>Intent is calculated after other Critical Strike Chance modifying effects.<br><onlyShowInGame>Current bonus: @f2@% Critical Strike Chance, <physicalDamage>@f3@ Bonus Attack Damage</physicalDamage>.</onlyShowInGame></rules>",
 							"dataValues": {
@@ -2284,8 +2256,6 @@
 							"name": "Cultivation of War",
 							"objectName": "ZaahenPassive",
 							"dataKey": "Characters/Zaahen/Spells/ZaahenPassiveAbility/ZaahenPassive",
-							"image": "assets/characters/zaahen/hud/icons2d/zaahenp.png",
-							"cooldownTime": [100, 100, 100, 100, 100, 100, 100],
 							"tooltip": "Zaahen gains a stack of <keyword>Determination</keyword> when he hits an enemy champion with an Attack or Ability (max @MaxStacks@). He gains <physicalDamage>@PercentBonusADCalc@ increased Attack Damage</physicalDamage> per stack.<br><br>When filled with <keyword>Determination</keyword>, Zaahen doubles the granted <physicalDamage>Attack Damage</physicalDamage>, and if he would die, he instead enters Stasis for @ReviveDuration@ seconds then revives with <healing>@RevivePercentCalc@ of his max Health</healing>.<br><br>Zaahen's revive has a @ReviveCooldownCalc@ second Cooldown.",
 							"tooltipExtended": "Zaahen gains a stack of <keyword>Determination</keyword> when he hits an enemy champion with an Attack or Ability (max @MaxStacks@). He gains <physicalDamage>@PercentBonusADCalc@ increased Attack Damage</physicalDamage> per stack.<br><br>When filled with <keyword>Determination</keyword>, Zaahen doubles the granted <physicalDamage>Attack Damage</physicalDamage>, and if he would die, he instead enters Stasis for @ReviveDuration@ seconds then revives with <healing>@RevivePercentCalc@ of his max Health</healing>.<br><br>Zaahen's revive has a @ReviveCooldownCalc@ second Cooldown.<br><br><rules>{{Reminder_Stasis}}</rules>",
 							"dataValues": {
@@ -2404,8 +2374,6 @@
 							"name": "Burst Fire",
 							"objectName": "ZeriQ",
 							"dataKey": "Characters/Zeri/Spells/ZeriQAbility/ZeriQ",
-							"image": "assets/characters/zeri/hud/icons2d/zeriq.png",
-							"cooldownTime": [0, 0, 0, 0, 0, 0, 0],
 							"tooltip": "Zeri fires a burst of @NumberOfMissiles@ rounds that deals <physicalDamage>@ActiveDamageThatCanCrit@ physical damage</physicalDamage> to the first enemy hit. This Ability is treated as an Attack. ",
 							"tooltipExtendedBelowLine": "<rules>This Ability can crit, apply on-hit effects once per target, and hit anything that an Attack can. The Cooldown and cast time scale down with <attackSpeed>Attack Speed</attackSpeed> (max <attackSpeed>@AttackSpeedCap@ attacks per second</attackSpeed>). @ExcessAttackSpeedToADMult*100@% of excess <attackSpeed>Attack Speed</attackSpeed> is converted into <physicalDamage>Attack Damage</physicalDamage>.</rules>",
 							"extendedVariables": [
@@ -2516,43 +2484,36 @@
 	},
 	"items": {
 		"1004": {
-			"searchString": "faeriecharm;manaregen",
 			"stats": {
 				"PercentBaseMPRegenMod": 0.5
 			}
 		},
 		"1011": {
-			"searchString": "giantsbelt;health",
 			"stats": {
 				"FlatHPPoolMod": 350
 			}
 		},
 		"1036": {
-			"searchString": "longsword;damage;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 10
 			}
 		},
 		"1037": {
-			"searchString": "pickaxe;damage;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 25
 			}
 		},
 		"1038": {
-			"searchString": "bfsword;bf;damage;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 40
 			}
 		},
 		"1052": {
-			"searchString": "amplifyingtome;amptome;book;spelldamage;abilitypower",
 			"stats": {
 				"FlatMagicDamageMod": 20
 			}
 		},
 		"1082": {
-			"searchString": "darkseal;health;spelldamage;abilitypower",
 			"stats": {
 				"FlatHPPoolMod": 50,
 				"FlatMagicDamageMod": 15
@@ -2577,7 +2538,6 @@
 			}
 		},
 		"2501": {
-			"searchString": "overlordsbloodmail;health;damage;attackdamage",
 			"stats": {
 				"FlatHPPoolMod": 550,
 				"FlatPhysicalDamageMod": 30
@@ -2609,7 +2569,6 @@
 			}
 		},
 		"2502": {
-			"searchString": "unendingdespair;health;armor;cooldownreduction;abilityhaste",
 			"stats": {
 				"FlatHPPoolMod": 400,
 				"FlatArmorMod": 50,
@@ -2647,7 +2606,6 @@
 			}
 		},
 		"2512": {
-			"searchString": "fiendhunterbolts;criticalstrike;attackspeed;movement;abilityhaste;criticalstrikechance;movespeed",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"PercentAttackSpeedMod": 0.45,
@@ -2664,7 +2622,6 @@
 			}
 		},
 		"2517": {
-			"searchString": "endlesshunger;bloodsphere;damage;lifesteal;spellvamp;tenacity;abilityhaste;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 65,
 				"PercentOmnivampMod": 0.05,
@@ -2718,7 +2675,6 @@
 			}
 		},
 		"2523": {
-			"searchString": "hexopticsc;snowbow;damage;criticalstrike;criticalstrikechance;attackdamage",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"FlatPhysicalDamageMod": 55
@@ -2732,7 +2688,6 @@
 			}
 		},
 		"3004": {
-			"searchString": "manamune;muramana;tear;damage;mana;cooldownreduction;onhit;abilityhaste;attackdamage",
 			"stats": {
 				"FlatMPPoolMod": 500,
 				"FlatPhysicalDamageMod": 35,
@@ -2757,7 +2712,6 @@
 			}
 		},
 		"3009": {
-			"searchString": "bootsofswiftness;swifties;boots;movespeed",
 			"stats": {
 				"FlatMovementSpeedMod": 55
 			},
@@ -2767,7 +2721,6 @@
 			}
 		},
 		"3031": {
-			"searchString": "infinityedge;ie;banana;criticalstrike;damage;criticalstrikechance;attackdamage",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"FlatPhysicalDamageMod": 75,
@@ -2775,7 +2728,6 @@
 			}
 		},
 		"3036": {
-			"searchString": "lorddominiksregards;lw;ldr;doms;damage;criticalstrike;armorpenetration;criticalstrikechance;attackdamage",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"FlatPhysicalDamageMod": 35,
@@ -2787,7 +2739,6 @@
 			}
 		},
 		"3040": {
-			"searchString": "seraphsembrace;spelldamage;mana;abilityhaste;abilitypower",
 			"stats": {
 				"FlatMPPoolMod": 1000,
 				"FlatMagicDamageMod": 70,
@@ -2822,7 +2773,6 @@
 			}
 		},
 		"3041": {
-			"searchString": "mejaissoulstealer;book;health;spelldamage;movement;abilitypower",
 			"stats": {
 				"FlatHPPoolMod": 100,
 				"FlatMagicDamageMod": 20
@@ -2849,7 +2799,6 @@
 			}
 		},
 		"3046": {
-			"searchString": "phantomdancer;pd;criticalstrike;attackspeed;movement;criticalstrikechance;movespeed",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"PercentAttackSpeedMod": 0.65,
@@ -2857,14 +2806,12 @@
 			}
 		},
 		"3051": {
-			"searchString": "hearthboundaxe;bluearrow;damage;attackspeed;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 20,
 				"PercentAttackSpeedMod": 0.2
 			}
 		},
 		"3053": {
-			"searchString": "steraksgage;shield;sterakscage;health;damage;tenacity",
 			"stats": {
 				"FlatHPPoolMod": 400,
 				"PercentTenacityMod": 0.2
@@ -2979,7 +2926,6 @@
 			}
 		},
 		"3072": {
-			"searchString": "bloodthirster;bt;healsword;damage;lifesteal;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 80,
 				"PercentLifeStealMod": 0.15
@@ -3006,7 +2952,6 @@
 			}
 		},
 		"3073": {
-			"searchString": "experimentalhexplate;health;damage;attackspeed;cooldownreduction;movement;abilityhaste;attackdamage",
 			"stats": {
 				"FlatHPPoolMod": 450,
 				"FlatPhysicalDamageMod": 40,
@@ -3036,7 +2981,6 @@
 			}
 		},
 		"3074": {
-			"searchString": "ravenoushydra;ravhydra;damage;lifesteal;cooldownreduction;onhit;abilityhaste;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 65,
 				"PercentLifeStealMod": 0.12,
@@ -3081,7 +3025,6 @@
 			}
 		},
 		"3078": {
-			"searchString": "trinityforce;triforce;tonsofdamage;spellblade;health;damage;attackspeed;cooldownreduction;onhit;movement;abilityhaste;attackdamage",
 			"stats": {
 				"FlatHPPoolMod": 333,
 				"FlatPhysicalDamageMod": 36,
@@ -3118,7 +3061,6 @@
 			"effectAmount": [25, 60, 2, 1.5, 1.5]
 		},
 		"3089": {
-			"searchString": "rabadonsdeathcap;dc;dcap;hat;banksys;wooglets;witchcap;spelldamage;abilitypower",
 			"stats": {
 				"FlatMagicDamageMod": 130
 			},
@@ -3127,7 +3069,6 @@
 			}
 		},
 		"3094": {
-			"searchString": "rapidfirecannon;rfc;rapidfire;canon;gun;energized;energised;criticalstrike;attackspeed;movement;criticalstrikechance;movespeed",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"PercentAttackSpeedMod": 0.35,
@@ -3140,7 +3081,6 @@
 			}
 		},
 		"3110": {
-			"searchString": "frozenheart;armor;mana;aura;cooldownreduction;abilityhaste",
 			"stats": {
 				"FlatMPPoolMod": 400,
 				"FlatArmorMod": 75,
@@ -3152,14 +3092,12 @@
 			}
 		},
 		"3113": {
-			"searchString": "aetherwisp;spookyghost;movement;spelldamage;abilitypower;movespeed",
 			"stats": {
 				"FlatMagicDamageMod": 30,
 				"PercentMovementSpeedMod": 0.04
 			}
 		},
 		"3119": {
-			"searchString": "wintersapproach;fimbulwinter;tear;health;mana;abilityhaste",
 			"stats": {
 				"FlatMPPoolMod": 500,
 				"FlatHPPoolMod": 550,
@@ -3185,7 +3123,6 @@
 			}
 		},
 		"3123": {
-			"searchString": "executionerscalling;grievouswounds;damage;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 15
 			},
@@ -3196,7 +3133,6 @@
 			"effectAmount": [3]
 		},
 		"3145": {
-			"searchString": "hextechalternator;revolver;pewpew;spelldamage;abilitypower",
 			"stats": {
 				"FlatMagicDamageMod": 45
 			},
@@ -3215,7 +3151,6 @@
 			}
 		},
 		"3170": {
-			"searchString": "swiftmarch;boots;movespeed",
 			"stats": {
 				"FlatMovementSpeedMod": 65
 			},
@@ -3246,7 +3181,6 @@
 			}
 		},
 		"4633": {
-			"searchString": "riftmaker;velkoz;health;spelldamage;cooldownreduction;spellvamp;abilitypower",
 			"stats": {
 				"FlatHPPoolMod": 350,
 				"FlatMagicDamageMod": 70,
@@ -3294,7 +3228,6 @@
 			}
 		},
 		"6333": {
-			"searchString": "deathsdance;dd;armor;damage;abilityhaste;attackdamage",
 			"stats": {
 				"FlatArmorMod": 50,
 				"FlatPhysicalDamageMod": 60,
@@ -3339,7 +3272,6 @@
 			}
 		},
 		"6616": {
-			"searchString": "staffofflowingwater;nami;spelldamage;manaregen;cooldownreduction;abilityhaste;abilitypower",
 			"stats": {
 				"FlatMagicDamageMod": 35,
 				"AbilityHasteMod": 10,
@@ -3353,7 +3285,6 @@
 			}
 		},
 		"6621": {
-			"searchString": "dawncore;spelldamage;manaregen;abilitypower",
 			"stats": {
 				"FlatMagicDamageMod": 45,
 				"PercentBaseMPRegenMod": 1,
@@ -3365,7 +3296,6 @@
 			}
 		},
 		"6657": {
-			"searchString": "rodofages;roa;health;healthregen;spelldamage;mana;manaregen;abilitypower",
 			"stats": {
 				"FlatMPPoolMod": 500,
 				"FlatHPPoolMod": 350,
@@ -3384,7 +3314,6 @@
 			}
 		},
 		"6675": {
-			"searchString": "navoriflickerblade;critshojin;criticalstrike;attackspeed;movement;criticalstrikechance;movespeed",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"PercentAttackSpeedMod": 0.4,
@@ -3396,7 +3325,6 @@
 			"effectAmount": [0.5, 1, 90, 0, 0, 0, 0, 0]
 		},
 		"6676": {
-			"searchString": "thecollector;deathblade;lethality;gun;damage;criticalstrike;armorpenetration;criticalstrikechance;attackdamage",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"FlatPhysicalDamageMod": 50,
@@ -3409,7 +3337,6 @@
 			}
 		},
 		"6697": {
-			"searchString": "hubris;lethality;damage;active;cooldownreduction;armorpenetration;abilityhaste;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 55,
 				"AbilityHasteMod": 10,
@@ -3524,7 +3451,6 @@
 			"objectName": "SummonerHaste",
 			"name": "Ghost",
 			"description": "This unit's Move Speed is increased.",
-			"image": "assets/spells/icons2d/summoner_haste.png",
 			"dataValues": {
 				"Duration": [10, 10, 10, 10, 10, 10, 10]
 			},
@@ -3552,9 +3478,7 @@
 				"__renamedVariables": {
 					"MoveSpeedMod": "MovespeedMod"
 				}
-			},
-			"cooldownTime": [240, 240, 240, 240, 240, 240, 240],
-			"tooltip": "Gain <speed>@MovespeedMod@ Move Speed</speed> and become <keyword>Ghosted</keyword> for @Duration@ seconds.<br><br>{{ Item_KeywordDefinition_Ghost }}"
+			}
 		}
 	}
 }

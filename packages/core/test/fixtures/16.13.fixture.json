@@ -58,7 +58,6 @@
 							"name": "Serpentine Grace",
 							"objectName": "CassiopeiaPassive",
 							"dataKey": "Characters/Cassiopeia/Spells/CassiopeiaPassiveAbility/CassiopeiaPassive",
-							"image": "assets/characters/cassiopeia/hud/icons2d/cassiopeia_passive.png",
 							"tooltip": "Cassiopeia increases the effectiveness of all <speed>Move Speed</speed> bonuses by @PercentHasteMod@.",
 							"spellCalculations": {
 								"PercentHasteMod": {
@@ -458,7 +457,6 @@
 			"objectName": "SummonerHaste",
 			"name": "Ghost",
 			"description": "This unit's Move Speed is increased.",
-			"image": "assets/spells/icons2d/summoner_haste.png",
 			"dataValues": {
 				"Duration": [10, 10, 10, 10, 10, 10, 10]
 			},
@@ -486,9 +484,7 @@
 				"__renamedVariables": {
 					"MoveSpeedMod": "MovespeedMod"
 				}
-			},
-			"cooldownTime": [240, 240, 240, 240, 240, 240, 240],
-			"tooltip": "Gain <speed>@MovespeedMod@ Move Speed</speed> and become <keyword>Ghosted</keyword> for @Duration@ seconds.<br><br>{{ Item_KeywordDefinition_Ghost }}"
+			}
 		},
 		"summonerHeal": {
 			"dataKey": "summonerHeal",
@@ -496,7 +492,6 @@
 			"objectName": "SummonerHeal",
 			"name": "Heal",
 			"description": "This unit's Move Speed is increased.",
-			"image": "assets/spells/icons2d/summoner_heal.png",
 			"dataValues": {
 				"AllyRange": [900, 900, 900, 900, 900, 900, 900],
 				"MoveSpeed": [0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3],
@@ -515,9 +510,7 @@
 						}
 					]
 				}
-			},
-			"cooldownTime": [240, 240, 240, 240, 240, 240, 240],
-			"tooltip": "Restores <healing>@TotalHeal@ Health</healing> and grants <speed>@MoveSpeed*100@% Move Speed</speed> for @MoveSpeedDuration@ second to you and target allied champion.<br><br><rules>If cast without a target, it will cast on the most wounded allied champion in range.<br>Healing is halved on units recently affected by Summoner Heal.</rules>"
+			}
 		}
 	}
 }

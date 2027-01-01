@@ -60,8 +60,6 @@
 							"name": "Cursed Touch",
 							"objectName": "AmumuP",
 							"dataKey": "Characters/Amumu/Spells/AmumuPAbility/AmumuP",
-							"image": "assets/characters/amumu/hud/icons2d/amumu_passive.png",
-							"cooldownTime": [0, 0, 0, 0, 0, 0, 0],
 							"tooltip": "Amumu's Attacks <keywordMajor>Curse</keywordMajor> his enemies for @DebuffDuration@ seconds, causing them to take an additional <trueDamage>@DamageAmp*100@% true damage</trueDamage> from all magic damage they take.",
 							"dataValues": {
 								"DebuffDuration": [3, 3, 3, 3, 3, 3, 3],
@@ -77,9 +75,6 @@
 							"name": "Tantrum",
 							"objectName": "Tantrum",
 							"dataKey": "Characters/Amumu/Spells/TantrumAbility/Tantrum",
-							"image": "assets/characters/amumu/hud/icons2d/amumu_e.png",
-							"mana": [35, 35, 35, 35, 35, 35],
-							"cooldownTime": [10, 9, 8, 7, 6, 5, 4],
 							"tooltip": "<spellPassive>Passive:</spellPassive> Amumu takes @DamageReduction@ reduced physical damage. Additionally, when Amumu is hit by an Attack, this Ability's Cooldown is reduced by @CDROnHit@ seconds.<br><br><spellActive>Active:</spellActive> Amumu throws a tantrum, dealing <magicDamage>@TantrumDamage@ magic damage</magicDamage> to nearby enemies.",
 							"tooltipExtendedBelowLine": "<rules>Damage reduction effect can't reduce the damage below @FlatDamageReductionMax*100@%.</rules>",
 							"abilityLevelVars": [
@@ -179,7 +174,6 @@
 							"name": "Death in Lavender ",
 							"objectName": "BelvethPassive",
 							"dataKey": "Characters/Belveth/Spells/BelvethPassiveAbility/BelvethPassive",
-							"image": "assets/characters/belveth/hud/icons2d/belveth_passive.png",
 							"tooltip": "{{Spell_BelvethPassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_BelvethPassive_Tooltip}}<br><rules>Bel'Veth does not gain <attackSpeed>Attack Speed</attackSpeed> on level up and has no cap on <attackSpeed>Attack Speed</attackSpeed>.<br>{{Reminder_Ghosted}}</rules>",
 							"dataValues": {
@@ -256,8 +250,6 @@
 							"name": "Endless Banquet",
 							"objectName": "BelvethR",
 							"dataKey": "Characters/Belveth/Spells/BelvethRAbility/BelvethR",
-							"image": "assets/characters/belveth/hud/icons2d/belvethr.png",
-							"cooldownTime": [1, 1, 1, 1, 1, 1, 1],
 							"tooltip": "<spellPassive>Passive:</spellPassive> Attacks deal an additional <trueDamage>@FinalOnHitDamage@ true damage</trueDamage>, stacking infinitely. Takedowns against champions and epic monsters leave behind a piece of Void Coral.<br><br><spellActive>Active:</spellActive> Bel'Veth consumes a Void Coral, gaining <keywordMajor>@PassiveStacksOnDevour@ Lavender</keywordMajor> stack and activating her true form. Void Coral from void epic monsters causes minions that die nearby to become Void Remora. While casting, Bel'Veth <status>Slows</status> nearby enemies before exploding, dealing <trueDamage>@TotalExplosionDamage@ + @MissingHealthDamage*100@% missing-Health true damage</trueDamage>.<br><br>In her true form, Bel'Veth gains <healing>@MaxHealthOnDevour@ max Health</healing>, @BonusAARange@ Attack range, <attackSpeed>@TotalASMod*100@% Total Attack Speed</attackSpeed>, and <spellName>Void Surge</spellName> can pass through walls.<br><br><rules>True form lasts @SteroidDuration@ seconds, increased to @SteroidDurationUpgrade@ seconds at <keywordMajor>@StackThresholdForUpgrade@ Lavender</keywordMajor> stacks. At <keywordMajor>@StackThresholdForPermanent@ Lavender</keywordMajor> stacks, true form lasts until death.</rules>",
 							"tooltipExtendedBelowLine": "<rules>Void Remora count as lane minions with <healing>@VoidlingHPScale*100@% Health</healing> and <physicalDamage>@VoidlingADScale*100@% Attack Damage</physicalDamage>.<br>The applied <status>Slow</status> ramps up to 99% while Bel'Veth consumes Void Coral. <br>The passive deals a maximum of <trueDamage>@MaxMonsterOnHitTooltip@ true damage</trueDamage> to epic monsters.<br>While in true form, consuming Void Coral renews the form's duration and restores <healing>@BaseMaxHealth@ Health</healing>.</rules>",
 							"abilityLevelVars": [
@@ -409,7 +401,6 @@
 							"name": "Crimson Curse",
 							"objectName": "BriarP",
 							"dataKey": "Characters/Briar/Spells/BriarPAbility/BriarP",
-							"image": "assets/characters/briar/hud/icons2d/briarp.png",
 							"tooltip": "{{Spell_BriarP_Tooltip}}",
 							"tooltipExtended": "{{ Spell_BriarP_Tooltip }}<br><rules>Briar <healing>heals</healing> for @PercentOfBleedHealedOnKill*100@% of the remaining bleed damage when a bleeding enemy dies.</rules>",
 							"dataValues": {
@@ -534,9 +525,6 @@
 							"name": "Feast",
 							"objectName": "Feast",
 							"dataKey": "Characters/Chogath/Spells/FeastAbility/Feast",
-							"image": "assets/characters/chogath/hud/icons2d/greenterror_feast.png",
-							"mana": [100, 100, 100, 60, 60, 0],
-							"cooldownTime": [70, 80, 70, 60, 10, 10, 70],
 							"tooltip": "Cho'Gath ravenously feeds on an enemy, dealing <trueDamage>@RDamage@ true damage</trueDamage> to champions or <trueDamage>@RMonsterDamage@</trueDamage> to minions or jungle monsters. If this kills the target, Cho'Gath gains a stack, which causes him to grow in size and gain <healing>@RHealthPerStack@ max Health</healing>. Only @RMinionMaxStacks@ stacks can be gained from minions and non-epic jungle monsters. ",
 							"tooltipExtendedBelowLine": "<rules>Current minion and non-epic jungle monster stacks:</rules> <statTracking>@f3@/@RMinionMaxStacks@</statTracking><br><rules>Cho'Gath gains bonus attack and <spellName>Feast</spellName> cast range based upon his stacks:<br>@AttackRangePerStack@ Attack Range per stack (max @MaxBonusAttackRange@).<br>@CastRangePerStack@ Cast Range per stack (max @MaxBonusCastRange@).</rules>",
 							"abilityLevelVars": [
@@ -661,9 +649,6 @@
 							"name": "Arcane Shift",
 							"objectName": "EzrealE",
 							"dataKey": "Characters/Ezreal/Spells/EzrealEAbility/EzrealE",
-							"image": "assets/characters/ezreal/hud/icons2d/ezreal_e.png",
-							"mana": [70, 70, 70, 70, 70, 70],
-							"cooldownTime": [26, 26, 23, 20, 17, 14, 10],
 							"tooltip": "Ezreal teleports then fires a bolt at the nearest enemy, dealing <magicDamage>@Damage@ magic damage</magicDamage>. The bolt prioritizes enemies affected by <spellName>Essence Flux</spellName>.",
 							"abilityLevelVars": [
 								{
@@ -711,9 +696,6 @@
 							"name": "Trueshot Barrage",
 							"objectName": "EzrealR",
 							"dataKey": "Characters/Ezreal/Spells/EzrealRAbility/EzrealR",
-							"image": "assets/characters/ezreal/hud/icons2d/ezreal_r.png",
-							"mana": [100, 100, 100, 0, 0, 0],
-							"cooldownTime": [10, 120, 105, 90, 10, 10, 10],
 							"tooltip": "Ezreal fires a massive energy arc that deals <magicDamage>@Damage@ magic damage</magicDamage>. Damage to minions and non-epic jungle monsters is reduced to <magicDamage>@DamageMinionMonster@ magic damage</magicDamage>.",
 							"abilityLevelVars": [
 								{
@@ -809,8 +791,6 @@
 							"name": "Nimble Fighter",
 							"objectName": "FizzPassive",
 							"dataKey": "Characters/Fizz/Spells/FizzPassiveAbility/FizzPassive",
-							"image": "assets/characters/fizz/hud/icons2d/fizz_p.png",
-							"mana": [40, 40, 40, 40, 40, 40],
 							"tooltip": "{{Spell_FizzPassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_FizzPassive_Tooltip}}<br><br><rules>Ghosted units ignore collision with other units.<br>Damage reduction modified to @MonsterDamageReductionCalc@ against jungle monsters.<br>Damage cannot be reduced by more than @DamageReductionMax*100@%.</rules>",
 							"dataValues": {
@@ -892,9 +872,6 @@
 							"name": "Bullet Time",
 							"objectName": "MissFortuneBulletTime",
 							"dataKey": "Characters/MissFortune/Spells/MissFortuneBulletTimeAbility/MissFortuneBulletTime",
-							"image": "assets/characters/missfortune/hud/icons2d/missfortune_r.png",
-							"mana": [100, 100, 100, 100, 100, 100],
-							"cooldownTime": [130, 120, 110, 100, 90, 80, 70],
 							"tooltip": "Miss Fortune channels a barrage of bullets, firing @BaseWaves@ waves over @BaseChannelDuration@ seconds, dealing <physicalDamage>@PhysicalDamagePerWave@ physical damage</physicalDamage> per wave (total <physicalDamage>@TotalPhysicalDamage@ physical damage</physicalDamage>).<br><br>Each wave can critically strike for %i:scaleCrit% <physicalDamage>@CritDamagePerWave@ physical damage</physicalDamage>.",
 							"abilityLevelVars": [
 								{
@@ -1011,9 +988,6 @@
 							"name": "Tangle-Barbs",
 							"objectName": "NeekoE",
 							"dataKey": "Characters/Neeko/Spells/NeekoEAbility/NeekoE",
-							"image": "assets/characters/neeko/hud/icons2d/neeko_e.png",
-							"mana": [60, 65, 70, 75, 80, 60],
-							"cooldownTime": [12, 12, 11.5, 11, 10.5, 10, 10],
 							"tooltip": "Neeko slings a tangle that deals <magicDamage>@BaseDamage@ magic damage</magicDamage> and <status>Roots</status> for @MinRootDuration@ seconds.<br><br>The tangle becomes empowered after hitting an enemy, growing larger, moving faster, and <status>Rooting</status> for @MaxRootDuration@ seconds.",
 							"abilityLevelVars": [
 								{
@@ -1065,37 +1039,31 @@
 	},
 	"items": {
 		"1031": {
-			"searchString": "chainvest;armor",
 			"stats": {
 				"FlatArmorMod": 40
 			}
 		},
 		"1036": {
-			"searchString": "longsword;damage;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 10
 			}
 		},
 		"1037": {
-			"searchString": "pickaxe;damage;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 25
 			}
 		},
 		"1038": {
-			"searchString": "bfsword;bf;damage;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 40
 			}
 		},
 		"1057": {
-			"searchString": "negatroncloak;magicresist",
 			"stats": {
 				"FlatSpellBlockMod": 45
 			}
 		},
 		"1083": {
-			"searchString": "cull;damage;onhit;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 7
 			},
@@ -1107,7 +1075,6 @@
 			}
 		},
 		"1086": {
-			"searchString": "doransbow;damage;attackspeed;spellvamp;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 7,
 				"PercentAttackSpeedMod": 0.15,
@@ -1118,7 +1085,6 @@
 			}
 		},
 		"2501": {
-			"searchString": "overlordsbloodmail;health;damage;attackdamage",
 			"stats": {
 				"FlatHPPoolMod": 550,
 				"FlatPhysicalDamageMod": 40
@@ -1150,7 +1116,6 @@
 			}
 		},
 		"2517": {
-			"searchString": "endlesshunger;bloodsphere;damage;lifesteal;spellvamp;tenacity;abilityhaste;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 65,
 				"PercentOmnivampMod": 0.05,
@@ -1200,7 +1165,6 @@
 			}
 		},
 		"2522": {
-			"searchString": "actualizer;spelldamage;mana;abilityhaste;abilitypower",
 			"stats": {
 				"FlatMPPoolMod": 300,
 				"FlatMagicDamageMod": 90,
@@ -1237,7 +1201,6 @@
 			}
 		},
 		"2523": {
-			"searchString": "hexopticsc;snowbow;damage;criticalstrike;criticalstrikechance;attackdamage",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"FlatPhysicalDamageMod": 55
@@ -1251,7 +1214,6 @@
 			}
 		},
 		"3026": {
-			"searchString": "guardianangel;ga;armor;damage;attackdamage",
 			"stats": {
 				"FlatArmorMod": 45,
 				"FlatPhysicalDamageMod": 55
@@ -1262,7 +1224,6 @@
 			"effectAmount": [0.5, 4, 300, 1, 0]
 		},
 		"3031": {
-			"searchString": "infinityedge;ie;banana;criticalstrike;damage;criticalstrikechance;attackdamage",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"FlatPhysicalDamageMod": 75,
@@ -1270,7 +1231,6 @@
 			}
 		},
 		"3036": {
-			"searchString": "lorddominiksregards;lw;ldr;doms;damage;criticalstrike;armorpenetration;criticalstrikechance;attackdamage",
 			"stats": {
 				"FlatCritChanceMod": 0.25,
 				"FlatPhysicalDamageMod": 35,
@@ -1282,7 +1242,6 @@
 			}
 		},
 		"3047": {
-			"searchString": "platedsteelcaps;ninjatabi;armor;boots;movespeed",
 			"stats": {
 				"FlatMovementSpeedMod": 45,
 				"FlatArmorMod": 25
@@ -1293,7 +1252,6 @@
 			"effectAmount": [0.1]
 		},
 		"3053": {
-			"searchString": "steraksgage;shield;sterakscage;health;damage;tenacity",
 			"stats": {
 				"FlatHPPoolMod": 400,
 				"PercentTenacityMod": 0.2
@@ -1408,7 +1366,6 @@
 			}
 		},
 		"3065": {
-			"searchString": "spiritvisage;sv;health;magicresist;healthregen;cooldownreduction;abilityhaste",
 			"stats": {
 				"FlatSpellBlockMod": 50,
 				"FlatHPPoolMod": 400,
@@ -1421,7 +1378,6 @@
 			}
 		},
 		"3072": {
-			"searchString": "bloodthirster;bt;healsword;damage;lifesteal;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 80,
 				"PercentLifeStealMod": 0.15
@@ -1448,7 +1404,6 @@
 			}
 		},
 		"3074": {
-			"searchString": "ravenoushydra;ravhydra;damage;lifesteal;cooldownreduction;onhit;abilityhaste;attackdamage",
 			"stats": {
 				"FlatPhysicalDamageMod": 65,
 				"PercentLifeStealMod": 0.12,
@@ -1493,7 +1448,6 @@
 			}
 		},
 		"3082": {
-			"searchString": "wardensmail;armor",
 			"stats": {
 				"FlatArmorMod": 40
 			},
@@ -1504,7 +1458,6 @@
 			}
 		},
 		"3084": {
-			"searchString": "heartsteel;quest;steal;boyband;health;healthregen",
 			"stats": {
 				"FlatHPPoolMod": 900,
 				"PercentBaseHPRegenMod": 1
@@ -1576,7 +1529,6 @@
 			}
 		},
 		"3089": {
-			"searchString": "rabadonsdeathcap;dc;dcap;hat;banksys;wooglets;witchcap;spelldamage;abilitypower",
 			"stats": {
 				"FlatMagicDamageMod": 130
 			},
@@ -1585,7 +1537,6 @@
 			}
 		},
 		"3091": {
-			"searchString": "witsend;magicresist;attackspeed;onhit;tenacity",
 			"stats": {
 				"FlatSpellBlockMod": 45,
 				"PercentAttackSpeedMod": 0.5,
@@ -1604,7 +1555,6 @@
 			}
 		},
 		"3109": {
-			"searchString": "knightsvow;kv;health;healthregen;armor;aura;active;cooldownreduction;abilityhaste",
 			"stats": {
 				"FlatHPPoolMod": 200,
 				"FlatArmorMod": 40,
@@ -1620,7 +1570,6 @@
 			}
 		},
 		"3143": {
-			"searchString": "randuinsomen;health;armor;active;slow",
 			"stats": {
 				"FlatHPPoolMod": 350,
 				"FlatArmorMod": 75
@@ -1634,7 +1583,6 @@
 			}
 		},
 		"3146": {
-			"searchString": "hextechgunblade;damage;lifesteal;spelldamage;active;spellvamp;abilitypower;attackdamage",
 			"stats": {
 				"FlatMagicDamageMod": 80,
 				"FlatPhysicalDamageMod": 40,
@@ -1662,7 +1610,6 @@
 			}
 		},
 		"3147": {
-			"searchString": "hauntingguise;health;spelldamage;abilitypower",
 			"stats": {
 				"FlatHPPoolMod": 200,
 				"FlatMagicDamageMod": 30
@@ -1675,7 +1622,6 @@
 			}
 		},
 		"3161": {
-			"searchString": "spearofshojin;health;damage;abilityhaste;attackdamage",
 			"stats": {
 				"FlatHPPoolMod": 450,
 				"FlatPhysicalDamageMod": 45
@@ -1709,7 +1655,6 @@
 			}
 		},
 		"3168": {
-			"searchString": "immortalpath;lifesteal;spellvamp;boots;movespeed",
 			"stats": {
 				"FlatMovementSpeedMod": 45,
 				"PercentOmnivampMod": 0.04
@@ -1722,7 +1667,6 @@
 			}
 		},
 		"3170": {
-			"searchString": "swiftmarch;boots;movespeed",
 			"stats": {
 				"FlatMovementSpeedMod": 65
 			},
@@ -1753,7 +1697,6 @@
 			}
 		},
 		"3748": {
-			"searchString": "titanichydra;beefer;health;healthregen;damage;onhit;attackdamage",
 			"stats": {
 				"FlatHPPoolMod": 600,
 				"FlatPhysicalDamageMod": 40
@@ -1853,7 +1796,6 @@
 			}
 		},
 		"3869": {
-			"searchString": "celestialopposition;health;healthregen;manaregen;vision;goldper",
 			"stats": {
 				"FlatHPPoolMod": 200,
 				"PercentBaseHPRegenMod": 0.75,
@@ -1874,7 +1816,6 @@
 			"effectAmount": [9]
 		},
 		"3877": {
-			"searchString": "bloodsong;spellblade;health;healthregen;manaregen;vision;goldper",
 			"stats": {
 				"FlatHPPoolMod": 200,
 				"PercentBaseHPRegenMod": 0.75,
@@ -1917,7 +1858,6 @@
 			"effectAmount": [9]
 		},
 		"4005": {
-			"searchString": "imperialmandate;bannerofcommand;flag;spelldamage;manaregen;cooldownreduction;abilityhaste;abilitypower",
 			"stats": {
 				"FlatMagicDamageMod": 60,
 				"AbilityHasteMod": 15,
@@ -1930,7 +1870,6 @@
 			}
 		},
 		"4628": {
-			"searchString": "horizonfocus;snipe;lockon;spelldamage;abilityhaste;abilitypower",
 			"stats": {
 				"FlatMagicDamageMod": 75,
 				"AbilityHasteMod": 25
@@ -1947,7 +1886,6 @@
 			}
 		},
 		"4633": {
-			"searchString": "riftmaker;velkoz;health;spelldamage;cooldownreduction;spellvamp;abilitypower",
 			"stats": {
 				"FlatHPPoolMod": 350,
 				"FlatMagicDamageMod": 70,
@@ -1995,7 +1933,6 @@
 			}
 		},
 		"4645": {
-			"searchString": "shadowflame;spelldamage;magicpenetration;abilitypower",
 			"stats": {
 				"FlatMagicDamageMod": 110,
 				"FlatMagicPenetrationMod": 15
@@ -2007,7 +1944,6 @@
 			}
 		},
 		"6653": {
-			"searchString": "liandrystorment;lastshadow;ls;burn;health;spelldamage;abilitypower",
 			"stats": {
 				"FlatHPPoolMod": 300,
 				"FlatMagicDamageMod": 60
@@ -2025,7 +1961,6 @@
 			}
 		},
 		"6672": {
-			"searchString": "krakenslayer;damage;attackspeed;onhit;movement;attackdamage;movespeed",
 			"stats": {
 				"FlatPhysicalDamageMod": 45,
 				"PercentAttackSpeedMod": 0.4,
@@ -2067,7 +2002,6 @@
 			}
 		},
 		"8020": {
-			"searchString": "abyssalmask;health;magicresist;cooldownreduction;abilityhaste",
 			"stats": {
 				"FlatSpellBlockMod": 45,
 				"FlatHPPoolMod": 350,
@@ -2275,7 +2209,6 @@
 			"objectName": "SummonerExhaust",
 			"name": "Exhaust",
 			"description": "This unit deals significantly less damage. This unit's Move Speed is slowed.",
-			"image": "assets/spells/icons2d/summoner_exhaust.png",
 			"dataValues": {
 				"DebuffDuration": [3, 3, 3, 3, 3, 3, 3],
 				"DamageReduction": [35, 35, 35, 35, 35, 35, 35],
@@ -2290,9 +2223,7 @@
 						}
 					]
 				}
-			},
-			"cooldownTime": [240, 240, 240, 240, 240, 240, 240],
-			"tooltip": "<keyword>Slows</keyword> target enemy champion by @Slow@% and reduces their damage dealt by @DamageReduction@% for @DebuffDuration@ seconds."
+			}
 		}
 	}
 }

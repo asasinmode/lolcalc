@@ -58,7 +58,6 @@
 							"name": "Warpath",
 							"objectName": "HecarimPassive",
 							"dataKey": "Characters/Hecarim/Spells/HecarimPassiveAbility/HecarimPassive",
-							"image": "assets/characters/hecarim/hud/icons2d/hecarim_passive.png",
 							"tooltip": "{{Spell_HecarimPassive_Tooltip}}",
 							"tooltipExtended": "{{Spell_HecarimPassive_Tooltip}}<br><br><rules>Attack Damage scales with bonus Move speed.</rules>",
 							"spellCalculations": {
@@ -912,7 +911,6 @@
 			"objectName": "SummonerHaste",
 			"name": "Ghost",
 			"description": "Gain <speed>@MovespeedMod@ Move Speed</speed> and become <keyword>Ghosted</keyword> for @Duration@ seconds.<br><br>{{ Item_KeywordDefinition_Ghost }}",
-			"image": "assets/spells/icons2d/summoner_haste.png",
 			"dataValues": {
 				"Duration": [10, 10, 10, 10, 10, 10, 10]
 			},
