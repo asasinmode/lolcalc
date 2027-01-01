@@ -2107,7 +2107,7 @@ defineExpose({ el });
 					}
 
 					> dd {
-						--at-apply: 'leading-5 h-full w-full ps-1.5 py-0.5 pe-0.5';
+						--at-apply: 'leading-5 size-full ps-1.5 py-0.5 pe-0.5';
 
 						&.has-bonus {
 							--at-apply: 'text-yellow-200';
