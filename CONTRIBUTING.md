@@ -126,6 +126,7 @@ All docs that have been made about in-game mechanics can be found in **@lolcalc/
 - `damage.md` - the inner workings of damage calculations and system-wide rules in game.
 - `heal_shield.md` - the inner workings of healing and shielding in game.
 - `special_mechanics.md` - champion-specific and bespoke-item mechanics verified in game.
+- `bugs.md` - unexpected behavior that was either discovered when implementing or that **lolcalc** models. Watch out for bug fixes in patch notes that touch on things listed here.
 - `observations/` - raw in-game test tables backing the mechanics docs (most of the results also have tests verifying them - these are for if you don't want to parse through the code).
 
 #### `DamageSource`

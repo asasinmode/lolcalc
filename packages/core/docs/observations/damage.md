@@ -898,3 +898,224 @@ Jhin level: 18. Q rank: 5. E rank: 5. R rank: 3. Shards: 2x adaptive + flat hp. 
 | 17-23 | Shojin 4       | plain dummy | 3                | 799 (minion 1 = 389, minion 2 = 526, minion 3 = 662) | 799      | 799     |
 
 _Notes: `17-15` was skipped because `17-16` to `17-20` already cover Randuin's `-30%` cut on R shot 4 and `17-12`/`17-13` already cover the non-IE `200%` multiplier. In `17-17` and `17-18`, the original header listed `4000` HP (excluding Randuin's `+350` HP); corrected here to `4350`. Minions in `17D` had `0` resists._
+
+---
+
+### Block 18: Guinsoo's Rageblade Core Mechanics, Item On-Hits, and Modifiers (Ranged - Varus, Patch 26.24)
+
+Varus level 18 (`116.8` base AD, `146.8` total AD with Guinsoo's, `30` AP, `1000` mana), Q rank 1 (for Sheen/Shojin/Horizon), W rank `0` for `18A`-`18G` and `18I`, rank `5` for `18H` and `18J`, attack speed + move speed + tenacity shards. Plain dummy (`0` armor, `0` MR, `1000` HP) unless noted. Semicolon (`;`) separates Guinsoo's Phantom Hit damage instance from the main attack's instance; pipe (`|`) separates `normal` from `Phantom Hit`.
+
+#### 18A: `Wrath` (`30` Magic On-Hit) & `Seething Strike` Cadence (W rank 0)
+
+| Hit     | Stacks after hit          | Screen (phys / magic) | Last hit | Phantom Hit? | Dummy HP |
+| ------- | ------------------------- | --------------------- | -------- | ------------ | -------- |
+| 18-0.1  | 1                         | 146/30                | 177      |              | 4824     |
+| 18-0.2  | 2                         |                       |          |              | 4647     |
+| 18-0.3  | 3                         |                       |          |              | 4470     |
+| 18-0.4  | no stacks, starts glowing |                       |          |              | 4293     |
+| 18-0.5  | 1                         |                       |          |              | 4117     |
+| 18-0.6  | 2                         |                       |          |              | 3940     |
+| 18-0.7  | no stacks, still glowing  | 0/30; 146/30          |          | y            | 3733     |
+| 18-0.8  | 1                         | 146/30                |          |              | 3556     |
+| 18-0.9  | 2                         |                       |          |              | 3379     |
+| 18-0.10 | -                         |                       |          | y            | 3173     |
+
+| Step | Attacker items | Dummy      | Hit                        | Screen (phys / magic) | Last hit | HP lost |
+| ---- | -------------- | ---------- | -------------------------- | --------------------- | -------- | ------- |
+| 18-1 | Guinsoo's      | plain `D2` | primed Phantom Hit from D1 | 0/30; 146/30          | 30; 177  | 206     |
+
+_\*On ranged attacks, Phantom Hit fires at attack launch before the arrow lands, displaying its own floating damage and brief `Last hit` before the arrow updates it._
+
+#### 18B: Multipliers, Crits, Shadowflame, and Randuin's on `Wrath` & Phantom Hit (W rank 0)
+
+| Step | Attacker items                  | Dummy                                  | Hit (at `4` stacks)           | Screen (phys / magic)  | Last hit       | HP lost                  |
+| ---- | ------------------------------- | -------------------------------------- | ----------------------------- | ---------------------- | -------------- | ------------------------ |
+| 18-2 | Guinsoo's + Horizon Focus       | plain (Hypershot active)               | normal / Phantom Hit          | 161/33 \| 0/33; 161/33 | 194 \| 33; 194 | 194 \| 227               |
+| 18-3 | Guinsoo's + Shojin (`4` stacks) | plain                                  | normal / Phantom Hit          | 191/30 \| 0/30; 191/30 | 222 \| 30; 222 | 221 \| 251               |
+| 18-4 | Guinsoo's + Shadowflame         | plain (`0` MR, `< 40%` HP)             | normal / Phantom Hit          | 146/36 \| 36; 146/36   | 183 \| 36; 183 | 293 -> 111 \| 379 -> 161 |
+| 18-5 | Guinsoo's + Shadowflame + IE    | Randuin (`75` arm, `0` MR, `< 40%` HP) | non-crit normal / Phantom Hit | 126/35 \| 35; 126/35   | 162 \| 35; 162 | 430 -> 268 \| 268 -> 70  |
+| 18-6 | Guinsoo's + IE + `4x Cloak`     | Randuin (`75` arm, `0` MR, full HP)    | AA crit normal / Phantom Hit  | 204/21 \| 21; 204/21   | 322 \| 21; 322 | 225 \| 246               |
+
+#### 18C: Standard Item On-Hits + Phantom Hit (W rank 0)
+
+| Step  | Attacker items        | Dummy      | Hit (at `4` stacks)  | Screen (phys / magic)   | Last hit       | HP lost    |
+| ----- | --------------------- | ---------- | -------------------- | ----------------------- | -------------- | ---------- |
+| 18-7  | Guinsoo's + Wit's End | plain `D2` | normal / Phantom Hit | 146/75 \| 0/75; 146/75  | 222 \| 75; 222 | 221 \| 296 |
+| 18-8  | Guinsoo's + Nashor's  | plain `D2` | normal / Phantom Hit | 146/61 \| 0/61; 146/61  | 208 \| 62; 208 | 208 \| 269 |
+| 18-9  | Guinsoo's + Recurve   | plain `D2` | normal / Phantom Hit | 161/30 \| 15/30; 161/30 | 192 \| 45; 192 | 191 \| 236 |
+| 18-10 | Guinsoo's + Muramana  | plain `D2` | normal / Phantom Hit | 245/30 \| 24/30; 245/30 | 276 \| 54; 276 | 275 \| 329 |
+
+Terminus (`5000` HP dummy with `100` armor and `100` MR):
+
+| Hit     | Terminus stacks after | Screen (phys / magic) | Last hit | Phantom Hit? | Dummy HP |
+| ------- | --------------------- | --------------------- | -------- | ------------ | -------- |
+| 18-11.1 | 1                     | 88/34                 | 123      |              | 4878     |
+| 18-11.2 | 2                     |                       |          |              | 4755     |
+| 18-11.3 | 3                     | 93/36                 | 129      |              | 4625     |
+| 18-11.4 | 4                     |                       |          |              | 4496     |
+| 18-11.5 | 5                     | 98/38                 | 137      |              | 4359     |
+| 18-11.6 | 6                     |                       |          |              | 4223     |
+| 18-11.7 | 6                     | 0/40; 103/40          | 41; 145  | y            | 4038     |
+| 18-11.8 | 6                     | 103/40                | 145      |              | 3893     |
+
+#### 18D: `Blade of the Ruined King` (`6%` Current HP) on Phantom Hit (W rank 0)
+
+| Step  | Attacker items                           | Dummy (`5000` HP, full) | Hit                          | D2 HP before -> after                       | Screen (phys / magic) | Last hit |
+| ----- | ---------------------------------------- | ----------------------- | ---------------------------- | ------------------------------------------- | --------------------- | -------- |
+| 18-12 | Guinsoo's + BotRK                        | plain `D2`              | regular hit (at `4` stacks)  | 5000 -> 4484                                | 486/30                | 517      |
+| 18-13 | Guinsoo's + BotRK                        | plain `D2`              | primed Phantom Hit from `D1` | 5000 -> 4173                                | 300/30; 467/30        | 330; 497 |
+| 18-14 | Guinsoo's + BotRK + Wit's End + Nashor's | plain `D2`              | primed Phantom Hit from `D1` | 5000 -> 4594 (after phantom hit); then 4025 | 300/106; 462/106      | 407; 569 |
+
+#### 18E: `Kraken Slayer` (Every 3rd Attack) + Guinsoo's (W rank 0)
+
+| Hit      | Dummy HP before -> after | Screen (phys / magic) | Last hit | Kraken / Phantom?                                                                   |
+| -------- | ------------------------ | --------------------- | -------- | ----------------------------------------------------------------------------------- |
+| 18-15.1  | 5000 -> 4779             | 191/30                | 222      |                                                                                     |
+| 18-15.2  | -> 4557                  |                       |          |                                                                                     |
+| 18-15.3  | -> 4164                  | 362/30                | 392      | y/n                                                                                 |
+| 18-15.4  | -> 3943                  | 191/30                | 222      |                                                                                     |
+| 18-15.5  | -> 3721                  |                       |          |                                                                                     |
+| 18-15.6  | -> 3308                  | 382/30                | 413      | y/n                                                                                 |
+| 18-15.7  | -> 3057                  | 0/30; 191/30          | 222      | n/y                                                                                 |
+| 18-15.8  | -> 2628                  | 398/30                | 428      | y/n                                                                                 |
+| 18-15.9  | -> 2406                  | 191/30                | 222      |                                                                                     |
+| 18-15.10 | -> 2154; 1932            | 222/30; 191/30        | 252; 222 | y/y (guinsoo at 2 stacks, kraken slayer at 1 before hit, both at 0 after)           |
+| 18-15.11 | -> 1710                  | 191/30                | 222      |                                                                                     |
+| 18-15.12 | -> 1489                  | 191/30                | 222      |                                                                                     |
+| 18-15.13 | -> 1459; 992             | 0/30; 436/30          | 30; 467  | y/y (guinsoo at 2 stack, kraken at 2 before hit. After guinsoo no stacks, kraken 1) |
+
+Aligned hit (`4` Guinsoo stacks, `2` Kraken stacks, Phantom Hit ready):
+
+| Hit               | Dummy HP before -> after | Screen (phys / magic) | Last hit | Kraken / Phantom? |
+| ----------------- | ------------------------ | --------------------- | -------- | ----------------- |
+| 18-16.0 (aligned) | 5000 -> 4588             | 0/30; 352/30          | 30; 383  | y/y               |
+| 18-16.+1          | -> 4366                  | 191/30                | 222      |                   |
+| 18-16.+2          | -> 3969                  | 367/30                | 397      | y/n               |
+| 18-16.+3          | -> 3717                  | 0/30; 191/30          | 30; 222  | n/y               |
+
+#### 18F: `Runaan's Hurricane`, `Spellblade` (`Sheen` / `Dusk and Dawn`), and `Fiendhunter Bolts` (W rank 0)
+
+In `18-17`, colons (`:`) separate `D1` (plain primary) : `D2` (plain bolt) : `D3` (`100` armor/MR bolt).
+
+| Step   | Attacker items                             | Dummy          | Hit                                                              | Screen (phys / magic / true) | Last hit           | HP lost / Notes                                                                                                                        |
+| ------ | ------------------------------------------ | -------------- | ---------------------------------------------------------------- | ---------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 18-17a | Guinsoo's + Runaan's + Wit's End           | `D1`/`D2`/`D3` | non-crit regular hit at `4` stacks                               | 146/75 : 88/75 : 44/37       | 222 : 163 : 82     | 221 : 163 : 81                                                                                                                         |
+| 18-17b | Guinsoo's + Runaan's + Wit's End           | `D1`/`D2`/`D3` | non-crit Phantom Hit at `4` stacks                               | 0/75; 146/75 : 88/75 : 44/37 | 75; 222 : 163 : 82 | 296 : 163 : 81                                                                                                                         |
+| 18-18  | Guinsoo's + Sheen                          | plain `D2`     | cast Q/E -> primed Phantom Hit                                   | 263/30 \| 116/30; 146/30     | 294 \| 147; 177    | 293 \| 323                                                                                                                             |
+| 18-19a | Guinsoo's + Dusk and Dawn + Recurve Bow    | plain          | from `0` stacks, cast Q/E -> 1st AA (note Guinsoo stacks gained) | 161/126 then 15/30           | 45                 | 333. Gained 1 stack of guinsoo                                                                                                         |
+| 18-19b | Guinsoo's + Dusk and Dawn + Recurve Bow    | plain `D2`     | cast Q/E -> primed Phantom Hit                                   | 15/126 then 176/60           | 142 then 192       | 378                                                                                                                                    |
+| 18-20  | Guinsoo's + Fiendhunter Bolts + `4x Cloak` | plain          | cast R -> natural crit Phantom Hit                               | 0/30; 294/30/0               | 324                | 353. No true damage seemed to be dealt, fiendhunter bolts stack still got used though (and it dealt true damage on non phantom strike) |
+
+#### 18G: Flat Pre-Resist Reduction (`Fizz` Bot, W rank 0)
+
+Enemy Fizz bot held Dark Seal (`15` AP -> `-4.15` flat reduction).
+
+| Step  | Attacker items                      | Target   | Hit (at `4` stacks)  | Screen (phys / magic)  | Notes      |
+| ----- | ----------------------------------- | -------- | -------------------- | ---------------------- | ---------- |
+| 18-21 | Guinsoo's                           | Fizz bot | normal / Phantom Hit | 113/19 \| 19; 113/19   | lvl 1 fizz |
+| 18-22 | Guinsoo's + Wit's End + Recurve Bow | Fizz bot | normal / Phantom Hit | 112/48 \| 7/48; 112/48 | lvl 4 fizz |
+
+#### 18H: `Varus W` (`Blighted Quiver`, W rank 5)
+
+| Step  | Attacker items                  | Dummy | Hit (at `4` stacks)  | Screen (phys / magic)  | Last hit   | HP lost / Blight stacks added |
+| ----- | ------------------------------- | ----- | -------------------- | ---------------------- | ---------- | ----------------------------- |
+| 18-23 | Guinsoo's                       | plain | normal / Phantom Hit | 146/73 \| 0/73; 146/73 | 220 \| 220 | 219 1 stack \| 292 2 stacks   |
+| 18-24 | Guinsoo's + Shojin (`4` stacks) | plain | normal / Phantom Hit | 191/88 \| 0/88; 191/88 | 280 \| 280 | 280 \| 368                    |
+
+#### 18I: Hexoptics, Randuin's AA-Crit On-Hit Cut, and Forced-Crit Items (W rank 0)
+
+| Step   | Attacker items                                       | Dummy                                  | Hit                                       | Screen (phys / magic)   | Last hit          | HP lost    |
+| ------ | ---------------------------------------------------- | -------------------------------------- | ----------------------------------------- | ----------------------- | ----------------- | ---------- |
+| 18-25  | Guinsoo's + Hexoptics + Recurve Bow                  | plain `D2` (`500+` range)              | non-crit normal / Phantom Hit             | 236/30 \| 15/30; 236/30 | 267 \| 45; 267    | 236 \| 311 |
+| 18-26  | Wit's End + Muramana + IE + `3x Cloak`               | Randuin (`75` arm, `0` MR, full HP)    | AA crit (no Guinsoo's, `70%` crit)        | 255/45                  | 409               | 300        |
+| 18-27  | Guinsoo's + Wit's End + IE + `3x Cloak`              | Randuin (`75` arm, `0` MR, full HP)    | AA crit normal / Phantom Hit (`70%` crit) | 204/66 \| 0/66; 204/66  | 367 \| 76; 367    | 270 \| 336 |
+| 18-28  | Guinsoo's + Shadowflame + IE + `3x Cloak`            | Randuin (`75` arm, `0` MR, `< 40%` HP) | AA crit normal / Phantom Hit (`70%` crit) | 205/25 \| 0/25; 204/25  | X \| 0/25; 204/25 | Y \| 327   |
+| 18-29  | Guinsoo's + Fiendhunter Bolts                        | plain `D2`                             | cast R -> primed non-crit Phantom Hit     | 0/30; 294/30            | 30; 324           | 353        |
+| 18-29b | Guinsoo's + Fiendhunter Bolts + Cloaks for 100% crit | plain `D2`                             | cast R -> primed crit Phantom Hit         | 0/30; 294/30            | 30; 324           | 353        |
+| 18-30  | Guinsoo's + Sundered Sky (`0%` crit)                 | fresh plain `D2` (primed on `D1`)      | primed Phantom Hit                        | 0/30; 299/30            | 30/329            | 358        |
+
+_\*In `18-25`, normal `HP lost` recorded the physical portion (`236`) instead of total `267` (confirmed by `Last hit: 267` and Phantom `HP lost: 311`). In `18-28`, `327` in `HP lost` is the arrow's pre-Randuin `Last hit`, and `0/25; 204/25` was pasted into `Last hit`; the `25` magic on both hits (`30 x 1.182 x 0.70 = 24.82`) confirms Randuin's cut. `18-29` was repeated `6` times and consistently dealt `294` (`200%` AD) instead of `235` (`160%` AD), while non-Phantom attacks dealt `235` phys / `30` magic._
+
+#### 18J: 6-Item Varus (W rank 5) and Fiendhunter + Randuin's
+
+| Step   | Attacker items                                       | Dummy         | Hit                                | Screen (phys / magic / true) | Last hit        | HP lost                       |
+| ------ | ---------------------------------------------------- | ------------- | ---------------------------------- | ---------------------------- | --------------- | ----------------------------- |
+| 18-31  | Guinsoo + IE + Wit's End + Nashor + Botrk + Muramana | plain dummy   | non-crit normal                    | 420/211                      | 632             | 632                           |
+| 18-31b | Guinsoo + IE + Wit's End + Nashor + Botrk + Muramana | plain dummy   | crit normal                        | 821/211                      | 1032            | unknown, dummy had partial hp |
+| 18-32  | Guinsoo + IE + Wit's End + Nashor + Botrk + Muramana | Randuin dummy | non-crit normal / non-crit phantom | 252/211 \| 60/211; 243/211   | 464 \| 272; 455 | 463 \| 726                    |
+| 18-33  | Guinsoo + IE + Wit's End + Nashor + Botrk + Muramana | Randuin dummy | crit normal / crit phantom         | 366/202 \| 55/202; 357/202   | 714 \| 272; 705 | 568 \| 817                    |
+| 18-34  | Guinsoo + Fiendhunter + Crit to 100%                 | Randuin dummy | crit normal / crit phantom         | 117/64/44 \| 0/64; 117/64    | 285 \| 73; 241  | 225 \| 245                    |
+| 18-35  | Guinsoo + Fiendhunter + IE + Crit to 100%            | Randuin dummy | crit normal / crit phantom         | 204/79/77 \| 0/79; 204/79    | 456 \| 88; 380  | 359 \| 362                    |
+
+---
+
+### Block 19: Melee Cadence, `Warwick` Passive + Heal, `Warwick R`, and Melee `BotRK` (Patch 26.24)
+
+Warwick level 18, R rank 3, attack speed + move speed + tenacity shards. Remaining inventory filled with Giant's Belts (`5` belts with Guinsoo's alone; `4` belts with Kraken Slayer or BotRK).
+
+#### 19A: Melee Cadence & Passive (`Eternal Hunger`) Damage + Heal
+
+| Step | Attacker items | Warwick state / Dummy        | Hit                  | Screen (phys / magic / green heal) | Last hit  | Notes                                                                                                       |
+| ---- | -------------- | ---------------------------- | -------------------- | ---------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------- |
+| 19-0 | Guinsoo's      | full HP / plain `5000` HP    | normal / Phantom Hit | 137/92 \| 137/92; 0/92             | 230 \| 93 | Full HP, no green popups; Phantom Hit landed after main melee hit                                           |
+| 19-1 | Guinsoo's      | `25%`-`50%` HP / plain dummy | normal / Phantom Hit | 137/92/63 \| 137/92/64; 0/92/63    | 230 \| 93 | Below 25% HP, Phantom Hit showed the empowered heal first then the 25-50% heal; 63 vs 64 from HP regen tick |
+
+#### 19B: `Warwick R` (`Infinite Duress`) & Melee `BotRK`
+
+| Step | Attacker items            | Pre-hit state on `D1`                                    | Action on `D2` (`5000` HP) | Guinsoo stacks after | D2 HP before -> after | Screen / Notes                                                                                                      |
+| ---- | ------------------------- | -------------------------------------------------------- | -------------------------- | -------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 19-2 | Guinsoo's                 | `0` Guinsoo stacks                                       | cast R                     | 3                    | 5000 -> 4148          | Guinsoo stacks visibly accumulate from `0` to `3` over R                                                            |
+| 19-3 | Guinsoo's                 | `4` stacks, `0` Phantom stacks (right after Phantom Hit) | cast R                     | 0                    | 5000 -> 4055          | Phantom stacks stayed at `0` after R                                                                                |
+| 19-4 | Guinsoo's                 | `4` stacks, Phantom Hit ready (next hit is Phantom Hit)  | cast R                     | 2                    | 5000 -> 4055          | Next AA after R was also a Phantom Hit (displayed stacks stayed at `2`)                                             |
+| 19-5 | Guinsoo's + Kraken Slayer | `4` stacks, `0` Phantom stacks (`1` Kraken stack)        | cast R                     | 0                    | 5000 -> 3742          | `2` Kraken stacks after R; saw `211` physical during R                                                              |
+| 19-6 | Guinsoo's + Kraken Slayer | `4` stacks, Phantom Hit ready (`2` Kraken stacks)        | cast R                     | 2                    | 5000 -> 3521          | `0` Kraken stacks after R; saw `202` then `230` physical during R                                                   |
+| 19-7 | Guinsoo's + BotRK         | `4` stacks, Phantom Hit ready                            | cast R                     | 2                    | 5000 -> 2510          | Saw phys `450`, `387`, `337`, `279` during R                                                                        |
+| 19-8 | Guinsoo's + BotRK         | `4` stacks, Phantom Hit ready                            | primed Phantom Hit AA      | 0                    | 5000 -> 3791          | Last hit `726`, `627` phys `98` magic (`5000 -> 4274`); then last hit `483`, `384` phys `98` magic (`4274 -> 3791`) |
+
+---
+
+### Block 20: `Lulu` Passive (`Pix` 3 Bolts) + Guinsoo's Rageblade (Patch 26.24)
+
+Lulu level 18, attack speed + move speed + tenacity shards. Plain dummy (`0` armor, `0` MR, `1000` HP).
+
+| Step | Attacker items | Dummy | Hit                  | Screen (phys / magic)                          | Last hit | HP lost    |
+| ---- | -------------- | ----- | -------------------- | ---------------------------------------------- | -------- | ---------- |
+| 20-0 | Guinsoo's      | plain | normal / Phantom Hit | 121/30; 0/81; 0/40 \| 0/30; 121/30; 0/81; 0/40 | 41 \| 41 | 272 \| 302 |
+
+---
+
+### Block 21: `Senna` Passive (`20% AD` Physical On-Hit) + Randuin's Crit (Patch 26.24)
+
+Senna level 18, attack speed + move speed + tenacity shards. Extracted from continuous 4-dummy attack sequences (identical stack-building filler rows omitted). `21-0` started at `0` Mist souls; `21-1` started with the `2` Mist souls remaining from `21-0` (`2 -> 3 -> 4`).
+
+| Step  | Attacker items              | Dummy                | Souls (before -> after) | Hit          | Screen (phys / magic) | Last hit | HP lost |
+| ----- | --------------------------- | -------------------- | ----------------------- | ------------ | --------------------- | -------- | ------- |
+| 21-0a | Guinsoo's (`0%` crit)       | plain                | `0 -> 0`                | normal       | 96/30                 | 126      | 126     |
+| 21-0b | Guinsoo's (`0%` crit)       | plain                | `0 -> 1`                | Phantom Hit  | 96/30; 103/30         | 126; 133 | 259     |
+| 21-0c | Guinsoo's (`0%` crit)       | plain                | `1 -> 1`                | normal       | 96/30                 | 127      | 126     |
+| 21-0d | Guinsoo's (`0%` crit)       | plain                | `1 -> 2`                | Phantom Hit  | 96/30; 103/30         | 127; 133 | 260     |
+| 21-0e | Guinsoo's (`0%` crit)       | plain                | `2 -> 2`                | normal       | 97/30                 | 128      | 127     |
+| 21-1a | Guinsoo's + IE + `4x Cloak` | Randuin (`75` armor) | `2 -> 2`                | normal crit  | 127/21                | 211      | 147     |
+| 21-1b | Guinsoo's + IE + `4x Cloak` | Randuin (`75` armor) | `2 -> 3`                | Phantom crit | 127/21; 81/21         | 211; 117 | 249     |
+| 21-1c | Guinsoo's + IE + `4x Cloak` | Randuin (`75` armor) | `3 -> 3`                | normal crit  | 127/21                | 212      | 148     |
+| 21-1d | Guinsoo's + IE + `4x Cloak` | Randuin (`75` armor) | `3 -> 4`                | Phantom crit | 127/21; 81/21         | 212; 117 | 250     |
+| 21-1e | Guinsoo's + IE + `4x Cloak` | Randuin (`75` armor) | `4 -> 4`                | normal crit  | 128/21                | 213      | 148     |
+
+---
+
+### Block 22: `Corki` Passive (`Hextech Munitions` `20%` AD True Damage) + Guinsoo's Rageblade (Patch 26.24)
+
+Corki level 18, attack speed + move speed + tenacity shards. Plain dummy (`0` armor, `0` MR, `1000` HP).
+
+| Step | Attacker items                                                      | Dummy | Hit                            | Screen (phys / magic / true) | Last hit       | HP lost    |
+| ---- | ------------------------------------------------------------------- | ----- | ------------------------------ | ---------------------------- | -------------- | ---------- |
+| 22-0 | Guinsoo's                                                           | plain | normal / Phantom Hit           | 124/30/24 \| 0/30; 124/30/24 | 179 \| 30; 179 | 179 \| 209 |
+| 22-1 | Guinsoo's + Fiendhunter + IE + Phantom Dancer + Navori Flickerblade | plain | normal crit / Phantom Hit crit | 459/30/92 \| 0/30; 459/30/92 | 581 \| 30; 581 | 580 \| 610 |
+
+Opening Barrage active sequence (started at `4` Guinsoo stacks, `0` Phantom stacks, ulted to trigger Fiendhunter Bolts):
+
+| Step    | Attacker items                                                      | Dummy | Hit                                   | Guinsoo / Fiendhunter stacks after | Screen (phys / magic / true) | Last hit | HP lost |
+| ------- | ------------------------------------------------------------------- | ----- | ------------------------------------- | ---------------------------------- | ---------------------------- | -------- | ------- |
+| 22-1a.0 | Guinsoo's + Fiendhunter + IE + Phantom Dancer + Navori Flickerblade | plain | normal (crit with Fiendhunter active) | `1 / 2`                            | 459/30/161                   | 649      | 649     |
+| 22-1a.1 | Guinsoo's + Fiendhunter + IE + Phantom Dancer + Navori Flickerblade | plain | normal                                | `2 / 1`                            |                              |          |         |
+| 22-1a.2 | Guinsoo's + Fiendhunter + IE + Phantom Dancer + Navori Flickerblade | plain | Phantom Hit                           | `0 / 0`                            | 0/30; 459/30/92              | 30; 581  | 610     |
