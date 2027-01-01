@@ -3,29 +3,28 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
-import { pathToFileURL } from 'node:url';
 import type { VersionBumpOptions, VersionBumpRelease } from 'bumpp';
 import { versionBump } from 'bumpp';
 
 const EARLY_ACCESS_RE = /^0\.(\d+)\.(\d+)-(alpha|beta)$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
-export type IEarlyAccessStage = 'alpha' | 'beta';
+type IEarlyAccessStage = 'alpha' | 'beta';
 
-export interface IEarlyAccessVersion {
+interface IEarlyAccessVersion {
 	minor: number;
 	patch: number;
 	stage: IEarlyAccessStage;
 }
 
-export interface IReleaseChoice {
+interface IReleaseChoice {
 	key: 'patch' | 'minor' | 'beta' | 'stable';
 	label: string;
 	version: string;
 	hint: string;
 }
 
-export function parseEarlyAccessVersion(version: string): IEarlyAccessVersion | undefined {
+function parseEarlyAccessVersion(version: string): IEarlyAccessVersion | undefined {
 	const match = EARLY_ACCESS_RE.exec(version);
 	if (!match) {
 		return undefined;
@@ -37,7 +36,7 @@ export function parseEarlyAccessVersion(version: string): IEarlyAccessVersion | 
 	};
 }
 
-export function getEarlyAccessChoices(parsed: IEarlyAccessVersion): IReleaseChoice[] {
+function getEarlyAccessChoices(parsed: IEarlyAccessVersion): IReleaseChoice[] {
 	const choices: IReleaseChoice[] = [
 		{
 			key: 'patch',
@@ -72,7 +71,7 @@ export function getEarlyAccessChoices(parsed: IEarlyAccessVersion): IReleaseChoi
 	return choices;
 }
 
-export function resolveEarlyAccessTarget(currentVersion: string, arg: string | undefined): string | undefined {
+function resolveEarlyAccessTarget(currentVersion: string, arg: string | undefined): string | undefined {
 	const parsed = parseEarlyAccessVersion(currentVersion);
 	if (!parsed || !arg) {
 		return undefined;
@@ -138,17 +137,7 @@ async function promptEarlyAccessVersion(currentVersion: string, parsed: IEarlyAc
 			return custom;
 		}
 
-		const byKey = choices.find((c) => c.key === answer);
-		if (byKey) {
-			return byKey.version;
-		}
-
-		const cleaned = answer.replace(/^v/, '');
-		if (SEMVER_RE.test(cleaned)) {
-			return cleaned;
-		}
-
-		throw new Error(`Invalid selection: "${answer}"`);
+		return resolveEarlyAccessTarget(currentVersion, answer)!;
 	} finally {
 		rl.close();
 	}
@@ -204,9 +193,7 @@ async function main() {
 	await versionBump(options);
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
-	main().catch((err: unknown) => {
-		console.error(err instanceof Error ? err.message : err);
-		process.exit(1);
-	});
-}
+main().catch((err: unknown) => {
+	console.error(err instanceof Error ? err.message : err);
+	process.exit(1);
+});

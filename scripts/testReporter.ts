@@ -18,13 +18,6 @@ interface ITestFailureError {
 	message?: string;
 }
 
-interface ITestFailureRecord {
-	path: string;
-	location: string;
-	durationMs: number;
-	error: unknown;
-}
-
 type TSummaryEvent = Extract<TestEvent, { type: 'test:summary' }>['data'];
 
 function getPackageLabel(): string {
@@ -61,10 +54,8 @@ function getTestPath(nodesByFile: Map<string, Map<number, ITestNode>>, file: str
 	const parts = [name];
 	const fileNodes = nodesByFile.get(file ?? '');
 	if (fileNodes) {
-		const visited = new Set<number>();
 		let currentParentId = parentId;
-		while (currentParentId !== undefined && !visited.has(currentParentId)) {
-			visited.add(currentParentId);
+		while (currentParentId !== undefined) {
 			const parent = fileNodes.get(currentParentId);
 			if (!parent) {
 				break;
@@ -92,13 +83,13 @@ function formatError(rawError: unknown): string {
 	return inspect(cause, { colors });
 }
 
-function formatFailure(failure: ITestFailureRecord): string {
+function formatFailure(path: string, location: string, durationMs: number, error: unknown): string {
 	const lines: string[] = [];
-	if (failure.location) {
-		lines.push(styleText('dim', failure.location));
+	if (location) {
+		lines.push(styleText('dim', location));
 	}
-	lines.push(`${styleText('red', `✖ ${failure.path}`)} ${styleText('dim', `(${formatDuration(failure.durationMs)})`)}`);
-	const errorText = formatError(failure.error);
+	lines.push(`${styleText('red', `✖ ${path}`)} ${styleText('dim', `(${formatDuration(durationMs)})`)}`);
+	const errorText = formatError(error);
 	for (const line of errorText.split('\n')) {
 		lines.push(`  ${line}`);
 	}
@@ -174,12 +165,12 @@ export default async function* testReporter(source: AsyncIterable<TestEvent>): A
 					yield '\n';
 				}
 				failureCount++;
-				yield `${formatFailure({
-					path: getTestPath(nodesByFile, event.data.file, event.data.name, event.data.parentId),
-					location: formatLocation(event.data.file, event.data.line, event.data.column),
-					durationMs: event.data.details.duration_ms,
-					error: event.data.details.error,
-				})}\n`;
+				yield `${formatFailure(
+					getTestPath(nodesByFile, event.data.file, event.data.name, event.data.parentId),
+					formatLocation(event.data.file, event.data.line, event.data.column),
+					event.data.details.duration_ms,
+					event.data.details.error,
+				)}\n`;
 				break;
 			}
 			case 'test:stdout':
