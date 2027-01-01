@@ -9,11 +9,11 @@
  */
 
 import process from 'node:process';
-import util from 'node:util';
-import { CHAMPIONS, EFFECTS, EFFECTS_STRINGTABLE, ITEMS, ITEMS_BY_NAME, MISC, TEXT, useChampion } from '@lolcalc/data';
+import { EFFECTS, EFFECTS_STRINGTABLE, MISC, TEXT, useChampion } from '@lolcalc/data';
 import type { IChampionId, IDragonName } from '@lolcalc/data/types';
 import type { IChampionAbilityKey } from '@lolcalc/shared';
-import { EffectObjectName, ITEM_NAME_TO_ID } from '@lolcalc/shared';
+import { EffectObjectName } from '@lolcalc/shared';
+import { ITEM_ID_TO_NAME_KEY, findItemMatches, printOutput, resolveChampionId, resolveDragonName } from './shared.ts';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');
@@ -21,11 +21,7 @@ const positional = args.filter((arg) => arg !== '--json');
 const [kind, query, sub] = positional;
 
 function output(value: unknown) {
-	if (asJson) {
-		console.log(JSON.stringify(value, null, 2));
-	} else {
-		console.log(util.inspect(value, { depth: 8, colors: false, maxArrayLength: 100 }));
-	}
+	printOutput(value, asJson);
 }
 
 function usageAndExit(message?: string): never {
@@ -51,52 +47,26 @@ if (!kind || !query) {
 const lowerQuery = query.toLowerCase();
 
 if (kind === 'item') {
-	const nameEntries = Object.entries(ITEM_NAME_TO_ID);
-	let itemId: string | undefined;
-	let nameKey: string | undefined;
-
-	if (query in ITEMS_BY_NAME) {
-		nameKey = query;
-		itemId = ITEM_NAME_TO_ID[query as keyof typeof ITEM_NAME_TO_ID];
-	} else if (query in ITEMS) {
-		itemId = query;
-		nameKey = nameEntries.find(([, id]) => id === query)?.[0];
-	} else {
-		const exactKey = nameEntries.find(([k]) => k.toLowerCase() === lowerQuery);
-		if (exactKey) {
-			[nameKey, itemId] = exactKey;
-		} else {
-			const matches = Object.values(ITEMS).filter((item) => item.name.toLowerCase().includes(lowerQuery) || item.id === query);
-			if (matches.length === 1) {
-				itemId = matches[0]!.id;
-				nameKey = nameEntries.find(([, id]) => id === itemId)?.[0];
-			} else if (matches.length > 1) {
-				const exactName = matches.find((item) => item.name.toLowerCase() === lowerQuery);
-				if (exactName) {
-					itemId = exactName.id;
-					nameKey = nameEntries.find(([, id]) => id === itemId)?.[0];
-				} else {
-					output({
-						matches: matches.map((item) => ({
-							id: item.id,
-							nameKey: nameEntries.find(([, id]) => id === item.id)?.[0],
-							name: item.name,
-						})),
-					});
-					process.exit(0);
-				}
-			}
-		}
+	const matches = findItemMatches(query);
+	if (matches.length > 1) {
+		output({
+			matches: matches.map((item) => ({
+				id: item.id,
+				nameKey: ITEM_ID_TO_NAME_KEY.get(item.id),
+				name: item.name,
+			})),
+		});
+		process.exit(0);
 	}
 
-	const item = itemId ? ITEMS[itemId] : undefined;
+	const item = matches[0];
 	if (!item) {
 		usageAndExit(`Item not found: ${query}`);
 	}
 
 	output({
 		id: item.id,
-		nameKey,
+		nameKey: ITEM_ID_TO_NAME_KEY.get(item.id),
 		name: item.name,
 		gold: item.gold,
 		stats: item.stats,
@@ -106,14 +76,11 @@ if (kind === 'item') {
 		text: TEXT.items[item.id as keyof typeof TEXT.items],
 	});
 } else if (kind === 'champ' || kind === 'champion') {
-	const champIds = Object.keys(CHAMPIONS) as IChampionId[];
-	const matchedId =
-		champIds.find((id) => id.toLowerCase() === lowerQuery) ??
-		champIds.find((id) => CHAMPIONS[id].name.toLowerCase() === lowerQuery) ??
-		champIds.find((id) => id.toLowerCase().includes(lowerQuery) || CHAMPIONS[id].name.toLowerCase().includes(lowerQuery));
-
-	if (!matchedId) {
-		usageAndExit(`Champion not found: ${query}`);
+	let matchedId: IChampionId;
+	try {
+		matchedId = resolveChampionId(query);
+	} catch (err) {
+		usageAndExit((err as Error).message);
 	}
 
 	const champ = await useChampion(matchedId);
@@ -152,10 +119,11 @@ if (kind === 'item') {
 		});
 	}
 } else if (kind === 'dragon') {
-	const dragonNames = Object.keys(MISC.dragons) as IDragonName[];
-	const matchedDragon = dragonNames.find((name) => name.toLowerCase() === lowerQuery) ?? dragonNames.find((name) => name.toLowerCase().includes(lowerQuery));
-	if (!matchedDragon) {
-		usageAndExit(`Dragon not found: ${query} (available: ${dragonNames.join(', ')})`);
+	let matchedDragon: IDragonName;
+	try {
+		matchedDragon = resolveDragonName(query);
+	} catch (err) {
+		usageAndExit((err as Error).message);
 	}
 
 	const dragon = MISC.dragons[matchedDragon];

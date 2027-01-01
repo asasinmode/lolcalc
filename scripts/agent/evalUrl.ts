@@ -16,13 +16,13 @@
  *   `import { loadUrlState } from './scripts/agent/evalUrl.ts'`
  */
 
+import nodePath from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
-import util from 'node:util';
 import { DamageSource } from '@lolcalc/core/DamageSource.ts';
 import { applyEffectsFromTo } from '@lolcalc/core/specifics/effect.ts';
-import type { IReplacedGameVariable } from '@lolcalc/core/variables/game.ts';
 import { computed } from 'vue';
+import { formatAbilities, formatItems, formatVariableMap, getByDotPath, printOutput, splitComma, summarizeSource } from './shared.ts';
 
 export interface ILoadedUrlState {
 	sources: DamageSource[];
@@ -57,6 +57,33 @@ async function waitForEffects(ds: DamageSource) {
 	);
 }
 
+function parseSources(params: URLSearchParams, key: 'src' | 'tgt', sourcesTargetsRef: NonNullable<DamageSource['sourcesTargetsRef']>): DamageSource[] {
+	const rawList = params.getAll(key);
+	if (!rawList.length) {
+		return [new DamageSource(undefined, undefined, undefined, sourcesTargetsRef)];
+	}
+	return rawList.map((data) => DamageSource.fromStringifiedData(data, sourcesTargetsRef));
+}
+
+function wireEffectSources(list: DamageSource[], sources: DamageSource[], targets: DamageSource[]): void {
+	for (const ds of list) {
+		if (!ds.fromStringifiedEffectSources?.length) {
+			continue;
+		}
+		for (let i = 0; i < ds.appliedEffects.value.length; i++) {
+			const refStr = ds.fromStringifiedEffectSources[i];
+			if (!refStr) {
+				continue;
+			}
+			const group = refStr[0] === 's' ? sources : targets;
+			const index = Number.parseInt(refStr.slice(1));
+			if (!Number.isNaN(index)) {
+				ds.appliedEffects.value[i]!.source.value = group[index];
+			}
+		}
+	}
+}
+
 /**
  * Reconstructs all `src` and `tgt` `DamageSource` instances from a lolcalc URL/query string,
  * resolves async champion & effect loads, and returns a `getPair(srcIdx, tgtIdx)` helper that
@@ -71,43 +98,11 @@ export async function loadUrlState(urlOrQuery: string): Promise<ILoadedUrlState>
 		[computed(() => targets.map((t) => t.id)), computed(() => targets)],
 	];
 
-	const rawSources = params.getAll('src');
-	if (rawSources.length) {
-		for (const data of rawSources) {
-			sources.push(DamageSource.fromStringifiedData(data, sourcesTargetsRef));
-		}
-	} else {
-		sources.push(new DamageSource(undefined, undefined, undefined, sourcesTargetsRef));
-	}
+	sources.push(...parseSources(params, 'src', sourcesTargetsRef));
+	targets.push(...parseSources(params, 'tgt', sourcesTargetsRef));
 
-	const rawTargets = params.getAll('tgt');
-	if (rawTargets.length) {
-		for (const data of rawTargets) {
-			targets.push(DamageSource.fromStringifiedData(data, sourcesTargetsRef));
-		}
-	} else {
-		targets.push(new DamageSource(undefined, undefined, undefined, sourcesTargetsRef));
-	}
-
-	const wireEffectSources = (list: DamageSource[]) => {
-		for (const ds of list) {
-			if (ds.fromStringifiedEffectSources?.length) {
-				for (let i = 0; i < ds.appliedEffects.value.length; i++) {
-					const refStr = ds.fromStringifiedEffectSources[i];
-					if (refStr) {
-						const group = refStr[0] === 's' ? sources : targets;
-						const index = Number.parseInt(refStr.slice(1));
-						if (!Number.isNaN(index)) {
-							ds.appliedEffects.value[i]!.source.value = group[index];
-						}
-					}
-				}
-			}
-		}
-	};
-
-	wireEffectSources(sources);
-	wireEffectSources(targets);
+	wireEffectSources(sources, sources, targets);
+	wireEffectSources(targets, sources, targets);
 
 	await Promise.all([...sources, ...targets].map((ds) => ds.await()));
 	await Promise.all([...sources, ...targets].map((ds) => waitForEffects(ds)));
@@ -139,59 +134,6 @@ export async function loadUrlState(urlOrQuery: string): Promise<ILoadedUrlState>
 	};
 }
 
-function formatVariable(variable: IReplacedGameVariable) {
-	if (typeof variable.value === 'number') {
-		return {
-			base: variable.baseValue,
-			value: variable.value,
-			floor: Math.floor(variable.value),
-			round: Math.round(variable.value),
-			type: variable.meta?.type,
-		};
-	}
-	return {
-		base: variable.baseValue,
-		value: variable.value,
-		type: variable.meta?.type,
-	};
-}
-
-function formatVariableMap(variables: Map<string, IReplacedGameVariable>) {
-	return Object.fromEntries(Array.from(variables.entries()).map(([k, v]) => [v.actualName && v.actualName !== k ? `${v.actualName} (${k})` : k, formatVariable(v)]));
-}
-
-function summarizeSource(ds: DamageSource) {
-	return {
-		champion: ds.champion.value?.id ?? '(none)',
-		level: ds.level.value,
-		roleQuest: ds.roleQuest.value,
-		hp: `${ds.currentHealth.value} / ${ds.stats.value.total.hp}`,
-		items: ds.items.value.filter(Boolean).map((item) => `${item!.name} (${item!.id})`),
-		dragonStacks: ds.dragonStacks.value.filter(Boolean),
-		dragonSoul: ds.dragonSoul.value,
-		abilityLevels: ds.abilityLevels.value,
-		internalData: ds.internalData.value,
-		internalItemData: ds.internalItemData.value,
-		internalDragonData: ds.internalDragonData.value,
-		appliedEffects: ds.appliedEffects.value.map((effect) => ({ id: effect.abilityId.id, data: effect.data.value })),
-	};
-}
-
-function getByDotPath(root: unknown, path: string): unknown {
-	let current: unknown = root;
-	for (const segment of path.split('.')) {
-		if (current === null || current === undefined) {
-			return undefined;
-		}
-		if (current instanceof Map) {
-			current = current.get(segment);
-		} else {
-			current = (current as Record<string, unknown>)[segment];
-		}
-	}
-	return current;
-}
-
 const DEFAULT_SECTIONS = ['summary', 'stats', 'basicAttack', 'abilities', 'items', 'dragon'];
 
 async function main() {
@@ -206,9 +148,9 @@ async function main() {
 	for (let i = 0; i < args.length; i++) {
 		const arg = args[i]!;
 		if (arg === '--only') {
-			onlySections = (args[++i] ?? '').split(',').filter(Boolean);
+			onlySections = splitComma(args[++i]);
 		} else if (arg === '--pick') {
-			pickPaths.push(...(args[++i] ?? '').split(',').filter(Boolean));
+			pickPaths.push(...splitComma(args[++i]));
 		} else if (arg === '--src') {
 			srcIndex = Number.parseInt(args[++i] ?? '0');
 		} else if (arg === '--tgt') {
@@ -279,24 +221,11 @@ async function main() {
 				break;
 			}
 			case 'abilities': {
-				result.abilities = Object.fromEntries(
-					Object.entries(source.computed.abilities.value).map(([key, variants]) => [
-						key,
-						variants.map((variant, index) => ({
-							variant: index,
-							name: variant.name,
-							variables: formatVariableMap(variant.variables),
-						})),
-					]),
-				);
+				result.abilities = formatAbilities(source);
 				break;
 			}
 			case 'items': {
-				result.items = source.computed.items.value.filter(Boolean).map((item) => ({
-					id: item!.item.id,
-					name: item!.item.name,
-					variables: formatVariableMap(item!.variables),
-				}));
+				result.items = formatItems(source);
 				break;
 			}
 			case 'dragon': {
@@ -330,13 +259,9 @@ async function main() {
 		}
 	}
 
-	if (asJson) {
-		console.log(JSON.stringify(result, null, 2));
-	} else {
-		console.log(util.inspect(result, { depth: 8, colors: false, maxArrayLength: 100 }));
-	}
+	printOutput(result, asJson);
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (process.argv[1] && pathToFileURL(nodePath.resolve(process.argv[1])).href === import.meta.url) {
 	await main();
 }

@@ -73,10 +73,10 @@ node scripts/agent/evalBuild.ts --champ Belveth --level 18 --r 3 --resource 1 --
 node scripts/agent/evalBuild.ts --champ Belveth --level 18 --r 3 --resource 1 --items riftmaker,rabadon,overlordsBloodmail,swiftmarch --shards adaptive,adaptive,health --role mid --dragons Cloud*2 --dragon-data isOOC=1 --hp full,870
 
 # Against a pinned older patch fixture, picking specific fields
-node scripts/agent/evalBuild.ts --fixture 26.18.1 --champ Belveth --level 18 --r 3 --resource 1 --items overlordsBloodmail --hp full,1115 --pick maxHealth.value,computed.formattedStatTotals.value,stats.value.variables
+node scripts/agent/evalBuild.ts --fixture 26.18 --champ Belveth --level 18 --r 3 --resource 1 --items overlordsBloodmail --hp full,1115 --pick maxHealth.value,computed.formattedStatTotals.value,stats.value.variables
 
 # Print specific sections (default: summary,formattedStats,meta)
-# Available: summary, formattedStats, stats, statsAll, variables, debug, meta, abilities, items, url
+# Available: summary, formattedStats, stats, statsAll, variables, pipeline, debug, meta, abilities, items, url
 node scripts/agent/evalBuild.ts --champ Belveth --level 18 --r 3 --resource 1 --items swiftmarch --role mid --only formattedStats,variables,url
 ```
 

@@ -20,7 +20,7 @@
  *   --item-data <k=v,...>     Item `internalItemData` overrides (repeatable)
  *   --dragon-data <k=v,...>   Dragon `internalDragonData` overrides (repeatable, e.g. `isOOC=1`)
  *   --hp <list>               Current HP values to sweep, comma-separated or repeatable (e.g. `full,2880,870`)
- *   --fixture <patch>         Load patch fixture from `packages/core/test/fixtures/<patch>.fixture.json` (e.g. `26.18.1`)
+ *   --fixture <patch>         Load patch fixture from `packages/core/test/fixtures/<patch>.fixture.json` (e.g. `26.18`)
  *   --only <sections>         Comma-separated sections (default: `summary,formattedStats,meta`)
  *                             Available: summary, formattedStats, stats, statsAll, variables, pipeline, debug, meta, abilities, items, url
  *   --pick <paths>            Comma-separated dot-paths on `DamageSource` (repeatable), e.g. `stats.value.variables`
@@ -29,7 +29,7 @@
  * Examples:
  *   node scripts/agent/evalBuild.ts --champ Belveth --level 18 --r 3 --resource 1 --items overlordsBloodmail,bloodthirster --shards adaptive,adaptive,tenacity --hp full,294
  *   node scripts/agent/evalBuild.ts --champ Belveth --level 18 --r 3 --resource 1 --items riftmaker,rabadon,overlordsBloodmail,swiftmarch --shards adaptive,adaptive,health --role mid --dragons Cloud*2 --dragon-data isOOC=1 --hp full,870
- *   node scripts/agent/evalBuild.ts --fixture 26.18.1 --champ Belveth --level 18 --r 3 --resource 1 --items overlordsBloodmail --hp full,1115 --pick stats.value.variables
+ *   node scripts/agent/evalBuild.ts --fixture 26.18 --champ Belveth --level 18 --r 3 --resource 1 --items overlordsBloodmail --hp full,1115 --pick stats.value.variables
  *
  * Can also be imported in one-off scripts:
  *   `import { buildDamageSource } from './scripts/agent/evalBuild.ts'`
@@ -39,19 +39,16 @@ import fs from 'node:fs/promises';
 import nodePath from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
-import util from 'node:util';
 import type { IOverrides } from '@lolcalc/core/DamageSource.ts';
 import { DamageSource } from '@lolcalc/core/DamageSource.ts';
-import type { IReplacedGameVariable } from '@lolcalc/core/variables/game.ts';
-import { CHAMPIONS, ITEMS, MISC, RUNES } from '@lolcalc/data';
+import { CHAMPIONS, MISC, RUNES } from '@lolcalc/data';
 import type { IChampionId, IDragonName, IItem, IRuneShardSlotName, IRuneShardSlotValue } from '@lolcalc/data/types';
-import { ITEM_NAME_TO_ID } from '@lolcalc/shared';
 import type { IChampionRole } from '@lolcalc/shared/types.js';
 import { nextTick } from 'vue';
 import { setupPatchFixture } from '../../packages/core/test/utils.ts';
+import { formatAbilities, formatItems, getByDotPath, printOutput, resolveChampionId, resolveDragonName, resolveItem, splitComma, summarizeSource } from './shared.ts';
 
 const FIXTURES_DIR = nodePath.join(import.meta.dirname, '../../packages/core/test/fixtures');
-const ITEM_NAME_TO_ID_LOWER = new Map(Object.entries(ITEM_NAME_TO_ID).map(([key, id]) => [key.toLowerCase(), id]));
 const SHARD_SLOTS: readonly IRuneShardSlotName[] = ['offensive', 'flex', 'defensive'];
 const VALID_ROLES = Object.keys(MISC.roleQuests) as IChampionRole[];
 
@@ -71,56 +68,9 @@ export interface IBuildOptions {
 	fixture?: string;
 }
 
-function normalizeSemver(version: string): string {
+function normalizeFixtureVersion(version: string): string {
 	const parts = version.split('.');
-	return parts.length >= 3 ? version : `${version}.1`;
-}
-
-function resolveChampionId(query: string): IChampionId {
-	const lower = query.toLowerCase();
-	const ids = Object.keys(CHAMPIONS) as IChampionId[];
-	const match = ids.find((id) => id.toLowerCase() === lower) ?? ids.find((id) => CHAMPIONS[id].name.toLowerCase() === lower) ?? ids.find((id) => id.toLowerCase().includes(lower) || CHAMPIONS[id].name.toLowerCase().includes(lower));
-	if (!match) {
-		throw new Error(`Champion not found: "${query}"`);
-	}
-	return match;
-}
-
-function resolveItem(query: string): IItem {
-	if (ITEMS[query]) {
-		return ITEMS[query];
-	}
-	const lower = query.toLowerCase();
-	const byKeyId = ITEM_NAME_TO_ID_LOWER.get(lower);
-	if (byKeyId && ITEMS[byKeyId]) {
-		return ITEMS[byKeyId];
-	}
-	const exactName = Object.values(ITEMS).find((item) => item.name.toLowerCase() === lower);
-	if (exactName) {
-		return exactName;
-	}
-	const words = lower
-		.replaceAll(/[^a-z ]/g, '')
-		.split(' ')
-		.filter(Boolean);
-	const matches = Object.values(ITEMS).filter((item) => words.every((word) => item.searchString.includes(word)));
-	if (matches.length === 1) {
-		return matches[0]!;
-	}
-	if (matches.length > 1) {
-		throw new Error(`Ambiguous item "${query}" (matched: ${matches.map((m) => `${m.name} (${m.id})`).join(', ')})`);
-	}
-	throw new Error(`Item not found: "${query}"`);
-}
-
-function resolveDragonName(query: string): IDragonName {
-	const lower = query.toLowerCase();
-	const names = Object.keys(MISC.dragons) as IDragonName[];
-	const match = names.find((name) => name.toLowerCase() === lower) ?? names.find((name) => name.toLowerCase().includes(lower));
-	if (!match) {
-		throw new Error(`Dragon not found: "${query}" (available: ${names.join(', ')})`);
-	}
-	return match;
+	return parts.length >= 3 ? `${parts[0]}.${parts[1]}` : version;
 }
 
 function parseDragons(rawList: string[]): IDragonName[] {
@@ -192,7 +142,7 @@ function parseRole(raw: string): IChampionRole {
 export async function buildDamageSource(options: IBuildOptions): Promise<DamageSource> {
 	let fixture: { version: string; champions: Partial<Record<IChampionId, IOverrides['_testChampion']>>; items: Record<string, Partial<IItem>> } | undefined;
 	if (options.fixture) {
-		const version = normalizeSemver(options.fixture);
+		const version = normalizeFixtureVersion(options.fixture);
 		const fixturePath = nodePath.join(FIXTURES_DIR, `${version}.fixture.json`);
 		fixture = JSON.parse(await fs.readFile(fixturePath, 'utf8'));
 		setupPatchFixture(fixture as any);
@@ -257,42 +207,6 @@ export async function buildDamageSource(options: IBuildOptions): Promise<DamageS
 	return ds;
 }
 
-function formatVariable(variable: IReplacedGameVariable) {
-	if (typeof variable.value === 'number') {
-		return {
-			base: variable.baseValue,
-			value: variable.value,
-			floor: Math.floor(variable.value),
-			round: Math.round(variable.value),
-			type: variable.meta?.type,
-		};
-	}
-	return {
-		base: variable.baseValue,
-		value: variable.value,
-		type: variable.meta?.type,
-	};
-}
-
-function formatVariableMap(variables: Map<string, IReplacedGameVariable>) {
-	return Object.fromEntries(Array.from(variables.entries()).map(([k, v]) => [v.actualName && v.actualName !== k ? `${v.actualName} (${k})` : k, formatVariable(v)]));
-}
-
-function getByDotPath(root: unknown, path: string): unknown {
-	let current: unknown = root;
-	for (const segment of path.split('.')) {
-		if (current === null || current === undefined) {
-			return undefined;
-		}
-		if (current instanceof Map) {
-			current = current.get(segment);
-		} else {
-			current = (current as Record<string, unknown>)[segment];
-		}
-	}
-	return current;
-}
-
 function collectSnapshot(ds: DamageSource, sections: string[], pickPaths: string[]) {
 	const result: Record<string, unknown> = {};
 
@@ -303,23 +217,7 @@ function collectSnapshot(ds: DamageSource, sections: string[], pickPaths: string
 	for (const section of sections) {
 		switch (section) {
 			case 'summary': {
-				result.summary = {
-					champion: ds.champion.value?.id ?? '(none)',
-					level: ds.level.value,
-					roleQuest: ds.roleQuest.value,
-					currentHealth: ds.currentHealth.value,
-					maxHealth: ds.maxHealth.value,
-					rawMaxHealth: ds.stats.value.total.hp,
-					currentAbilityResource: ds.currentAbilityResource.value,
-					items: ds.items.value.filter(Boolean).map((item) => `${item!.name} (${item!.id})`),
-					shards: ds.runes.value.shards,
-					dragonStacks: ds.dragonStacks.value.filter(Boolean),
-					dragonSoul: ds.dragonSoul.value,
-					abilityLevels: ds.abilityLevels.value,
-					internalData: ds.internalData.value,
-					internalItemData: ds.internalItemData.value,
-					internalDragonData: ds.internalDragonData.value,
-				};
+				result.summary = summarizeSource(ds);
 				break;
 			}
 			case 'formattedStats': {
@@ -351,24 +249,11 @@ function collectSnapshot(ds: DamageSource, sections: string[], pickPaths: string
 				break;
 			}
 			case 'abilities': {
-				result.abilities = Object.fromEntries(
-					Object.entries(ds.computed.abilities.value).map(([key, variants]) => [
-						key,
-						variants.map((variant, index) => ({
-							variant: index,
-							name: variant.name,
-							variables: formatVariableMap(variant.variables),
-						})),
-					]),
-				);
+				result.abilities = formatAbilities(ds);
 				break;
 			}
 			case 'items': {
-				result.items = ds.computed.items.value.filter(Boolean).map((item) => ({
-					id: item!.item.id,
-					name: item!.item.name,
-					variables: formatVariableMap(item!.variables),
-				}));
+				result.items = formatItems(ds);
 				break;
 			}
 			case 'url': {
@@ -417,12 +302,6 @@ async function main() {
 	const pickPaths: string[] = [];
 	let onlySections: string[] | undefined;
 	let asJson = false;
-
-	const splitComma = (val: string | undefined) =>
-		(val ?? '')
-			.split(',')
-			.map((s) => s.trim())
-			.filter(Boolean);
 
 	for (let i = 0; i < args.length; i++) {
 		const arg = args[i]!;
@@ -522,41 +401,35 @@ async function main() {
 
 	let output: unknown;
 	if (hpValues.length <= 1) {
-		const rawHp = hpValues[0];
-		if (rawHp && rawHp.toLowerCase() !== 'full') {
-			const hpNum = Number(rawHp);
-			if (Number.isNaN(hpNum)) {
-				throw new Error(`Invalid --hp value "${rawHp}"`);
-			}
-			ds.currentHealth.value = hpNum;
-			await nextTick();
+		if (hpValues[0]) {
+			await setCurrentHealth(ds, hpValues[0]);
 		}
 		output = collectSnapshot(ds, sections, pickPaths);
 	} else {
 		const sweep: Record<string, unknown> = {};
 		for (const rawHp of hpValues) {
-			if (rawHp.toLowerCase() === 'full') {
-				ds.currentHealth.value = ds.maxHealth.value;
-			} else {
-				const hpNum = Number(rawHp);
-				if (Number.isNaN(hpNum)) {
-					throw new Error(`Invalid --hp value "${rawHp}"`);
-				}
-				ds.currentHealth.value = hpNum;
-			}
-			await nextTick();
+			await setCurrentHealth(ds, rawHp);
 			sweep[rawHp] = collectSnapshot(ds, sections, pickPaths);
 		}
 		output = sweep;
 	}
 
-	if (asJson) {
-		console.log(JSON.stringify(output, null, 2));
-	} else {
-		console.log(util.inspect(output, { depth: 8, colors: false, maxArrayLength: 100 }));
-	}
+	printOutput(output, asJson);
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+async function setCurrentHealth(ds: DamageSource, rawHp: string): Promise<void> {
+	if (rawHp.toLowerCase() === 'full') {
+		ds.currentHealth.value = ds.maxHealth.value;
+	} else {
+		const hpNum = Number(rawHp);
+		if (Number.isNaN(hpNum)) {
+			throw new Error(`Invalid --hp value "${rawHp}"`);
+		}
+		ds.currentHealth.value = hpNum;
+	}
+	await nextTick();
+}
+
+if (process.argv[1] && pathToFileURL(nodePath.resolve(process.argv[1])).href === import.meta.url) {
 	await main();
 }
