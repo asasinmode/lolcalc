@@ -85,7 +85,15 @@ export function setupPatchFixture(fixture: IPatchOverridesFixture) {
 		}
 	}
 	fixture.misc && Object.assign(MISC, fixture.misc);
-	fixture.effects && Object.assign(EFFECTS, fixture.effects);
+	if (fixture.effects) {
+		for (const [key, value] of Object.entries(fixture.effects)) {
+			if (EFFECTS[key as keyof typeof EFFECTS]) {
+				Object.assign(EFFECTS[key as keyof typeof EFFECTS], value);
+			} else {
+				(EFFECTS as Record<string, unknown>)[key] = value;
+			}
+		}
+	}
 
 	if (fixture.runes?.paths) {
 		for (const [path, pathValue] of Object.entries(fixture.runes.paths)) {

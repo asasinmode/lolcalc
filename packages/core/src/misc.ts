@@ -104,13 +104,9 @@ export function gameAbilityImageSync(abilityId: IGameAbilityId, imgIndex?: numbe
 		return undefined;
 	}
 	const rawAbilityImage = champion.abilities[imageAbilityId.abilityKey].variants[imageAbilityId.abilityVariantIndex]!.image;
+	const resolvedAbilityImage = typeof rawAbilityImage === 'string' ? rawAbilityImage : (rawAbilityImage?.[imgIndex === undefined ? 0 : imgIndex] ?? rawAbilityImage?.[0] ?? '');
 
-	return [
-		abilityImage(typeof rawAbilityImage === 'string' ? rawAbilityImage : (rawAbilityImage[imgIndex === undefined ? 0 : imgIndex] ?? rawAbilityImage[0]!), imageAbilityId.id),
-		abilityImageSize(imageAbilityId.id),
-		undefined,
-		champion.abilities[imageAbilityId.abilityKey].variants[imageAbilityId.abilityVariantIndex]!.name,
-	];
+	return [abilityImage(resolvedAbilityImage, imageAbilityId.id), abilityImageSize(imageAbilityId.id), undefined, champion.abilities[imageAbilityId.abilityKey].variants[imageAbilityId.abilityVariantIndex]!.name];
 }
 
 /** @param imgIndex will be used for resolving champion ability image if it's an array */

@@ -1,7 +1,7 @@
 import type { ITextData, TEffects } from '@lolcalc/data';
 import { CHAMPION_KEY_TO_ID, CHAMPIONS, EFFECTS, EFFECTS_STRINGTABLE, getLoadedChampion, ICON_COOLDOWN_IMG, ITEMS, MISC, RUNE_SLOT_NAME_TO_NUMBER, RUNES, STAT_ICON, TEXT, useChampion } from '@lolcalc/data';
 import { ITEM_STAT_META, SHAPESHIFTING_CHAMPION_IDS } from '@lolcalc/data/meta.ts';
-import type { IChampion, IChampionAbilityVariant, IChampionId, IChampionRunes, IDragonName, IItem, IItemStat, IListedChampion, IRunePathName, IRuneShardSlotName, IRuneSlotName } from '@lolcalc/data/types';
+import type { IChampion, IChampionAbility, IChampionAbilityVariant, IChampionId, IChampionRunes, IDragonName, IItem, IItemStat, IListedChampion, IRunePathName, IRuneShardSlotName, IRuneSlotName } from '@lolcalc/data/types';
 import type {
 	IAdaptiveForceStatRv,
 	IChampionAbilityKey,
@@ -91,7 +91,9 @@ export interface IOverrides<Id extends IChampionId | undefined = undefined> {
 	internalDragonData?: UnwrapRef<IDamageSource<Id>['internalDragonData']>;
 	appliedEffects?: IDamageSourceEffect<IEffectAbilityId<any>>[];
 	/** used in **tests only** to override `this.champion.value` with fixtured data. Is kept for the lifetime of the damage source (in overrides), so if a test were to change a source's champion, this would have to be handled too */
-	_testChampion?: Partial<Omit<IChampion, 'abilities'>> & { abilities?: Partial<IChampion['abilities']> };
+	_testChampion?: Partial<Omit<IChampion, 'abilities'>> & {
+		abilities?: Partial<Record<IChampionAbilityKey, Omit<IChampionAbility, 'variants'> & { variants: (Omit<IChampionAbilityVariant, 'image'> & { image?: IChampionAbilityVariant['image'] })[] }>>;
+	};
 }
 
 let damageSourcesCount = 0;
@@ -752,7 +754,7 @@ export class DamageSource<Id extends IChampionId | undefined = any> {
 								for (const property in overrides._testChampion) {
 									if (property === 'abilities') {
 										for (const abilityKey in overrides._testChampion.abilities!) {
-											c.abilities[abilityKey as IChampionAbilityKey] = overrides._testChampion.abilities[abilityKey as IChampionAbilityKey]!;
+											c.abilities[abilityKey as IChampionAbilityKey] = overrides._testChampion.abilities[abilityKey as IChampionAbilityKey]! as IChampionAbility;
 										}
 										allChampionAbilitiesVariantsCache.delete(c);
 									} else {
@@ -2224,17 +2226,17 @@ export function computeAbilityDescription(champion: IChampion, gameAbilityId: IC
 
 	const getIsDisabled = damageSource && abilitySpecific?.isDisabled ? createLazyGetter(damageSource, () => abilitySpecific.isDisabled!(damageSource)) : undefined;
 
-	const staticImage = typeof variant.image === 'string' ? variant.image : !(abilitySpecific?.abilityImgVariantIndex && damageSource) ? variant.image[0]! : undefined;
-	const getDynamicImage =
-		staticImage === undefined
-			? createLazyGetter(damageSource, (): string => {
-					if (!damageSource!.isLoading.value) {
-						const [getValue, getIndex] = abilitySpecific!.abilityImgVariantIndex!;
-						return variant.image[getIndex(getValue(damageSource!))] ?? variant.image[0]!;
-					}
-					return variant.image[0]!;
-				})
-			: undefined;
+	const isDynamicImage = Array.isArray(variant.image) && Boolean(abilitySpecific?.abilityImgVariantIndex && damageSource);
+	const staticImage = !isDynamicImage ? (typeof variant.image === 'string' ? variant.image : (variant.image?.[0] ?? '')) : undefined;
+	const getDynamicImage = isDynamicImage
+		? createLazyGetter(damageSource, (): string => {
+				if (!damageSource!.isLoading.value) {
+					const [getValue, getIndex] = abilitySpecific!.abilityImgVariantIndex!;
+					return variant.image[getIndex(getValue(damageSource!))] ?? variant.image[0]!;
+				}
+				return variant.image[0]!;
+			})
+		: undefined;
 
 	return {
 		gameAbilityId,
