@@ -143,11 +143,11 @@ The class that's meant to represent a champion, with all of their configuration.
 
 ##### stringifying/parsing DamageSource data
 
-A thing that needs to be especially paid attention to is that all of a `DamageSource`'s configuration needs to be stringifiable/parseable. **lolcalc** lets users save and share configurations and many, possibly fragile, tricks have been used to make the strings small (to avoid hitting url query length limit). Some of these tricks involve relying on the data's order. For example, properties of `AbilityType`, `VariableType`, `DRAGON_SPECIFICS`, or each champion's `setupData` return object - if you were to move them around, it could break saved user configurations. Effects use manually assigned permanent base-60 IDs in `EFFECT_STRINGIFY_IDS` (`packages/shared/src/effect.ts`) rather than `EffectObjectName` key order. Core of the implementation is at `DamageSource`'s `stringifiedData` and `fromStringifiedData`.
+A thing that needs to be especially paid attention to is that all of a `DamageSource`'s configuration needs to be stringifiable/parseable. **lolcalc** lets users save and share configurations and many, possibly fragile, tricks have been used to make the strings small (to avoid hitting url query length limit). Some of these tricks involve relying on the data's order. For example, properties of `AbilityType`, `VariableType`, `DRAGON_SPECIFICS`, or each champion's `setupData` return object - if you were to move them around, it could break saved user configurations. Effects use manually assigned permanent IDs in `EFFECT_STRINGIFY_IDS` (`packages/shared/src/effect.ts`). Core of the implementation is at `DamageSource`'s `stringifiedData` and `fromStringifiedData`.
 
 There is an additional stringification constraint - some effects/abilities point to a different damage source. For that, all `DamageSource`s can have passed in their constructor `sourcesTargetsRef` used for finding those effects when stringifying/parsing the data. **@lolcalc/website** passes the scoreboard damage sources and targets from its `useCalculatorState` composable.
 
-Making breaking changes to order parsing is not necessarily forbidden, but definitely advised against. When removing an effect, move its ID from `EFFECT_STRINGIFY_IDS` into `RETIRED_EFFECT_STRINGIFY_IDS` instead of reusing it; if bumping `useCalculatorState.ts`' `STATE_VERSION`, decide whether to keep support for parsing old versions.
+Making breaking changes to order parsing is not necessarily forbidden, but definitely advised against. If `useCalculatorState.ts`' `STATE_VERSION` is bumped, decide whether to keep support for parsing old versions.
 
 #### stat snapshots
 
