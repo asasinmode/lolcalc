@@ -15,6 +15,12 @@ export default defineNuxtConfig({
 				reportIssueUrl: 'http://localhost:8787/report-issue',
 			},
 		},
+		vite: {
+			css: {
+				// TODO remove once @nuxt/vite-builder passes css.devSourcemap under experimental.viteEnvironmentApi (compatibilityVersion: 5)
+				devSourcemap: true,
+			},
+		},
 	},
 	experimental: {
 		typescriptPlugin: true,
