@@ -185,35 +185,6 @@ if (!championData || championData?.version !== latestVersion) {
 		fetchCached(`https://raw.communitydragon.org/${minorVersion}/game/global/champions/champions.bin.json`, 'game/global/champions/champions.bin.json'),
 	]);
 
-	const targetDummyActiveAbilities = Object.fromEntries(
-		(
-			[
-				['q', 'melee', 'melee'],
-				['w', 'ranged', 'range'],
-				['e', 'siege', 'mechcannon'],
-				['r', 'super', 'mechmelee'],
-			] as const
-		).map(([key, minionType, iconType]) => {
-			const upper = key.toUpperCase();
-			return [
-				key,
-				{
-					maxLevel: 1,
-					variants: [
-						{
-							name: `Target Dummy ${upper}`,
-							objectName: `TargetDummy${upper}`,
-							dataKey: `TargetDummy/${upper}`,
-							image: `assets/characters/ha_%s1minion${minionType}/hud/%s2${iconType}_square.png`,
-							tooltip: 'Does nothing',
-							cooldownTime: [1, 1, 1, 1, 1, 1, 1],
-						},
-					],
-				},
-			];
-		}),
-	) as Pick<IChampion['abilities'], 'q' | 'w' | 'e' | 'r'>;
-
 	const TargetDummy: IChampion = {
 		id: 'TargetDummy',
 		key: '-1',
@@ -243,7 +214,34 @@ if (!championData || championData?.version !== latestVersion) {
 			attackspeedratio: 0.658,
 		},
 		abilities: {
-			...targetDummyActiveAbilities,
+			...(Object.fromEntries(
+				(
+					[
+						['q', 'melee', 'melee'],
+						['w', 'ranged', 'range'],
+						['e', 'siege', 'mechcannon'],
+						['r', 'super', 'mechmelee'],
+					] as const
+				).map(([key, minionType, iconType]) => {
+					const upper = key.toUpperCase();
+					return [
+						key,
+						{
+							maxLevel: 1,
+							variants: [
+								{
+									name: `Target Dummy ${upper}`,
+									objectName: `TargetDummy${upper}`,
+									dataKey: `TargetDummy/${upper}`,
+									image: `assets/characters/ha_%s1minion${minionType}/hud/%s2${iconType}_square.png`,
+									tooltip: 'Does nothing',
+									cooldownTime: [1, 1, 1, 1, 1, 1, 1],
+								},
+							],
+						},
+					];
+				}),
+			) as Pick<IChampion['abilities'], 'q' | 'w' | 'e' | 'r'>),
 			passive: {
 				maxLevel: 0,
 				variants: [
