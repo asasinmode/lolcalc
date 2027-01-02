@@ -1430,8 +1430,8 @@ function itemDescriptionText(text: string, extrasStart: string): string[][] | un
 		: undefined;
 	/** some item descriptions are split with '' instead so try to handle it */
 	if (extra?.length === 1) {
-		const result = [];
-		let current = [];
+		const result: string[][] = [];
+		let current: string[] = [];
 		for (const item of extra[0]!) {
 			if (item) {
 				current.push(item);
@@ -1985,7 +1985,7 @@ function adjustApheliosAbilityData(championData: any, characterRootKey: string, 
 	abilities.w.variants = [];
 	abilities.e.variants = [];
 
-	const qVariantKeys = [];
+	const qVariantKeys: string[] = [];
 
 	for (const abilityKey of mAbilities) {
 		const abilityData = championData[abilityKey];
